@@ -1,0 +1,14 @@
+{
+  "errors": [],
+  "normalOpening": "0 hits taken · 4 fuel stops · 94% fuel left. Fresh hull and fuel await at the next landing.",
+  "desktopFrames": {
+    "mean": 17.803333333333324,
+    "p95": 18.200000000004366,
+    "max": 18.400000000001455
+  },
+  "mobileFrames": {
+    "mean": 20.74611111111111,
+    "p95": 18.200000000000273,
+    "max": 478.69999999999993
+  }
+}
