@@ -43,6 +43,7 @@ This repository hosts simple arcade-style video games.
 
 ## In Work
 
+- [Lantern Loom](lantern-loom/) - Trace every lattice path, light paper lanterns, and outwit silk moths through seven festival nights.
 - [Canyon Current](canyon-current/) - Steer a seaplane, clear bridge gates, and skim fuel through seven winding desert waterways.
 - [Chroma Cure](chroma-cure/) - Rotate paired capsules, match four symbols, and clear microbes through seven cheerful laboratory puzzles.
 - [Big Top Bound](big-top-bound/) - Ride a circus lion, leap through fire hoops, and build applause through seven big-top acts.

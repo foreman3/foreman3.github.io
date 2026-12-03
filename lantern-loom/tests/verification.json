@@ -1,0 +1,299 @@
+{
+  "curve": [
+    {
+      "level": 1,
+      "phase": "won",
+      "time": 6.93,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 26,
+      "lit": 24,
+      "edges": 24,
+      "left": 73.07
+    },
+    {
+      "level": 2,
+      "phase": "won",
+      "time": 10.4,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 39,
+      "lit": 31,
+      "edges": 31,
+      "left": 69.6
+    },
+    {
+      "level": 3,
+      "phase": "won",
+      "time": 12.53,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 47,
+      "lit": 40,
+      "edges": 40,
+      "left": 72.47
+    },
+    {
+      "level": 4,
+      "phase": "won",
+      "time": 17.33,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 65,
+      "lit": 49,
+      "edges": 49,
+      "left": 72.67
+    },
+    {
+      "level": 5,
+      "phase": "won",
+      "time": 16.53,
+      "hearts": 4,
+      "damage": 0,
+      "steps": 62,
+      "lit": 49,
+      "edges": 49,
+      "left": 68.47
+    },
+    {
+      "level": 6,
+      "phase": "won",
+      "time": 17.07,
+      "hearts": 2,
+      "damage": 0,
+      "steps": 64,
+      "lit": 49,
+      "edges": 49,
+      "left": 40.93
+    },
+    {
+      "level": 7,
+      "phase": "won",
+      "time": 17.33,
+      "hearts": 1,
+      "damage": 0,
+      "steps": 65,
+      "lit": 49,
+      "edges": 49,
+      "left": 20.67
+    }
+  ],
+  "layouts": [
+    {
+      "width": 667,
+      "height": 375,
+      "board": {
+        "x": 136,
+        "y": 10,
+        "w": 395,
+        "h": 355
+      },
+      "stick": {
+        "x": 5,
+        "y": 124.5,
+        "w": 126,
+        "h": 126
+      },
+      "bell": {
+        "x": 555,
+        "y": 105.5,
+        "w": 88,
+        "h": 88
+      },
+      "hud": {
+        "x": 12,
+        "y": 14,
+        "w": 114,
+        "h": 98
+      },
+      "scroll": 667
+    },
+    {
+      "width": 740,
+      "height": 390,
+      "board": {
+        "x": 158,
+        "y": 4,
+        "w": 424,
+        "h": 382
+      },
+      "stick": {
+        "x": 11,
+        "y": 132,
+        "w": 126,
+        "h": 126
+      },
+      "bell": {
+        "x": 622,
+        "y": 113,
+        "w": 88,
+        "h": 88
+      },
+      "hud": {
+        "x": 12,
+        "y": 14,
+        "w": 114,
+        "h": 98
+      },
+      "scroll": 740
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "board": {
+        "x": 210,
+        "y": 4,
+        "w": 424,
+        "h": 382
+      },
+      "stick": {
+        "x": 12,
+        "y": 132,
+        "w": 126,
+        "h": 126
+      },
+      "bell": {
+        "x": 725,
+        "y": 113,
+        "w": 88,
+        "h": 88
+      },
+      "hud": {
+        "x": 12,
+        "y": 14,
+        "w": 114,
+        "h": 98
+      },
+      "scroll": 844
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "board": {
+        "x": 6,
+        "y": 191.90625,
+        "w": 378,
+        "h": 340.1875
+      },
+      "stick": {
+        "x": 19,
+        "y": 688,
+        "w": 126,
+        "h": 126
+      },
+      "bell": {
+        "x": 192,
+        "y": 741,
+        "w": 88,
+        "h": 88
+      },
+      "hud": {
+        "x": 12,
+        "y": 10,
+        "w": 266,
+        "h": 71
+      },
+      "scroll": 390
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "First instruction gate, first lantern by keyboard, sound, help state/pixel freeze, pause/resume",
+    "All seven input-controlled clears/progression, native multitouch hold/slide/neutral/outside/cancel/bell, mobile options/buttons/restart/sound/pause, fullscreen refusal, normal clock, storage denied, layouts, clean consoles"
+  ],
+  "recovery": {
+    "level": 5,
+    "phase": "won",
+    "time": 35.7,
+    "hearts": 1,
+    "damage": 3,
+    "steps": 63,
+    "lit": 49,
+    "edges": 49,
+    "left": 49.3
+  },
+  "delayed": [
+    {
+      "level": 1,
+      "phase": "won",
+      "time": 17.33,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 26,
+      "lit": 24,
+      "edges": 24,
+      "left": 62.67
+    },
+    {
+      "level": 2,
+      "phase": "won",
+      "time": 25.33,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 38,
+      "lit": 31,
+      "edges": 31,
+      "left": 54.67
+    },
+    {
+      "level": 3,
+      "phase": "won",
+      "time": 32.67,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 49,
+      "lit": 40,
+      "edges": 40,
+      "left": 52.33
+    },
+    {
+      "level": 4,
+      "phase": "won",
+      "time": 42,
+      "hearts": 5,
+      "damage": 0,
+      "steps": 63,
+      "lit": 49,
+      "edges": 49,
+      "left": 48
+    },
+    {
+      "level": 5,
+      "phase": "won",
+      "time": 40.67,
+      "hearts": 3,
+      "damage": 1,
+      "steps": 61,
+      "lit": 49,
+      "edges": 49,
+      "left": 44.33
+    },
+    {
+      "level": 6,
+      "phase": "lost",
+      "time": 39.51,
+      "hearts": 0,
+      "damage": 2,
+      "steps": 59,
+      "lit": 47,
+      "edges": 49,
+      "left": 18.49
+    },
+    {
+      "level": 7,
+      "phase": "lost",
+      "time": 11.72,
+      "hearts": 0,
+      "damage": 1,
+      "steps": 17,
+      "lit": 19,
+      "edges": 49,
+      "left": 26.28
+    }
+  ],
+  "frames": {
+    "mean": 17.726111111111106,
+    "p95": 18.40000000000009,
+    "max": 19
+  }
+}
