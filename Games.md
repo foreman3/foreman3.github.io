@@ -43,6 +43,7 @@ This repository hosts simple arcade-style video games.
 
 ## In Work
 
+- [Sunvault](sunvault/) - Double-vault and glide over coastal rooftops, gather sun medallions, and evade sentries through seven sunlit skies.
 - [Lantern Loom](lantern-loom/) - Trace every lattice path, light paper lanterns, and outwit silk moths through seven festival nights.
 - [Canyon Current](canyon-current/) - Steer a seaplane, clear bridge gates, and skim fuel through seven winding desert waterways.
 - [Chroma Cure](chroma-cure/) - Rotate paired capsules, match four symbols, and clear microbes through seven cheerful laboratory puzzles.

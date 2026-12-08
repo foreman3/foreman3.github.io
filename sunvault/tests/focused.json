@@ -1,0 +1,17 @@
+{
+  "mobileFrames": {
+    "mean": 17.752777777777773,
+    "p95": 18.40000000000009,
+    "max": 21.100000000000136
+  },
+  "checks": [
+    "Unique In Work catalog card and play link",
+    "Normal-clock fast keyboard double vault and burst",
+    "Native Space result/next/retry focus; banked-score preservation",
+    "Native quick touch double vault and burst",
+    "Portrait callout clears buttons",
+    "Returning fullscreen refusal and normal-clock mobile tap",
+    "Mobile frame sample"
+  ],
+  "errors": []
+}
