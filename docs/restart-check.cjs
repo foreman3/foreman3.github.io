@@ -6,9 +6,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
-function progress(prefix, level = 'level', score = 'score') {
-  const a = prefix + level, b = prefix + score;
-  return [a + '=4;' + b + '=900', '[' + a + ',' + b + ']', [1,0]];
+function progress(prefix, level = 'level') {
+  return [`${prefix}${level}=4;${prefix}score=900`, `[${prefix}${level},${prefix}score]`, [1,0]];
 }
 const cases = {
   'canopy-caper': progress('s.'),
@@ -91,7 +90,7 @@ async function instrument(page, slug) {
     if (!fs.existsSync(file)) return route.continue();
     if (file.endsWith('index.html')) {
       let source = fs.readFileSync(file, 'utf8');
-      const scripts = [...source.matchAll(/<script\b(?![^>]*type=[\"']importmap)[^>]*>([\s\S]*?)<\/script>/gi)].filter(m => m[1].trim());
+      const scripts = [...source.matchAll(/<script\b(?![^>]*type=["']importmap)[^>]*>([\s\S]*?)<\/script>/gi)].filter(m => m[1].trim());
       for (const script of scripts) new vm.Script(script[1], { filename: file });
       const largest = scripts.sort((a,b)=>b[1].length-a[1].length)[0];
       if (largest) source = source.replace(largest[0], largest[0].replace(largest[1], expose(largest[1])));
@@ -116,7 +115,7 @@ if (require.main === module) require('../tests/serve.cjs')(async base => {
   try {
   for (const [slug, [mutate, snapshot, expected]] of Object.entries(cases)) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(slug)) continue;
-    const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+    const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:'block'});
     page.setDefaultTimeout(9000);
     await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(Error('Unavailable')); });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -133,13 +132,16 @@ if (require.main === module) require('../tests/serve.cjs')(async base => {
       if (await launch.isVisible()) await launch.click({timeout:4000});
       await page.waitForFunction(() => document.documentElement.dataset.vibecadeLaunch !== 'preparing');
       if (slug === 'pocket-lanes') await page.locator('#start-match').click();
-      await page.locator('.vibecade-mobile-restart:visible, #restartBtn:visible').first().waitFor();
-      await page.evaluate(({mutate,snapshot,expected})=>{
-        window.__audit(mutate);
-        (document.querySelector('.vibecade-mobile-restart') || document.querySelector('#restartBtn')).click();
-        const actual=window.__audit(snapshot);
-        if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(JSON.stringify({actual,expected}));
-      },{mutate,snapshot,expected});
+      if (slug === 'iron-meridian') await page.locator('#sector-list .sector').first().tap();
+      if (slug === 'hollow-signal') await page.locator('#story-close').tap();
+      const reset = page.locator(slug === 'scorched-earth' ? '#restartBtn' : '.vibecade-mobile-restart');
+      // Mutate and snapshot within one real tap, before the next animation frame.
+      await reset.evaluate((button, {mutate, snapshot}) => {
+        button.addEventListener('click', () => window.__audit(mutate), {capture:true, once:true});
+        button.addEventListener('click', () => { window.__afterReset = window.__audit(snapshot); }, {once:true});
+      }, {mutate, snapshot});
+      await reset.tap();
+      assert.deepEqual(await page.evaluate(() => window.__afterReset), expected);
       if (slug === 'pinball') await page.evaluate(()=>__audit('ball.ready=false;paused=true'));
       if (slug === 'tetris') {
         const scheduled = await page.evaluate(()=>{
