@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
-import {group,mesh,box,cyl,sea,boat,island} from './island.js'
-import {radius,advance,step,speed,strike,distance} from './golf.js'
+import {group,mesh,box,cyl,sea,boat,island,model,batch} from './island.js'
+import {radius,ground,crabZ,clamp} from './golf.js'
 
 const red=0xff3435, white=0xffffff, ink=0x14344a
 const tau=Math.PI*2
@@ -38,7 +38,7 @@ export function createView(canvas) {
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const scene=new T.Scene()
-  const camera=new T.PerspectiveCamera(31,1,.2,100)
+  const camera=new T.PerspectiveCamera(31,1,.2,200)
   const sun=new T.DirectionalLight(0xfff2da,2.22)
   sun.position.set(-7,13,4)
   sun.castShadow=true
@@ -56,8 +56,7 @@ export function createView(canvas) {
   const shadow=disc(scene,.21,0x00382f,.42)
   const guide=group(scene)
   const aim=ring(guide,.31,.044,white)
-  const dots=Array.from({length:32},()=>disc(guide,.065,white))
-  const end=ring(guide,.155,.046,0xffed64)
+  const dots=Array.from({length:8},()=>disc(guide,.082,white,.99))
   const cup=group(scene)
   ring(cup,.33,.055,white).position.y=.012
   disc(cup,.34,0x082337).position.y=.009
@@ -84,7 +83,8 @@ export function createView(canvas) {
       item.visible=!reduced
     }
   }
-  let hole, scenery, props, coins, arms, yaw, lastAngle, lastZoom, width, height
+  let hole, scenery, props, coins, arms, crabs, yaw, lastAngle, lastZoom, width, height
+  let tour, bounds, embers, rings
   function load(h,index) {
     bursts.forEach(item=>item.visible=false)
     if(hole===h) return
@@ -100,17 +100,22 @@ export function createView(canvas) {
     hole=h
     scenery=group(scene)
     props=island(scenery,h,index)
-    const dusk=[0,.08,.28,.63,1][index]
+    const dusk=[0,.08,.19,.09,.31,.14,.45,.64,.99][index]
     ocean.dusk.value=dusk
     sun.color.set(0xfff2da).lerp(new T.Color(0xff9849),dusk)
-    sun.position.set(-7+index*2,13-dusk*5,4-index*2.9)
+    sun.position.set(-7+index,13-dusk*5,4-index*1.45).multiplyScalar(h.tour?2:1)
+    const extent=h.tour?23:13
+    Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:65})
+    sun.shadow.camera.updateProjectionMatrix()
     sky.color.set(0xfffaff).lerp(new T.Color(0xe7cfff),dusk)
     cup.position.set(h.cup[0],0,h.cup[1])
     coins=h.stars.map(([x,z])=>{
       const item=star(scenery)
       item.position.set(x,.45,z)
       const shade=disc(scenery,.176,0x294900,.38)
-      shade.position.set(x,.014,z)
+      shade.position.set(x,.024+ground(h,x,z),z)
+      if(h.reefs.some(([u])=>Math.abs(u-x)<.4)||h.pools.some(([u,v])=>x>=u&&x<=v))
+        shade.position.y=1.02
       return {item,shade}
     })
     arms=h.rotors.map(([x,z,r])=>{
@@ -122,10 +127,31 @@ export function createView(canvas) {
       arm.children.forEach(o=>o.castShadow=false)
       return arm
     })
+    crabs=h.crabs.map(([x])=>{
+      const obj=group(scenery)
+      model(obj,'crab',0,0,0,.84,-.2)
+      batch(obj).castShadow=false
+      obj.position.x=x
+      disc(obj,.57,ink,.23).position.y=.02
+      return obj
+    })
+    rings=h.portals.map(([x,z])=>{
+      const r=ring(scenery,.39,.05,white)
+      r.position.set(x,.1,z)
+      return r
+    })
+    embers=hole.volcano?Array.from({length:16},(_,i)=>{
+      const obj=mesh(scenery,new T.OctahedronGeometry(.067),
+        new T.MeshBasicMaterial({color:i%2?0xffbb15:0xff6425}))
+      obj.castShadow=false
+      return obj
+    }):[]
+    tour=h.tour&&new T.CatmullRomCurve3(h.tour.map(([x,z])=>new T.Vector3(x,0,z)))
     renderer.shadowMap.needsUpdate=true
     lastAngle=null
   }
-  function frame(angle,zoom) {
+  function frame(state,zoom) {
+    const {angleCam:angle,b,pan,fly}=state
     width=canvas.clientWidth
     height=canvas.clientHeight
     const resize=canvas.width!==Math.floor(width*renderer.getPixelRatio()) ||
@@ -134,7 +160,7 @@ export function createView(canvas) {
       renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=900?1.4:1.6))
       renderer.setSize(width,height,false)
     }
-    if(angle===lastAngle&&zoom===lastZoom&&!resize) return
+    if(!tour&&angle===lastAngle&&zoom===lastZoom&&!resize) return
     lastAngle=angle
     lastZoom=zoom
     camera.aspect=width/height
@@ -144,81 +170,108 @@ export function createView(canvas) {
     const sin=Math.sin(yaw), cos=Math.cos(yaw)
     const frontTower=sin*props.tx+cos*props.tz
     props.tall.material.opacity=T.MathUtils.lerp(1,.23,T.MathUtils.smoothstep(frontTower,3,5.5))
+    if(hole.volcano) props.tall.material.opacity=1
     const tan=Math.tan(camera.fov*Math.PI/360)
-    let dist=0
-    const roomX=portrait?.86:.8, roomY=height<500?.63:.70
-    for(const [x,z] of hole.path) {
-      const front=sin*x+cos*z
-      const lateral=cos*x-sin*z
-      const extent=Math.max(Math.abs(lateral)/(camera.aspect*roomX),Math.abs(front)*Math.sin(pitch)/roomY)
-      dist=Math.max(dist,extent/tan+front*Math.cos(pitch))
+    if(!bounds || bounds.hole!==hole || bounds.yaw!==yaw || resize) {
+      let dist=0
+      const roomX=portrait?.86:.8, roomY=height<500?.63:.70
+      for(const [x,z] of hole.path) {
+        const front=sin*x+cos*z
+        const lateral=cos*x-sin*z
+        const extent=Math.max(Math.abs(lateral)/(camera.aspect*roomX),Math.abs(front)*Math.sin(pitch)/roomY)
+        dist=Math.max(dist,extent/tan+front*Math.cos(pitch))
+      }
+      dist=Math.max(dist,portrait?31:21)
+      bounds={dist,hole,yaw}
     }
-    dist=Math.max(dist,portrait?31:21)
-    const x=hole.cup[0]*zoom, z=hole.cup[1]*zoom
+    let {dist}=bounds, x=0,z=0
+    if(tour) {
+      const close=portrait?38:24
+      if(fly>0) {
+        const progress=1-fly/4.6
+        const blend=T.MathUtils.smoothstep(progress,.09,.34)
+        const point=tour.getPointAt(1-T.MathUtils.smoothstep(progress,.29,1))
+        x=point.x*blend
+        z=point.z*blend
+        dist=T.MathUtils.lerp(dist,close,blend)
+      } else if(!pan || !pan.overview) {
+        dist=close
+        x=pan?pan.x:b.x
+        z=pan?pan.z:b.z
+      }
+    }
+    x+=(hole.cup[0]-x)*zoom
+    z+=(hole.cup[1]-z)*zoom
     dist*=1-zoom*.58
     camera.position.set(x+dist*Math.cos(pitch)*sin,dist*Math.sin(pitch),z+dist*Math.cos(pitch)*cos)
     camera.lookAt(x,0,z)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
-  const ray=new T.Raycaster(), ground=new T.Plane(new T.Vector3(0,1,0),0)
-  function groundAt(x,y) {
+  const ray=new T.Raycaster(), plane=new T.Plane(new T.Vector3(0,1,0),0)
+  function groundAt(x,y,terrain=true) {
     ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},camera)
-    return ray.ray.intersectPlane(ground,new T.Vector3())
-  }
-  let previousBall, previousAngle, previousPower
-  function preview(state) {
-    const {b,angle,power,time}=state
-    if(!hole.rotors.length && previousBall===b && previousAngle===angle && previousPower===power) return
-    previousBall=b
-    previousAngle=angle
-    previousPower=power
-    const p={...b}
-    aim.position.set(b.x,.03,b.z)
-    strike(p,angle,power)
-    let n=0, next=.46
-    for(let i=1;i<=475 && speed(p) && n<dots.length;i++) {
-      next-=speed(p)*step
-      advance(p,hole,time+i*step)
-      if(next<=0) {
-        dots[n].position.set(p.x,.04,p.z)
-        dots[n].visible=true
-        n++
-        next+=.31
+    const point=ray.ray.intersectPlane(plane,new T.Vector3())
+    if(terrain) {
+      for(let i=0;i<5;i++) {
+        plane.constant=-ground(hole,point.x,point.z)
+        ray.ray.intersectPlane(plane,point)
       }
+      plane.constant=0
     }
-    for(;n<dots.length;n++) dots[n].visible=false
-    end.visible=!p.sunk && speed(p)===0 && distance(p,[b.x,b.z])>.36
-    end.position.set(p.x,.05,p.z)
+    return point
+  }
+  function preview(state) {
+    const {b,angle,power}=state
+    aim.position.set(b.x,b.y+.035,b.z)
+    // A short directional cue only. No trajectory, bounce or stop prediction.
+    const count=2.1+power*6.2
+    dots.forEach((dot,i)=>{
+      const fade=clamp(1-i/count,0,1)
+      const d=.46+i*.285
+      dot.visible=fade>.035 && d<14*power
+      if(!dot.visible) return
+      const x=b.x+d*Math.cos(angle), z=b.z+d*Math.sin(angle)
+      dot.position.set(x,ground(hole,x,z)+.05,z)
+      dot.material.opacity=fade
+      dot.scale.setScalar(.65+.35*fade)
+    })
   }
   function draw(state) {
-    const {time,b,collected,angleCam,sink}=state
+    const {time,b,collected,sink}=state
     const zoom=reduced?0:T.MathUtils.smoothstep(sink,0,.55)*(1-T.MathUtils.smoothstep(sink,.87,1.32))
-    frame(angleCam,zoom)
+    frame(state,zoom)
     const t=reduced?0:time
     ocean.time.value=t
     boats.forEach((boat,i)=>{
-      boat.position.set(i?-3.25:8.65,-.97+.05*Math.sin(t*1.7+i),i?6.65:-5.08)
+      boat.position.set(i?-3.25:8.65,-.97+.05*Math.sin(t*1.7+i),tour?(i?9.2:-9.45):(i?6.65:-5.08))
       boat.rotation.set(.06*Math.cos(t+i),i?-.65:.35,.07*Math.sin(t*1.3+i))
     })
     flag.rotation.y=yaw+.17*Math.sin(t*2.5)
     pin.position.y=zoom*1.5
-    ball.position.set(b.x,radius-Math.min(.24,sink)*1.44,b.z)
+    ball.position.set(b.x,b.y+radius-Math.min(.24,sink)*1.44,b.z)
+    ball.visible=!b.wet
     ball.scale.setScalar(Math.max(0,1-sink*3.8))
-    shadow.position.set(b.x+.053,.02,b.z-.036)
-    shadow.visible=!sink
+    shadow.position.set(b.x+.053,ground(hole,b.x,b.z)+.03,b.z-.036)
+    shadow.visible=!sink&&!b.wet
     coins.forEach(({item,shade},i)=>{
       item.visible=shade.visible=!collected[i]
       item.rotation.set(-.62,yaw,.12*Math.cos(t*2+i),'YXZ')
-      item.position.y=.47+Math.sin(t*2.9+i)*.07
+      item.position.y=shade.position.y+.44+Math.sin(t*2.9+i)*.07
+      if(shade.position.y>1) shade.visible=false
     })
     arms.forEach((a,i)=>a.rotation.y=-hole.rotors[i][3]*time)
-    guide.visible=state.mode==='aim'
+    crabs.forEach((obj,i)=>obj.position.z=crabZ(hole.crabs[i],time))
+    rings.forEach((obj,i)=>obj.scale.setScalar(1+.16*Math.sin(t*5+i)))
+    embers.forEach((obj,i)=>{
+      const p=(i*.37+t*.61)%1
+      obj.position.set(Math.sin(i*2.4)*p*1.54,3.42+Math.sin(p*3.7)*1.6,3+Math.cos(i*2.4)*p*1.54)
+    })
+    guide.visible=state.mode==='aim'&&!state.pan&&!state.fly
     if(guide.visible) preview(state)
-    else previousBall=null
     for(const o of bursts) if(o.visible) {
       const k=o.userData, dt=time-k.time
-      o.position.set(k.x+k.dx*dt,.36+k.dy*dt-7.4*dt*dt,k.z+k.dz*dt)
+      o.position.set(k.x+k.dx*dt,ground(hole,k.x,k.z)+.36+k.dy*dt-7.4*dt*dt,k.z+k.dz*dt)
       o.rotation.set(dt*8,dt*5,k.dx*dt)
       o.visible=o.position.y>.05
     }

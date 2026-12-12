@@ -1,36 +1,55 @@
 const assert=require('node:assert/strict')
-const {holes,advance,ballAt,speed,direction,step,distance,strike}=require('../golf.js')
+const {holes,advance,ballAt,speed,moving,direction,step,distance,strike}=require('../golf.js')
 
-// Each entry is a ground target, roll distance and optional wait before launch.
+// Ground target, equivalent flat roll in metres and optional wait in seconds.
 const routes=[
-  [[4.5,-1.7,10.7]],
-  [[3.5,2,8.5],[4.8,-2.2,5]],
-  [[-1.4,-.78,4.35,.4],[5,-1.65,7]],
-  [[-3.7,1.25,2.07],[3.3,1.1,7,1.6],[5.35,-2.5,4.5,.2]],
-  [[-5.26,-2.5,4.9],[.55,-2.5,5.81],[.55,2.3,4.8],[5.26,2.3,4.71],[5.26,-2.4,5]]
+  [[1.72,2,6.53],[4.6,-1.7,5.5]],
+  [[3.5,0.68,8.6],[4.8,-2.2,4]],
+  [[-1.4,-0.78,4.35,0.4],[5,-1.65,7]],
+  [[-6,1.54,5.95],[0,1.95,6.4],[7,0.1,10],[12,-1.9,6]],
+  [[0,0,12],[5.35,-1.5,3]],
+  [[-3,0,3.22],[0.25,-0.25,3.25,0.6],[3.7,0.5,3.53],[5.2,-2.4,4]],
+  [[0,1.7,15],[0.55,-1.55,4.18],[14,-1.6,16]],
+  [[-5.26,-2.8,5.6],[0.62,2.32,4.1],[5.26,2.3,4.6],[5.26,-2.4,5.5]],
+  [[-10,2,3],[-10.75,-3.75,6],[-4,-4.4,6.8,0.5],[8,-4.4,14.2],[10.76,-2.55,4,1.5],[12.25,5,10],[11.7,4.5,3.7]]
 ]
 function run(hole,shots,spread=0) {
-  const b=ballAt(hole.tee), stars=new Set()
+  const b=ballAt(hole.tee), stars=new Set(), events=[]
   let t=0
   for(const [x,z,d,w=0] of shots) {
-    t+=w
+    for(let i=0;i<Math.round(w/step);i++) advance(b,hole,t+=step)
+    assert(!moving(b))
     strike(b,direction(b,[x,z])+spread,d/19)
     let frames=0
-    while(speed(b)>0 && frames++<1200) {
+    do {
       advance(b,hole,t+=step)
+      if(b.event) events.push(b.event)
       hole.stars.forEach((s,i)=>{ if(distance(b,s)<.57) stars.add(i) })
-    }
-    if(b.sunk) break
+    } while(moving(b) && frames++<1800)
+    assert(frames<1800,hole.name+' failed to settle')
+    if(b.sunk||b.wet) break
   }
-  return b.sunk&&stars.size===3
+  return {b,events,clear:b.sunk&&stars.size===3}
 }
 module.exports=routes
 if(require.main===module) {
+  assert.equal(holes.length,9)
+  assert.equal(holes.filter(h=>h.tour).length,3)
   for(const [i,hole] of holes.entries()) {
-    let wins=0
-    for(let d=-40;d<=40;d++) if(run(hole,routes[i],d*.001)) wins++
-    console.log(hole.name,'par',hole.par,'clear',run(hole,routes[i]),'±0.04 rad',wins,'of 81')
-    assert(run(hole,routes[i]))
+    const result=run(hole,routes[i])
+    console.log(hole.name,'par',hole.par,'clear',result.clear,result.events.join(' '))
+    assert(result.clear)
     assert(routes[i].length<=hole.par)
+  }
+  assert(!run(holes[0],[[...holes[0].cup,11]]).b.sunk)
+  assert.deepEqual(run(holes[6],routes[6]).events,['jump','land','jump','land'])
+  assert(run(holes[6],[[0,1.7,12]]).b.wet)
+  assert(run(holes[7],routes[7]).events.includes('warp'))
+  const bank=run(holes[3],[[-6,1.54,5.95]]).b
+  assert(bank.z>2.2,'the hill should curve the putt downhill')
+  for(const [i,pos] of [[2,[0,1.72]],[5,[-1.6,1.32]]]) {
+    const b=ballAt(pos)
+    for(let k=1;k<=240&&!speed(b);k++) advance(b,holes[i],k*step)
+    assert(speed(b)>.1,'obstacle should kick a stationary ball')
   }
 }

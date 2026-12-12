@@ -1,4 +1,6 @@
 import * as T from './vendor/three.module.min.js'
+import models from './models.js'
+import {hillHeight} from './golf.js'
 
 const tau = 2*Math.PI
 const cream = 0xfff4cf, red = 0xf34635, navy = 0x123852, gold = 0xffb321
@@ -31,6 +33,20 @@ function rock(parent,c,x,y,z,r,h=r,d=r) {
   stone.scale.set(r,h,d)
   stone.rotation.y = x+z
   return stone
+}
+
+export function model(parent,key,x,y,z,size=1,angle=0) {
+  const root=group(parent,x,y,z)
+  root.rotation.y=angle
+  root.scale.setScalar(size)
+  for(const [color,[points,faces]] of Object.entries(models[key])) {
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+    g.setIndex(faces)
+    g.computeVertexNormals()
+    mesh(root,g,parseInt(color,16))
+  }
+  return root
 }
 
 // Bake decorative meshes into one vertex-coloured draw call per island or boat.
@@ -205,19 +221,78 @@ function layer(parent,path,y,height,color,bevel) {
   return surface
 }
 
-function turf(root,path) {
+function turf(root,hole) {
+  const path=hole.path, span=hole.tour?36:16
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=1024
   const c=canvas.getContext('2d')
-  c.scale(64,64)
-  c.translate(8,8)
+  c.scale(1024/span,1024/span)
+  c.translate(span/2,span/2)
   c.fillStyle='#52bf58'
-  c.fillRect(-8,-8,16,16)
+  c.fillRect(-span/2,-span/2,span,span)
   c.save()
   c.rotate(.43)
   c.fillStyle='#94ed6930'
-  for(let x=-12;x<12;x+=2) c.fillRect(x,-13,1,26)
+  for(let x=-span;x<span;x+=2) c.fillRect(x,-span,1,span*2)
   c.restore()
+  for(const [x,z,w,d] of hole.sand) {
+    c.beginPath()
+    c.ellipse(x,z,w,d,0,0,tau)
+    c.lineWidth=.13
+    c.strokeStyle='#388237'
+    c.stroke()
+    c.fillStyle='#ffdb82'
+    c.fill()
+    c.strokeStyle='#dc9a44'
+    c.lineWidth=.042
+    for(let i=0;i<46;i++) {
+      const a=i*2.4,r=Math.sqrt(i/51)
+      const u=x+w*r*Math.cos(a),v=z+d*r*Math.sin(a)
+      c.beginPath()
+      c.moveTo(u-.05,v)
+      c.lineTo(u+.05,v)
+      c.stroke()
+    }
+  }
+  for(const [x,z,w,d] of hole.hills) {
+    c.lineWidth=.035
+    c.strokeStyle='#ecffb696'
+    for(const r of [.3,.5,.7,.9]) {
+      c.beginPath()
+      c.ellipse(x,z,w*r,d*r,0,0,tau)
+      c.stroke()
+    }
+    for(let i=0;i<8;i++) {
+      const a=i*tau/8
+      c.save()
+      c.translate(x+w*.59*Math.cos(a),z+d*.59*Math.sin(a))
+      c.rotate(Math.atan2(w*Math.sin(a),d*Math.cos(a)))
+      c.beginPath()
+      c.moveTo(-.15,-.2)
+      c.lineTo(.09,0)
+      c.lineTo(-.15,.2)
+      c.strokeStyle='#faffc9'
+      c.lineWidth=.091
+      c.stroke()
+      c.restore()
+    }
+  }
+  for(const [a,b] of hole.pools) {
+    const gradient=c.createLinearGradient(a,0,b,0)
+    for(const [t,color] of [[0,'#005658'],[.06,'#b4f8ed'],[.16,'#21d6de'],[.49,'#1383c4'],[.86,'#26dad3'],[.96,'#d6fff1'],[1,'#14525b']])
+      gradient.addColorStop(t,color)
+    c.fillStyle=gradient
+    c.fillRect(a,-8,b-a,16)
+    c.strokeStyle='#bcffff'
+    c.lineWidth=.04
+    for(let i=0;i<36;i++) {
+      const u=(a+b)/2+Math.sin(i*1.6)*(b-a)*.25
+      c.beginPath()
+      c.moveTo(u-.19,i*.34-6)
+      c.quadraticCurveTo(u,i*.34-5.83,u+.2,i*.34-6)
+      c.stroke()
+    }
+  }
   c.lineJoin='round'
   c.beginPath()
   for(const [x,z] of path) c.lineTo(x,z)
@@ -238,9 +313,23 @@ function turf(root,path) {
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   const geo = new T.ShapeGeometry(new T.Shape(path.map(([x,z])=>new T.Vector2(x,-z))))
-  const uv=geo.attributes.uv
-  for(let i=0;i<uv.count;i++) uv.setXY(i,.5+uv.getX(i)/16,.5+uv.getY(i)/16)
-  mesh(root,geo,new T.MeshStandardMaterial({map}),0,0,0).rotation.x=-Math.PI/2
+  const material=new T.MeshStandardMaterial({map})
+  function green(g,elevation=0) {
+    const {position:p,uv}=g.attributes
+    for(let i=0;i<p.count;i++) uv.setXY(i,.5+p.getX(i)/span,.5+p.getY(i)/span)
+    mesh(root,g,material,0,elevation,0).rotation.x=-Math.PI/2
+  }
+  green(geo)
+  for(const [x,z,w,d] of hole.hills) {
+    const hill=new T.RingGeometry(.0001,1,64,24)
+    const p=hill.attributes.position
+    for(let i=0;i<p.count;i++) {
+      const u=x+p.getX(i)*w,v=z-p.getY(i)*d
+      p.setXYZ(i,u,-v,hillHeight(hole,u,v))
+    }
+    hill.computeVertexNormals()
+    green(hill,.006)
+  }
 }
 
 export function island(root,hole,index) {
@@ -251,7 +340,7 @@ export function island(root,hole,index) {
   layer(land,path,-.39,.26,0xffcc7e,.49)
   layer(land,path,-.18,.14,0xae5030,.24)
   layer(land,path,-.015,.14,0x158160,.15)
-  turf(root,path)
+  turf(root,hole)
   let count=0
   for (const [x,z,dx,dz] of hole.rails) {
     const size=Math.hypot(dx,dz)
@@ -270,6 +359,53 @@ export function island(root,hole,index) {
     cyl(land,red,x,.33,z,r,.28)
     cyl(land,cream,x,.51,z,r,.1,r*.85)
     cyl(land,red,x,.57,z,r*.5,.055)
+    if(hole.springs) {
+      for(let i=0;i<12;i++) {
+        const a=i*tau/12
+        box(land,cream,x+r*Math.cos(a),.34,z+r*Math.sin(a),.04,.26,.15).rotation.y=-a
+      }
+    }
+  }
+
+  for(const [x,z,w,d,y] of hole.ramps) {
+    const shape=new T.Shape()
+    shape.moveTo(0,0)
+    shape.lineTo(w,y)
+    shape.lineTo(w,0)
+    mesh(land,new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}),0x97532d,x,.004,z-d/2)
+    const slope=group(land,x,.016,z)
+    slope.rotation.z=Math.atan2(y,w)
+    const len=Math.hypot(y,w)
+    for(let i=0;i<12;i++) box(slope,i%2?0xd9843d:0xec9e4c,(i+.5)*len/12,0,0,len/12-.01,.04,d)
+    for(const s of [-1,1]) {
+      box(slope,red,len/2,.04,s*(d/2-.065),len,.1,.13)
+      for(let i=0;i<3;i++) {
+        const stripe=box(slope,cream,(i+.76)*len/3,.038,s*.32,.16,.027,.8)
+        stripe.rotation.y=-s*.57
+      }
+    }
+  }
+  for(const [x,a,b] of hole.reefs) {
+    for(let z=a;z<=b+.08;z+=.32) {
+      rock(land,0x634664,x,.13,z,.32,.34,.28)
+      rock(land,0xff6747,x-.12,.29,z,.12,.21,.12)
+    }
+  }
+  if(hole.rock) {
+    const [x,z,r]=hole.rock
+    cyl(land,0xa46541,x,.13,z,r,.26,r)
+    cyl(land,0xffde86,x,.3,z,r,.12,r*.95)
+    for(let i=0;i<13;i++) {
+      const a=i*tau/13
+      rock(land,i%3?0x3aa95d:0xff9d29,x+Math.cos(a)*.92,.35,z+Math.sin(a)*.92,.22,.16)
+    }
+    model(land,'crab',x,.36,z,1.08,-.42)
+  }
+  for(const [x,z] of hole.portals) {
+    cyl(land,0xffcd55,x,.02,z,.66,.04)
+    cyl(land,0x6443bd,x,.05,z,.57,.03)
+    cyl(land,0x26e4ed,x,.07,z,.36,.02)
+    model(land,'shell',x,.03,z-.49,.84)
   }
 
   let seed=913+index
@@ -286,22 +422,39 @@ export function island(root,hole,index) {
   }
   // Separate tall scenery so a foreground lighthouse never blocks the green.
   const props=group(root)
-  const tx=index<2?-5.9:-7.25, tz=index<2?-4.35:-6.05
+  const wide=!!hole.tour, edge=wide?(hole.volcano?16.5:17.5):8.35
+  const tx=wide?-13:index<2?-5.9:-7.25, tz=hole.volcano?-8:wide?-6.5:index<2?-4.7:-6.05
   beach(tx,tz,2.34)
   lighthouse(props,tx,tz)
   palm(props,tx+1.33,-.32,tz-.15,.87,.42)
   flowers(land,tx+1,tz+1,.7)
   flowers(land,tx-1.15,tz+1.28,.53)
-  beach(7.94,2.88,1.97)
-  palm(props,8.35,-.28,2.56,1.31,.53)
-  palm(props,7.86,-.28,3.55,.83,-.36)
-  flowers(land,8.32,3.81,.75)
-  flowers(land,7.1,2.55,.61)
-  beach(-8.41,3.65,1.94)
-  palm(props,-8.6,-.3,3.17,1.14,-.48)
-  flowers(land,-7.89,4.18,.82)
+  beach(edge,2.88,1.97)
+  palm(props,edge+.4,-.28,2.56,1.31,.53)
+  palm(props,edge-.08,-.28,3.55,.83,-.36)
+  flowers(land,edge+.38,3.81,.75)
+  flowers(land,edge-.72,2.55,.61)
+  beach(-edge,3.65,1.94)
+  palm(props,-edge-.19,-.3,3.17,1.14,-.48)
+  flowers(land,-edge+.52,4.18,.82)
+  if(wide) {
+    for(const [x,z] of [[-5,7.5],[5,hole.volcano?-10:-7.2],[12,7.5]]) {
+      if(hole.volcano && z>0) continue
+      beach(x,z,2)
+      palm(props,x,-.31,z,1.2,.37)
+      flowers(land,x+.8,z+.56,.76)
+      model(land,'pelican',x-.85,-.33,z+.42,.89,.35)
+    }
+    if(hole.volcano) {
+      beach(0,3,4)
+      model(props,'volcano',0,-.4,3,1.12)
+      palm(props,3,-.3,3,.97,.37)
+    }
+  } else if(index%2) {
+    model(land,'pelican',edge-.43,-.34,3.65,.87,-.87)
+  }
   for(let i=0;i<16;i++) {
-    const x=(random()-.5)*19, z=(random()-.5)*2.3+(i%2?6.65:-7.38)
+    const x=(random()-.5)*edge*2, z=(random()-.5)*2.3+(i%2?1:-1)*(hole.volcano?9:7.3)
     rock(land,i%3?0x579a9f:0x87b6a5,x,-1.12,z,.22+random()*.48,.17+random()*.45)
   }
   batch(land)

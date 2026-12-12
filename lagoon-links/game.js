@@ -1,10 +1,10 @@
-import {holes,ballAt,clamp,step,distance,direction,strike,speed,advance} from './golf.js'
+import {holes,ballAt,clamp,step,distance,direction,strike,moving,advance,inSand} from './golf.js'
 import {createView} from './view.js'
 
 const $=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const help=$('instruction-modal'), start=$('instruction-close'), result=$('result')
-const seen='lagoon-links-instructions'
+const seen='lagoon-links-nine-instructions'
 const scores=[], keys=new Set()
 let game, view, drag, audio, muted=false, cameraTarget=0, last=0, accumulator=0
 let dirty=true, lastFrame=0
@@ -12,16 +12,17 @@ const paused=()=>help.open||result.open
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 function clear() {
   keys.clear()
-  if(drag) {
+  if(drag&&!drag.pan) {
     game.power=drag.power
     game.angle=drag.angle
-    drag=null
   }
+  drag=null
   dirty=true
 }
 function openGuide() {
   if(paused()) return
   clear()
+  if(game) hud()
   document.body.classList.add('paused')
   help.classList.add('is-visible')
   help.showModal()
@@ -58,18 +59,29 @@ function text(id,value) {
 }
 function hud() {
   const {index,hole,shots,collected,power,mode}=game
-  text('hole',`Hole 0${index+1} / 05`)
+  text('hole',`Hole 0${index+1} / 09`)
   text('course',hole.name)
   text('par',hole.par)
   text('shots',shots)
   const val=Math.round(power*100)+'%'
   text('power',val)
   $('range').value=Math.round(power*100)
-  $('putt').disabled=$('range').disabled=mode!=='aim'||!!drag
+  $('putt').disabled=$('range').disabled=mode!=='aim'||!!drag||!!game.fly||!!game.pan
+  $('survey').hidden=!hole.tour
+  $('survey').disabled=mode!=='aim'
+  text('survey',game.fly?'Skip tour':game.pan?'To ball':'Explore')
+  $('map').hidden=!game.pan||game.pan.overview
+  $('mini').toggleAttribute('hidden',!hole.tour||!!game.fly||!!game.pan)
+  if(hole.tour) Array.from($('pins').children).forEach((pin,i)=>pin.style.display=collected[i]?'none':'')
+  document.body.classList.toggle('exploring',!!game.pan||!!game.fly)
   const count=collected.filter(Boolean).length
   Array.from($('stars').children).forEach((node,i)=>node.classList.toggle('got',i<count))
   $('stars').setAttribute('aria-label',count+' of 3 stars')
-  text('hint',mode==='sink'?'In the cup!':mode==='roll'?'On the green…':drag?'Release to putt':hole.rotors.length?'Time your shot past the arms':'Drag back and release to putt')
+  const {b}=game
+  text('hint',game.fly?'Island flyby':game.pan?(game.pan.overview?'Tap to zoom in':'Drag to explore'):
+    mode==='sink'?'In the cup!':b.wet?'Splash! Retrying from shore':
+    b.flying?'Airborne!':mode==='roll'?'On the green…':drag?'Release to putt':
+    inSand(hole,b.x,b.z)?'Sand slows the ball':hole.hint)
 }
 function reset(index=0) {
   clear()
@@ -78,7 +90,19 @@ function reset(index=0) {
   if(!help.open) document.body.classList.remove('paused')
   const hole=holes[index], b=ballAt(hole.tee)
   game={hole,index,b,shots:0,collected:[false,false,false],time:0,angleCam:0,
-    angle:direction(b,hole.stars[0]),power:.34,mode:'aim',sink:0}
+    fly:hole.tour&&!reduced?4.6:0,pan:null,previous:{...b},splash:0,
+    angle:direction(b,index===0?hole.cup:hole.stars[0]),power:.34,mode:'aim',sink:0}
+  if(hole.tour) {
+    $('coast').setAttribute('d','M'+hole.path.join('L')+'Z')
+    $('flag').setAttribute('transform','translate('+hole.cup.join(' ')+')')
+    $('pins').replaceChildren(...hole.stars.map(([x,z])=>{
+      const pin=document.createElementNS('http://www.w3.org/2000/svg','circle')
+      pin.setAttribute('cx',x)
+      pin.setAttribute('cy',z)
+      pin.setAttribute('r','.68')
+      return pin
+    }))
+  }
   cameraTarget=0
   view.load(hole,index)
   hud()
@@ -110,8 +134,8 @@ function finish() {
     const points=Math.max(0,1000+(par-total)*100+stars*50)
     let best=points
     try {
-      best=Math.max(points,Number(localStorage.getItem('lagoon-links-best'))||0)
-      localStorage.setItem('lagoon-links-best',best)
+      best=Math.max(points,Number(localStorage.getItem('lagoon-links-nine-best'))||0)
+      localStorage.setItem('lagoon-links-nine-best',best)
     } catch {}
     record=`\n${points} pts · Best ${best}`
   }
@@ -123,8 +147,9 @@ function finish() {
   $('next').focus()
 }
 function putt() {
-  if(paused()||game.mode!=='aim'||drag) return
+  if(paused()||game.mode!=='aim'||drag||game.pan||game.fly) return
   enableAudio()
+  game.previous={...game.b}
   strike(game.b,game.angle,game.power)
   game.shots++
   game.mode='roll'
@@ -133,6 +158,11 @@ function putt() {
 }
 function tick() {
   const g=game, {b,hole}=g
+  if(g.fly) {
+    g.fly=Math.max(0,g.fly-step)
+    if(!g.fly) hud()
+    return
+  }
   g.time+=step
   g.angleCam+=(cameraTarget-g.angleCam)*(reduced?1:.105)
   if(Math.abs(g.angleCam-cameraTarget)<.001) g.angleCam=cameraTarget
@@ -143,16 +173,51 @@ function tick() {
     if(g.sink>1.32) finish()
     return
   }
-  if(g.mode==='aim') {
-    if(keys.size&&!drag) {
-      const down=(a,b)=>Number(keys.has(a)||keys.has(b))
-      g.angle+=(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'))*step*(keys.has('ShiftLeft')?.27:1.5)
-      g.power=clamp(g.power+(down('ArrowUp','KeyW')-down('ArrowDown','KeyS'))*step*.53,.015,1)
+  if(b.wet) {
+    if((g.splash+=step)>.86) {
+      Object.assign(b,g.previous)
+      g.splash=0
+      g.mode='aim'
       hud()
     }
     return
   }
+  if(g.mode==='aim' && keys.size&&!drag) {
+      const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+      const dx=down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')
+      const dz=down('ArrowDown','KeyS')-down('ArrowUp','KeyW')
+      if(g.pan) {
+        if(g.pan.overview) Object.assign(g.pan,{x:0,z:0,overview:false})
+        panTo(g.pan.x+dx*step*9,g.pan.z+dz*step*9)
+      } else {
+        g.angle+=dx*step*(keys.has('ShiftLeft')?.27:1.5)
+        g.power=clamp(g.power-dz*step*.53,.015,1)
+      }
+      hud()
+  }
+  if(g.mode==='aim'&&!g.shots) return
   const impact=advance(b,hole,g.time)
+  if(g.mode==='aim') {
+    if(!moving(b)&&!b.sunk) return
+    clear()
+    g.pan=null
+    g.mode='roll'
+    hud()
+  }
+  if(b.wet) {
+    tone(455,.39,.12,0,.12)
+    view.celebrate(b.x,b.z,g.time)
+    hud()
+    return
+  }
+  if(b.event) {
+    if(b.event==='warp') {
+      view.celebrate(b.x,b.z,g.time)
+      tone(470,.33,.12,0,3)
+    } else if(b.event==='jump') tone(295,.26,.064,0,2)
+    else tone(178,.13,.08,0,.5)
+    hud()
+  }
   if(impact>1.2) tone(245,.11,.07,0,.45)
   hole.stars.forEach((pos,i)=>{
     if(!g.collected[i] && distance(b,pos)<.57) {
@@ -168,7 +233,7 @@ function tick() {
     view.celebrate(...hole.cup,g.time,true)
     ;[523,659,784,1047].forEach((note,i)=>tone(note,.37,.09,i*.086))
     hud()
-  } else if(!speed(b)) {
+  } else if(!moving(b)) {
     g.mode='aim'
     g.angle=direction(b,hole.cup)
     g.power=clamp(g.power*.65,.085,.34)
@@ -187,19 +252,36 @@ function animate(now) {
   last=now
   if(!dirty && (paused() || (game.mode==='aim'&&!drag&&!keys.size&&game.angleCam===cameraTarget&&now-lastFrame<32))) return
   view.draw(game)
+  if(game.hole.tour&&!game.pan&&!game.fly)
+    $('here').setAttribute('transform',`translate(${game.b.x} ${game.b.z})`)
   dirty=false
   lastFrame=now
 }
 
 function rotate(n) {
-  if(!paused()&&!drag) cameraTarget+=n*Math.PI/4
+  if(!paused()&&!drag&&!game.fly) cameraTarget+=n*Math.PI/4
+}
+function survey() {
+  if(!game.hole.tour||game.mode!=='aim'||paused()) return
+  clear()
+  if(game.fly) game.fly=0
+  else game.pan=game.pan?null:{x:0,z:0,overview:true}
+  hud()
+  canvas.focus()
+}
+function panTo(x,z) {
+  Object.assign(game.pan,{x:clamp(x,-16,16),z:clamp(z,-8,8),overview:false})
 }
 function move(e) {
   if(!drag || drag.id!==e.pointerId) return
-  const a=view.groundAt(drag.x,drag.y), b=view.groundAt(e.clientX,e.clientY)
+  const a=view.groundAt(drag.x,drag.y,false), b=view.groundAt(e.clientX,e.clientY,false)
   const dx=drag.x-e.clientX, dy=drag.y-e.clientY
   const d=Math.hypot(dx,dy)
   drag.moved ||= d>7
+  if(drag.pan) {
+    if(drag.moved&&!game.pan.overview) panTo(drag.pan.x+a.x-b.x,drag.pan.z+a.z-b.z)
+    return
+  }
   if(drag.moved) {
     game.angle=Math.atan2(a.z-b.z,a.x-b.x)
     game.power=clamp((d-6)/Math.min(245,Math.min(innerWidth,innerHeight)*.385),0,1)
@@ -211,14 +293,24 @@ canvas.onpointerdown=e=>{
   if(paused()||drag||game.mode!=='aim'||e.button!==0) return
   e.preventDefault()
   canvas.focus()
+  if(game.fly) { survey();return }
   canvas.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:game.angle,power:game.power}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:game.angle,power:game.power,pan:game.pan&&{...game.pan}}
   hud()
 }
 canvas.onpointermove=move
 canvas.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId) return
   move(e)
+  if(drag.pan) {
+    if(game.pan.overview) {
+      const v=view.groundAt(e.clientX,e.clientY,false)
+      panTo(v.x,v.z)
+    }
+    clear()
+    hud()
+    return
+  }
   const {moved}=drag
   if(!moved) {
     const v=view.groundAt(e.clientX,e.clientY)
@@ -236,16 +328,17 @@ window.addEventListener('keydown',e=>{
   if(paused()||e.ctrlKey||e.metaKey||e.altKey) return
   if(e.target.closest('input')&&e.code.startsWith('Arrow')) return
   if(e.code==='Space' && e.target.closest('button,a')) return
-  if(!/^(Arrow(Up|Down|Left|Right)|Key[WASDRMEQP]|Space|Escape|ShiftLeft)$/.test(e.code)) return
+  if(!/^(Arrow(Up|Down|Left|Right)|Key[WASDRMEQPF]|Space|Escape|ShiftLeft)$/.test(e.code)) return
   e.preventDefault()
   if(e.repeat) return
   switch(e.code) {
+    case 'KeyF': survey(); break
     case 'KeyQ': rotate(-1); break
     case 'KeyE': rotate(1); break
     case 'KeyP': case 'Escape': openGuide(); break
     case 'KeyR': reset(); break
     case 'KeyM': sound(); break
-    case 'Space': putt(); break
+    case 'Space': if(game.fly||game.pan) survey(); else putt(); break
     default: keys.add(e.code)
   }
 })
@@ -255,17 +348,19 @@ window.addEventListener('resize',()=>{ clear(); if(game) hud() })
 window.addEventListener('vibecade:reset-input',clear)
 window.addEventListener('vibecade:restart',e=>{ e.preventDefault(); if(view&&!help.open) reset() })
 // A quick tap following a drag can end without a compatibility click on Chrome.
-// Keep the shared restart action, and activate it only on a release inside it.
+// Keep native button actions and activate only on a release inside the button.
 document.addEventListener('touchend',e=>{
-  const button=e.target.closest('.vibecade-mobile-restart')
+  const button=e.target.closest('.vibecade-mobile-restart, main button')
   if(!button || e.touches.length || !e.cancelable) return
   const touch=e.changedTouches[0]
   e.preventDefault()
-  if(document.elementFromPoint(touch.clientX,touch.clientY)===button) button.click()
+  if(button.contains(document.elementFromPoint(touch.clientX,touch.clientY))) button.click()
 },{passive:false})
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&game) openGuide() })
 $('left').onclick=()=>{ rotate(-1); canvas.focus() }
 $('right').onclick=()=>{ rotate(1); canvas.focus() }
+$('survey').onclick=survey
+$('map').onclick=()=>{ clear();game.pan={overview:true,x:0,z:0};hud();canvas.focus() }
 $('sound').onclick=()=>{ sound(); canvas.focus() }
 $('range').oninput=e=>{ game.power=Number(e.target.value)/100; hud() }
 $('putt').onclick=()=>{ putt(); canvas.focus() }

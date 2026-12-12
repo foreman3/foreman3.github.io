@@ -43,7 +43,7 @@ This repository hosts simple arcade-style video games.
 
 ## In Work
 
-- [Lagoon Links](lagoon-links/) - Play five 3D island mini golf holes, bank shots around bends, and collect gold stars.
+- [Lagoon Links](lagoon-links/) - Read slopes, jump tidal pools and dodge sand crabs across nine 3D mini golf holes.
 - [Sunvault](sunvault/) - Double-vault and glide over coastal rooftops, gather sun medallions, and evade sentries through seven sunlit skies.
 - [Lantern Loom](lantern-loom/) - Trace every lattice path, light paper lanterns, and outwit silk moths through seven festival nights.
 - [Canyon Current](canyon-current/) - Steer a seaplane, clear bridge gates, and skim fuel through seven winding desert waterways.

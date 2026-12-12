@@ -27,14 +27,20 @@ const shots=path.resolve(__dirname,'../screenshots')
           state:()=>game,
           context:()=>audio?.state,
           shot([x,z,d,w=0]){
-            game.time+=w
+            for(let i=0;i<Math.round(w/step);i++) tick()
             game.angle=direction(game.b,[x,z])
             game.power=d/19
             putt()
             for(let i=0;i<1500&&game.mode!=='aim'&&!paused();i++) tick()
             dirty=true
           },
-          rewind(){game.time=0;dirty=true}
+          rewind(){reset(game.index);game.fly=0;hud();dirty=true},
+          resting(){
+            reset(2)
+            game.shots=1
+            game.b=ballAt([0,1.72])
+            hud()
+          }
         }
       `})
     })
@@ -44,7 +50,7 @@ const shots=path.resolve(__dirname,'../screenshots')
     await card.click()
     await page.waitForFunction(()=>window.check)
     const key=k=>page.keyboard.press(k)
-    const shot=id=>page.screenshot({path:path.join(['game1440','hole5'].includes(id)?shots:require('node:os').tmpdir(),id+'.png')})
+    const shot=id=>page.screenshot({path:path.join(['game1440','hole5','caldera'].includes(id)?shots:require('node:os').tmpdir(),id+'.png')})
     await key('Space')
     // Space activates Tee off when focused. Reload with a clean session to test the gate.
     await page.evaluate(()=>sessionStorage.clear())
@@ -66,7 +72,7 @@ const shots=path.resolve(__dirname,'../screenshots')
     await page.keyboard.down('ArrowRight')
     await page.waitForTimeout(240)
     await page.keyboard.up('ArrowRight')
-    assert(await page.evaluate(()=>check.state().angle>-.3))
+    assert(await page.evaluate(()=>check.state().angle>-.34))
     await key('Space')
     await page.waitForFunction(()=>check.state().mode==='roll')
     await page.click('#help-button')
@@ -82,11 +88,36 @@ const shots=path.resolve(__dirname,'../screenshots')
     await page.mouse.move(582,480,{steps:4})
     await page.mouse.up()
     assert.equal(await page.innerText('#shots'),'1')
+    await page.evaluate(()=>check.resting())
+    await page.waitForFunction(()=>check.state().mode==='roll')
+    assert.equal(await page.innerText('#shots'),'1')
     await key('r')
     for(const [i,route] of routes.entries()) {
-      assert.equal(await page.innerText('#hole'),'HOLE 0'+(i+1)+' / 05')
+      assert.equal(await page.innerText('#hole'),'HOLE 0'+(i+1)+' / 09')
       if(i) await page.setViewportSize({width:1060,height:680})
       await page.waitForTimeout(500)
+      if([3,6,8].includes(i)) {
+        assert(await page.evaluate(()=>check.state().fly>0))
+        if(i===3) await page.waitForFunction(()=>!check.state().fly,null,{timeout:30000})
+        else await page.click('#survey')
+        await page.click('#survey')
+        assert(await page.evaluate(()=>check.state().pan.overview))
+        await page.waitForTimeout(350)
+        if(i===8) await shot('caldera')
+        await page.mouse.click(550,310)
+        await page.mouse.move(512,340)
+        await page.mouse.down()
+        await page.mouse.move(410,360,{steps:4})
+        await page.mouse.up()
+        assert(await page.evaluate(()=>check.state().pan.x>1 && !check.state().shots))
+        await page.click('#map')
+        await key('f')
+        assert(await page.evaluate(()=>!check.state().pan))
+        if(i===6) {
+          await page.evaluate(()=>check.shot([0,1.7,12]))
+          assert(await page.evaluate(()=>check.state().shots===1 && check.state().b.x===check.state().hole.tee[0]))
+        }
+      }
       if(i) await shot('hole'+(i+1))
       await page.evaluate(route=>{
         check.rewind()
@@ -94,7 +125,7 @@ const shots=path.resolve(__dirname,'../screenshots')
       },route)
       assert(await page.evaluate(()=>document.querySelector('#result').open&&check.state().collected.every(Boolean)))
       console.log(await page.innerText('#summary'),await page.innerText('#record'))
-      if(i===4) await shot('score')
+      if(i===8) await shot('score')
       await page.click('#next')
     }
     assert.equal(await page.innerText('#shots'),'0')

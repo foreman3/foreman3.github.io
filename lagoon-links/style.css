@@ -116,4 +116,27 @@ footer.panel { padding-right:100px; pointer-events:auto }
   footer.panel { width:calc(100% - 120px) }
   .meter small { display:none }
 }
+[hidden] { display:none !important }
+.survey { position:fixed; bottom:var(--bottom); right:max(14px,env(safe-area-inset-right)); display:grid; gap:8px }
+.survey { justify-items:end }
+#mini { background:var(--deep); border:1px solid #ffffff66; border-radius:14px; width:150px; pointer-events:none }
+@media(max-width:900px),(max-height:540px) { #mini { width:104px } }
+@media(max-width:565px) { #mini { width:97px } }
+.survey button { width:94px; border-radius:18px; font-size:15px }
+.survey button:disabled { opacity:.5 }
+.exploring .meter,.exploring #putt { display:none }
+.exploring footer.panel { width:auto; padding:13px 19px; min-height:auto }
+.exploring canvas { cursor:grab }
+.exploring canvas:active { cursor:grabbing }
+#hint { text-align:center }
+#scorecard { max-height:42dvh; overflow-y:auto; overscroll-behavior:contain }
+@media(max-width:565px) {
+  .survey { bottom:calc(var(--bottom) + 64px) }
+  .survey button { width:76px; font-size:13px }
+  .exploring footer.panel { right:12px }
+}
+@media(max-height:480px) {
+  #scorecard { max-height:30dvh }
+  .survey button { width:81px; font-size:13px }
+}
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
