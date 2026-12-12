@@ -6,6 +6,7 @@ const palettes = {
   squall:['#839ca6','#415f72','#2d526b88'], blue:['#7584a0','#3b526f','#253d70aa'],
   night:['#444761','#243f58','#17264ccc']
 };
+const daylight = ['dawn','day','mist','amber','squall','blue','night','blue'];
 const image = new Image();
 image.src = new URL('./coast.webp',import.meta.url).href;
 export const sceneryReady = image.decode().catch(()=>{});
@@ -39,11 +40,6 @@ function oval(p,x,y,rx,ry,fill) {
 
 function bird(p,x,y,f) {
   p.save();p.translate(x,y);p.rotate(Math.max(-.32,Math.min(.58,f.vy/770)));
-  if(f.shield || f.grace){
-    p.beginPath();p.arc(0,0,24,0,Math.PI*2);
-    p.fillStyle='#f3ffd926';p.fill();p.strokeStyle=f.grace?'#fff7dd':'#e0ffea';p.lineWidth=2;p.stroke();
-    p.beginPath();p.arc(0,0,27,3.4,4.7);p.stroke();
-  }
   const lift=Math.sin(Math.min(1,f.flapAge/.28)*Math.PI)*15;
   p.lineWidth=1.5;
   polygon(p,[-11,-1,-28,-9,-23,1,-28,6,-10,5],'#173849','#f3dcaf');
@@ -100,12 +96,21 @@ function stamp(p,x,y,t) {
 }
 
 export function paint(p,f,width,fx,reduced){
-  const sky=f.route.sky, colors=palettes[sky];
+  const light=f.distance/1800, period=Math.floor(light)%daylight.length;
+  const sky=daylight[period], colors=palettes[sky];
+  const blend=Math.max(0,(light%1-.7)/.3);
   p.fillStyle=colors[0];p.fillRect(0,0,width,HEIGHT);
   const bg=background(sky);
   if(bg){
-    const w=Math.max(width*1.12,bg.width),offset=reduced ? 0 : Math.min(w-width,f.distance*.065);
+    const w=Math.max(width*1.12,bg.width);
+    const pan=(f.distance*.065)%(2*(w-width));
+    const offset=reduced ? 0 : Math.min(pan,2*(w-width)-pan);
     p.drawImage(bg,-offset,0,w,HEIGHT);
+    if(blend>0){
+      p.globalAlpha=blend;
+      p.drawImage(background(daylight[(period+1)%daylight.length]),-offset,0,w,HEIGHT);
+      p.globalAlpha=1;
+    }
   }else{p.fillStyle=colors[1];p.fillRect(0,HEIGHT*.73,width,HEIGHT*.27);}
   const night=['blue','night','squall'].includes(sky);
   if(!reduced && (sky==='mist'||sky==='squall')){
@@ -120,7 +125,7 @@ export function paint(p,f,width,fx,reduced){
   const birdX=width*.23;
   for(const g of f.gates){
     const x=birdX+g.at-f.distance;if(x < -35 || x>width+35)continue;
-    const cy=gateY(f,g),top=cy-f.route.gap/2,bottom=cy+f.route.gap/2;
+    const cy=gateY(f,g),top=cy-g.gap/2,bottom=cy+g.gap/2;
     if(night){polygon(p,[x-16,bottom,x+16,bottom,x+49,bottom-25,x-48,bottom-25],'#ffe4a324');}
     beacon(p,x,top,true,g.i,night);beacon(p,x,bottom,false,g.i,night);
     if(!g.stamp && !g.passed)stamp(p,x,cy+g.offset,f.time+g.i);

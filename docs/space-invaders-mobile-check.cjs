@@ -4,13 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const {instrument} = require('./restart-check.cjs');
-(async()=>{
-  const browser=await chromium.launch({channel:'msedge',headless:true});
+require('../tests/serve.cjs')(async base=>{
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});
   try {
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await instrument(page,'space-invaders');
-  await page.goto('http://127.0.0.1:8765/space-invaders/?debug');
+  await page.goto(base+'/space-invaders/?debug');
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(()=>__audit('waveTime')),0,'Instructions gate simulation');
   await page.locator('#instruction-close').click();
@@ -57,7 +57,7 @@ const {instrument} = require('./restart-check.cjs');
   await page.close();
   const desktop=await browser.newPage({viewport:{width:1440,height:900}});
   desktop.on('pageerror',e=>errors.push(e.message));
-  await desktop.goto('http://127.0.0.1:8765/space-invaders/?debug');
+  await desktop.goto(base+'/space-invaders/?debug');
   await desktop.locator('#instruction-close').click();
   await desktop.keyboard.down('ArrowRight');await desktop.waitForTimeout(200);await desktop.keyboard.up('ArrowRight');
   assert.ok(await desktop.evaluate(()=>__spaceInvadersDebug.snapshot().playerX)>400);
@@ -67,4 +67,4 @@ const {instrument} = require('./restart-check.cjs');
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('PASS wave transitions, waves 1–5, desktop keyboard/help/restart');
   } finally { await browser.close(); }
-})().catch(e=>{console.error(e);process.exitCode=1;});
+}).catch(e=>{console.error(e);process.exitCode=1;});

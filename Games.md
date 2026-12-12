@@ -13,7 +13,7 @@ This repository hosts simple arcade-style video games.
 - [Clockwork Blast](clockwork-blast/) - Wind charges, kick them through lanes, and outwit seven rooms of tin robots.
 - [Copper Spire](copper-spire/) - Rotate around twelve spokes, silence climbing machines, and defend the rim through seven observatory depths.
 - [Deep Core](deep-core/) - Dig tactical tunnels, pressure-pop threats, and weaponize falling boulders.
-- [Flappy Air Mail](flappy/) - Thread beacon gates, collect postage, and deliver the mail across seven coastal routes.
+- [Flappy Air Mail](flappy/) - Fly an endless coastline, threading beacon gates and collecting stamps for a high score.
 - [Fuse Catch](fuse-catch/) - Read arcing bomb paths, route between double drops, and survive seven rooftop shifts.
 - [Galactic Wing](galactic-wing/) - Break alien formations, intercept diving squadrons, and chase precision chains.
 - [Ink Claim](ink-claim/) - Draw claim lines, dodge ink moths, and finish seven printed posters.

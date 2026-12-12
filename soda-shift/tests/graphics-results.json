@@ -1,0 +1,269 @@
+{
+  "agent": "Agent Yoda",
+  "run": "SS-20261124T0713Z-YODA",
+  "scenarios": [
+    "First load gates simulation",
+    "Countdown and initial spawning",
+    "Keyboard ArrowDown",
+    "Keyboard ArrowUp",
+    "Keyboard s",
+    "Keyboard w",
+    "Keyboard  ",
+    "Keyboard Enter",
+    "Help pauses",
+    "Phase/overtime 1",
+    "Phase/overtime 2",
+    "Phase/overtime 3",
+    "Phase/overtime 4",
+    "Phase/overtime 5",
+    "Phase/overtime 6",
+    "Phase/overtime 12",
+    "Phase/overtime 25",
+    "serve",
+    "refill",
+    "catch",
+    "miss",
+    "gameover",
+    "advance",
+    "Command r",
+    "Command m",
+    "Command m"
+  ],
+  "viewports": [
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "board": {
+        "x": 81,
+        "y": 91,
+        "right": 1359,
+        "bottom": 809,
+        "width": 1278,
+        "height": 718
+      },
+      "hud": {
+        "x": 291.859375,
+        "y": 736.828125,
+        "right": 1319.390625,
+        "bottom": 792.5,
+        "width": 1027.53125,
+        "height": 55.671875
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "down": {
+        "x": 0,
+        "y": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "serve": {
+        "x": 0,
+        "y": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "overflow": false,
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.800000000000182,
+          "p95": 35.5
+        },
+        "errors": []
+      }
+    },
+    {
+      "size": [
+        667,
+        375
+      ],
+      "board": {
+        "x": 111,
+        "y": 62.78125,
+        "right": 556,
+        "bottom": 312.21875,
+        "width": 445,
+        "height": 249.4375
+      },
+      "hud": {
+        "x": 181.296875,
+        "y": 277.1875,
+        "right": 546.21875,
+        "bottom": 306.484375,
+        "width": 364.921875,
+        "height": 29.296875
+      },
+      "up": {
+        "x": 12,
+        "y": 109.5,
+        "right": 86,
+        "bottom": 183.5,
+        "width": 74,
+        "height": 74
+      },
+      "down": {
+        "x": 12,
+        "y": 191.5,
+        "right": 86,
+        "bottom": 265.5,
+        "width": 74,
+        "height": 74
+      },
+      "serve": {
+        "x": 563,
+        "y": 138.5,
+        "right": 661,
+        "bottom": 236.5,
+        "width": 98,
+        "height": 98
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "audio": "running",
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.600000000000364,
+          "p95": 18.300000000000182
+        },
+        "errors": []
+      }
+    },
+    {
+      "size": [
+        740,
+        390
+      ],
+      "board": {
+        "x": 111,
+        "y": 49.75,
+        "right": 629,
+        "bottom": 340.25,
+        "width": 518,
+        "height": 290.5
+      },
+      "hud": {
+        "x": 192.84375,
+        "y": 304.28125,
+        "right": 617.609375,
+        "bottom": 333.578125,
+        "width": 424.765625,
+        "height": 29.296875
+      },
+      "up": {
+        "x": 12,
+        "y": 117,
+        "right": 86,
+        "bottom": 191,
+        "width": 74,
+        "height": 74
+      },
+      "down": {
+        "x": 12,
+        "y": 199,
+        "right": 86,
+        "bottom": 273,
+        "width": 74,
+        "height": 74
+      },
+      "serve": {
+        "x": 636,
+        "y": 146,
+        "right": 734,
+        "bottom": 244,
+        "width": 98,
+        "height": 98
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "audio": "running",
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.800000000000182,
+          "p95": 18.300000000000182
+        },
+        "errors": []
+      }
+    },
+    {
+      "size": [
+        844,
+        390
+      ],
+      "board": {
+        "x": 111,
+        "y": 20.5,
+        "right": 733,
+        "bottom": 369.5,
+        "width": 622,
+        "height": 349
+      },
+      "hud": {
+        "x": 209.265625,
+        "y": 332.1875,
+        "right": 719.328125,
+        "bottom": 361.484375,
+        "width": 510.0625,
+        "height": 29.296875
+      },
+      "up": {
+        "x": 12,
+        "y": 117,
+        "right": 86,
+        "bottom": 191,
+        "width": 74,
+        "height": 74
+      },
+      "down": {
+        "x": 12,
+        "y": 199,
+        "right": 86,
+        "bottom": 273,
+        "width": 74,
+        "height": 74
+      },
+      "serve": {
+        "x": 740,
+        "y": 146,
+        "right": 838,
+        "bottom": 244,
+        "width": 98,
+        "height": 98
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "audio": "running",
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.699999999999818,
+          "p95": 18.400000000000546
+        },
+        "errors": []
+      }
+    },
+    {
+      "size": [
+        390,
+        844
+      ],
+      "portrait": "Original orientation prompt retained",
+      "errors": []
+    }
+  ],
+  "sourceParity": true
+}

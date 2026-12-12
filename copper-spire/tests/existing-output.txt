@@ -1,0 +1,16 @@
+Curve: [{"level":1,"delay":0.35,"mode":"cleared","time":13.45,"shields":5,"pulses":2,"kills":12,"breaches":0,"score":1950},{"level":2,"delay":0.35,"mode":"cleared","time":15.85,"shields":5,"pulses":2,"kills":17,"breaches":0,"score":3270},{"level":3,"delay":0.35,"mode":"cleared","time":18.7,"shields":5,"pulses":2,"kills":22,"breaches":0,"score":4510},{"level":4,"delay":0.35,"mode":"cleared","time":18.12,"shields":5,"pulses":2,"kills":27,"breaches":0,"score":5990},{"level":5,"delay":0.35,"mode":"cleared","time":17.53,"shields":5,"pulses":2,"kills":32,"breaches":0,"score":7190},{"level":6,"delay":0.35,"mode":"cleared","time":17.42,"shields":3,"pulses":0,"kills":38,"breaches":0,"score":8630},{"level":7,"delay":0.35,"mode":"lost","time":11.28,"shields":0,"pulses":0,"kills":26,"breaches":2,"score":5360}] Recovery: {"level":5,"delay":0.35,"mode":"cleared","time":17.53,"shields":3,"pulses":2,"kills":32,"breaches":2,"score":6750}
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 1
+
+    at main (C:\Users\forem\Documents\Codex\vibe-cade\copper-spire\verify.cjs:81:226)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processImmediate (node:internal/timers:541:9) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

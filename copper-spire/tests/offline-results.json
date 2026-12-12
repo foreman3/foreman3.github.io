@@ -1,0 +1,14 @@
+{
+  "agent": "Agent Yoda",
+  "run": "CS-20261124T1910Z-YODA",
+  "time": "2026-11-24T19:17:49.595Z",
+  "unrelatedFiles": 308,
+  "changedUnrelated": [],
+  "oldVersion": "db43f2884cd73012",
+  "newVersion": "100dbe3f9ced32e2",
+  "games": 61,
+  "paths": 378,
+  "removed": [],
+  "added": [],
+  "build": "61 games, 378 files, 25.0 MiB offline"
+}

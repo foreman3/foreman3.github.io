@@ -68,18 +68,74 @@ function direction(){for(const name of [state.lastDir,'up','down','left','right'
 function move(dir=direction()){if(state.phase!=='play'||state.paused||!dir)return;const delta={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir],nx=state.player.x+delta[0],ny=state.player.y+delta[1];if(!inside(nx,ny))return;const target=cell(nx,ny);if(state.drawing){if(target===2)return;state.player={x:nx,y:ny};if(target===1)capture();else{setCell(nx,ny,2);state.trail.push([nx,ny])}return}if(target===1){state.player={x:nx,y:ny};return}if(state.drawHeld&&target===0){state.drawing=true;state.trailClock=0;state.player={x:nx,y:ny};setCell(nx,ny,2);state.trail.push([nx,ny]);tone(410,.04)}}
 function moveMoths(dt){for(const moth of state.moths){for(const axis of ['x','y']){const trial=moth[axis]+moth[axis==='x'?'vx':'vy']*dt,tx=axis==='x'?trial:moth.x,ty=axis==='y'?trial:moth.y;const cx=Math.round(tx),cy=Math.round(ty);if(cx<1||cx>W-2||cy<1||cy>H-2||cell(cx,cy)===1){moth[axis==='x'?'vx':'vy']*=-1}else moth[axis]=trial}moth.wing+=dt*12;if(state.invuln<=0){if(Math.hypot(moth.x-state.player.x,moth.y-state.player.y)<.75&&state.drawing){fail('MOTH HIT THE PEN');return}for(const [x,y] of state.trail)if(Math.hypot(moth.x-x,moth.y-y)<.72){fail('MOTH CUT THE LINE');return}}}}
 function tick(dt){if(state.phase!=='play'||state.paused||modal.classList.contains('is-visible'))return;state.clock+=dt;state.invuln=Math.max(0,state.invuln-dt);state.flash=Math.max(0,state.flash-dt);if(!state.flash)banner.textContent='';state.moveClock+=dt;let steps=0;while(steps<3){const interval=state.drawing?profile().drawStep:.085;if(state.moveClock<interval)break;const dir=state.tapQueue.shift()||direction();if(!dir){state.moveClock=Math.min(state.moveClock,interval);break}state.moveClock-=interval;move(dir);steps++;if(state.phase!=='play')return}if(state.drawing){state.trailClock+=dt;if(state.trailClock>profile().time){fail('THE LINE DRIED OUT');return}}moveMoths(dt)}
+// Printmaking artwork: deterministic cached paper and eight lino tile variants.
+// All art uses logical board coordinates; never advances or randomizes game state.
+const pressArt=(()=>{
+  const paper=document.createElement('canvas');paper.width=960;paper.height=600;
+  const g=paper.getContext('2d');
+  g.fillStyle='#eadab3';g.fillRect(0,0,960,600);
+  for(let i=0;i<1700;i++){
+    const x=(i*173+i*i*7)%960,y=(i*257+i*i*3)%600;
+    g.fillStyle=i%3?'#b19d7020':'#fff9e244';g.fillRect(x,y,1+i%4,.6);
+  }
+  g.fillStyle='#173f45';g.fillRect(0,0,960,66);
+  g.strokeStyle='#91a49355';g.lineWidth=1;
+  g.beginPath();g.moveTo(128,57);g.lineTo(832,57);g.stroke();
+  // Printed margin furniture stays outside the playable paper.
+  g.strokeStyle='#173f4540';
+  for(const x of [BX-15,BX+W*C+15])for(const y of [BY-15,BY+H*C+15]){
+    g.beginPath();g.moveTo(x-7,y);g.lineTo(x+7,y);g.moveTo(x,y-7);g.lineTo(x,y+7);g.stroke();
+  }
+  g.save();g.translate(52,348);g.rotate(-Math.PI/2);g.fillStyle='#173f4599';
+  g.font='700 11px Arial';g.letterSpacing='3px';g.fillText('THE POSTER PRESS',0,0);g.restore();
+  for(let i=0;i<3;i++){g.fillStyle=['#173f45','#b24631','#e7a940'][i];g.fillRect(884,448+i*20,14,14);}
+  g.fillStyle='#f8f1d7';g.fillRect(BX-7,BY-7,W*C+14,H*C+14);
+  g.fillStyle='#e1d2ac';g.fillRect(BX,BY,W*C,H*C);
+  // Fine cotton fibres make the empty stock distinct from solid teal printed land.
+  g.save();g.beginPath();g.rect(BX,BY,W*C,H*C);g.clip();
+  for(let i=0;i<1300;i++){
+    const x=BX+(i*137+i*i*3)%(W*C),y=BY+(i*79+i*i*5)%(H*C);
+    g.fillStyle=i%2?'#9e895219':'#fff9e84d';g.fillRect(x,y,2+i%4,.65);
+  }
+  g.restore();
+  const tiles=[];
+  for(let variant=0;variant<8;variant++){
+    const tile=document.createElement('canvas');tile.width=C;tile.height=C;const t=tile.getContext('2d');
+    t.fillStyle='#1d6063';t.fillRect(0,0,C,C);
+    t.fillStyle=variant%4===0?'#74a5a0':'#397f7e';t.fillRect(2,2,C-4,C-4);
+    t.fillStyle='#d8dfb52c';t.fillRect(2,2,C-4,1);
+    t.strokeStyle='#173f452e';t.lineWidth=.65;
+    t.beginPath();for(let j=0;j<3;j++){const y=6+j*5;t.moveTo(5,y);t.lineTo(17,y-2)}t.stroke();
+    for(let j=0;j<7;j++){t.fillStyle=j%2?'#c9d8b51f':'#123b3d21';t.fillRect(3+(j*7+variant*3)%15,3+(j*11+variant)%15,1,.7);}
+    if(variant>=4){t.fillStyle='#d9ddbb';t.beginPath();t.arc(11,11,2.5,0,7);t.fill();}
+    tiles.push(tile);
+  }
+  return{paper,tiles};
+})();
 function drawMarks(){
   for(const mark of state.marks){
     const px=BX+(mark.x+.5)*C,py=BY+(mark.y+.5)*C;
     ctx.save();ctx.translate(px,py);
     ctx.fillStyle=mark.claimed?'#f7e6b8':'#e7a940';ctx.strokeStyle='#173f45';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#173f45';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 13px Arial';
+    ctx.strokeStyle=mark.claimed?'#b6b791':'#fff1bd';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(0,0,9.2,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#173f45';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 15px Arial';
     ctx.fillText(mark.claimed?'✓':String(mark.id),0,1);
     ctx.restore();
   }
 }
-function draw(){ctx.fillStyle='#eadab3';ctx.fillRect(0,0,960,600);ctx.fillStyle='#d8c79c';for(let i=0;i<45;i++){const x=(i*173)%960,y=(i*257)%600;ctx.fillRect(x,y,2,2)}ctx.fillStyle='#173f45';ctx.fillRect(0,0,960,66);ctx.fillStyle='#f2e6c9';ctx.font='900 30px Arial';ctx.fillText(`POSTER ${String(state.level).padStart(2,'0')}`,128,45);ctx.textAlign='right';ctx.font='700 16px Arial';ctx.fillText(`${Math.floor(state.claimed)}% / ${profile().goal}% CLAIMED`,832,42);ctx.textAlign='left';ctx.fillStyle='#f8f1d7';ctx.fillRect(BX-7,BY-7,W*C+14,H*C+14);ctx.fillStyle='#a59679';ctx.fillRect(BX,BY,W*C,H*C);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=cell(x,y);if(v===0)continue;const px=BX+x*C,py=BY+y*C;ctx.fillStyle=v===1?'#1d6063':'#b24631';ctx.fillRect(px,py,C,C);if(v===1){ctx.fillStyle=(x+y)%4===0?'#74a5a0':'#397f7e';ctx.fillRect(px+2,py+2,C-4,C-4);ctx.fillStyle='#d9ddbb';if((x*7+y*11)%23===0){ctx.beginPath();ctx.arc(px+11,py+11,2.5,0,7);ctx.fill()}}else{ctx.fillStyle='#fff0c8';ctx.fillRect(px+7,py+7,8,8)}}ctx.strokeStyle='#183f45';ctx.lineWidth=4;ctx.strokeRect(BX-.5,BY-.5,W*C+1,H*C+1);drawMarks();for(const moth of state.moths){const px=BX+(moth.x+.5)*C,py=BY+(moth.y+.5)*C;ctx.save();ctx.translate(px,py);ctx.rotate(Math.sin(moth.wing)*.15);ctx.fillStyle='#ab392e';ctx.beginPath();ctx.ellipse(-10,-3,11,6,Math.sin(moth.wing)*.5,0,7);ctx.ellipse(10,-3,11,6,-Math.sin(moth.wing)*.5,0,7);ctx.fill();ctx.fillStyle='#283e40';ctx.beginPath();ctx.ellipse(0,0,6,11,0,0,7);ctx.fill();ctx.fillStyle='#f7dca1';ctx.fillRect(-3,-5,2,2);ctx.fillRect(2,-5,2,2);ctx.restore()}const px=BX+(state.player.x+.5)*C,py=BY+(state.player.y+.5)*C;ctx.save();ctx.translate(px,py);if(state.invuln>0&&Math.floor(state.clock*8)%2)ctx.globalAlpha=.45;ctx.fillStyle='#f0b744';ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fill();ctx.strokeStyle='#243c3d';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#173f45';ctx.fillRect(-3,-5,6,10);ctx.restore();if(state.drawing){const fraction=1-state.trailClock/profile().time;ctx.fillStyle='#173f45';ctx.fillRect(BX,BY+H*C+14,W*C,7);ctx.fillStyle=fraction<.28?'#b24631':'#e7a940';ctx.fillRect(BX,BY+H*C+14,W*C*Math.max(0,fraction),7)}ctx.fillStyle='#173f45';ctx.font='700 15px Arial';ctx.fillText(state.drawing?'FINISH THE LINE BEFORE IT DRIES':state.drawHeld?'DRAW ARMED · CROSS THE BLANK PAPER':'TAP DRAW TO LEAVE THE PRINTED EDGE',BX,BY+H*C+41);if(state.paused){ctx.fillStyle='#173f45bb';ctx.fillRect(BX,BY,W*C,H*C);ctx.fillStyle='#fff1d4';ctx.font='900 54px Arial';ctx.textAlign='center';ctx.fillText('PAUSED',480,330);ctx.textAlign='left'}}
+function draw(){ctx.drawImage(pressArt.paper,0,0);ctx.fillStyle='#173f45';ctx.fillRect(0,0,960,66);ctx.fillStyle='#f2e6c9';ctx.font='900 30px Arial';ctx.fillText(`POSTER ${String(state.level).padStart(2,'0')}`,128,45);ctx.textAlign='right';ctx.font='700 20px Arial';ctx.fillText(`${Math.floor(state.claimed)}% / ${profile().goal}% CLAIMED`,832,42);ctx.textAlign='left';for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const v=cell(x,y);if(v===0)continue;const px=BX+x*C,py=BY+y*C;
+  if(v===1){const variant=(x+y)%4+((x*7+y*11)%23===0?4:0);ctx.drawImage(pressArt.tiles[variant],px,py);}
+  else{ctx.fillStyle='#b24631';ctx.fillRect(px,py,C,C);ctx.fillStyle='#fff0c8';ctx.fillRect(px+7,py+7,8,8);}
+}ctx.strokeStyle='#183f45';ctx.lineWidth=4;ctx.strokeRect(BX-.5,BY-.5,W*C+1,H*C+1);drawMarks();for(const moth of state.moths){const px=BX+(moth.x+.5)*C,py=BY+(moth.y+.5)*C;ctx.save();ctx.translate(px,py);ctx.rotate(Math.sin(moth.wing)*.15);ctx.fillStyle='#ab392e';ctx.beginPath();ctx.ellipse(-10,-3,11,6,Math.sin(moth.wing)*.5,0,7);ctx.ellipse(10,-3,11,6,-Math.sin(moth.wing)*.5,0,7);ctx.fill();ctx.save();ctx.clip();ctx.strokeStyle='#f0b677';ctx.lineWidth=.8;ctx.beginPath();
+for(const side of [-1,1]){ctx.moveTo(side*4,-3);ctx.lineTo(side*20,-4);ctx.moveTo(side*9,-3);ctx.lineTo(side*15,-8);ctx.moveTo(side*10,-3);ctx.lineTo(side*17,2);}ctx.stroke();
+ctx.fillStyle='#643a35';for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*14,-3,2.1,2.1,0,0,7);ctx.fill();}ctx.restore();ctx.fillStyle='#283e40';ctx.beginPath();ctx.ellipse(0,0,6,11,0,0,7);ctx.fill();
+ctx.strokeStyle='#84968a';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(0,7);ctx.moveTo(-4,3);ctx.lineTo(4,3);ctx.moveTo(-3,6);ctx.lineTo(3,6);ctx.stroke();ctx.fillStyle='#f7dca1';ctx.fillRect(-3,-5,2,2);ctx.fillRect(2,-5,2,2);ctx.restore()}const px=BX+(state.player.x+.5)*C,py=BY+(state.player.y+.5)*C;ctx.save();ctx.translate(px,py);if(state.invuln>0&&Math.floor(state.clock*8)%2)ctx.globalAlpha=.45;ctx.fillStyle='#f0b744';ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fill();ctx.strokeStyle='#243c3d';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#fff1bb';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,8.7,0,7);ctx.stroke();
+ctx.fillStyle='#173f45';ctx.fillRect(-3,-5,6,10);
+ctx.fillStyle='#f9e4a0';ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(-2,2);ctx.lineTo(0,4);ctx.lineTo(2,2);ctx.closePath();ctx.fill();
+ctx.strokeStyle='#173f45';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(0,2);ctx.stroke();ctx.restore();if(state.drawing){const fraction=1-state.trailClock/profile().time;ctx.fillStyle='#173f45';ctx.fillRect(BX,BY+H*C+14,W*C,7);ctx.fillStyle=fraction<.28?'#b24631':'#e7a940';ctx.fillRect(BX,BY+H*C+14,W*C*Math.max(0,fraction),7)}ctx.fillStyle='#173f45';ctx.font='700 18px Arial';ctx.fillText(state.drawing?'FINISH THE LINE BEFORE IT DRIES':state.drawHeld?'DRAW ARMED · CROSS THE BLANK PAPER':'TAP DRAW TO LEAVE THE PRINTED EDGE',BX,BY+H*C+41);if(state.paused){ctx.fillStyle='#173f45bb';ctx.fillRect(BX,BY,W*C,H*C);ctx.fillStyle='#fff1d4';ctx.font='900 54px Arial';ctx.textAlign='center';ctx.fillText('PAUSED',480,330);ctx.textAlign='left'}}
 let last=0;function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;tick(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 function reset(){window.dispatchEvent(new Event('vibecade:reset-input'));state.score=0;state.seed=3911;newPoster(1)}
 function setPause(value){if(state.phase!=='play')return;state.paused=value;$('pause').textContent=value?'Resume':'Pause';if(value)window.dispatchEvent(new Event('vibecade:reset-input'))}

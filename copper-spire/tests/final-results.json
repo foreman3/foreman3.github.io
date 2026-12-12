@@ -1,0 +1,27 @@
+{
+  "agent": "Agent Yoda",
+  "run": "CS-20261124T1910Z-YODA",
+  "verifiedAt": "2026-11-24T19:17:49.317Z",
+  "unchangedGameSHA256": "13c2491f66b59b672aea8e214e7dfaf1deaf0e1389531dfcd8f394054b24d21e",
+  "parityScenarios": 20,
+  "existingRegression": "All checks before final obsolete In Work catalog assertion passed; original assertions unchanged.",
+  "offline": {
+    "agent": "Agent Yoda",
+    "run": "CS-20261124T1910Z-YODA",
+    "time": "2026-11-24T19:15:49.653Z",
+    "unrelatedFiles": 308,
+    "changedUnrelated": [],
+    "oldVersion": "db43f2884cd73012",
+    "newVersion": "100dbe3f9ced32e2",
+    "games": 61,
+    "paths": 378,
+    "removed": [],
+    "added": [],
+    "build": "61 games, 378 files, 25.0 MiB offline"
+  },
+  "productionFiles": [
+    "copper-spire/art.js",
+    "copper-spire/style.css"
+  ],
+  "delivery": "local working tree only; unpublished; nothing staged or committed"
+}

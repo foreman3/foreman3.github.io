@@ -751,3 +751,24 @@ body.mobile-quality .touch-button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Agent Yoda — SS-20261124T0713Z-YODA. Fountain finishes and clear control margins. */
+body { min-height: 100vh; min-height: 100dvh; }
+.hud { top: auto; bottom: 2.3%; }
+.hud-card { background: linear-gradient(#fff5da, #ebd5ac); border-color: #97664b; box-shadow: inset 0 1px #fff9e8, 0 3px 7px #44251c38; }
+.hud-center { color: #fff4da; background: linear-gradient(#713c30, #462b25); }
+.hud-card span { font-size: clamp(8px, .76vw, 11px); color: #68392c; }
+.hud-center span { color: #f4d77f; }
+.chalk-title { font-size: 13px; letter-spacing: .08em; }
+.counter-copy { font-size: 15px; letter-spacing: .06em; }
+.lane-number { font-size: 17px; }
+@media (orientation: landscape) {
+  body.touch-device #game-shell { width: min(calc(100vw - 220px), calc((100dvh - 12px) * 16 / 9)); }
+  body.touch-device #touch-controls { inset: 0; align-items: center; }
+  body.touch-device .lane-controls { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+  body.touch-device .serve-button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+  body.touch-device .serve-button.pressed { transform: translateY(-50%) scale(.94); }
+  body.touch-device .hud-card { padding: 3px 4px; }
+  body.touch-device .hud-card span { font-size: 8px; letter-spacing: .02em; }
+  body.touch-device .hud-card strong { font-size: 10px; }
+}

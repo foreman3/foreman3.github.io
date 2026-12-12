@@ -1,0 +1,271 @@
+{
+  "agent": "Agent Yoda",
+  "run": "CB-20261123T1912Z-YODA",
+  "scenarios": [
+    "First-load instruction gate",
+    "Keyboard ArrowRight",
+    "Keyboard ArrowDown",
+    "Keyboard ArrowLeft",
+    "Keyboard ArrowUp",
+    "Keyboard d",
+    "Keyboard s",
+    "Keyboard a",
+    "Keyboard w",
+    "Keyboard  ",
+    "Help pause",
+    "Room 1 seeded enemies/charges/crates/damage",
+    "Room 2 seeded enemies/charges/crates/damage",
+    "Room 3 seeded enemies/charges/crates/damage",
+    "Room 4 seeded enemies/charges/crates/damage",
+    "Room 5 seeded enemies/charges/crates/damage",
+    "Room 6 seeded enemies/charges/crates/damage",
+    "Room 7 seeded enemies/charges/crates/damage",
+    "chain",
+    "kick",
+    "armor",
+    "shield",
+    "damage",
+    "timeout",
+    "victory",
+    "Victory restart",
+    "Command x",
+    "Command p",
+    "Command p",
+    "Command m",
+    "Command m",
+    "Command r"
+  ],
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "board": {
+        "x": 191.421875,
+        "y": 110.65625,
+        "right": 1248.5625,
+        "bottom": 850.640625,
+        "w": 1057.140625,
+        "h": 739.984375
+      },
+      "shell": {
+        "x": 191.421875,
+        "y": 57.359375,
+        "right": 1248.5625,
+        "bottom": 876.640625,
+        "w": 1057.140625,
+        "h": 819.28125
+      },
+      "joy": {
+        "x": 0,
+        "y": 0,
+        "right": 0,
+        "bottom": 0,
+        "w": 0,
+        "h": 0
+      },
+      "actions": {
+        "x": 0,
+        "y": 0,
+        "right": 0,
+        "bottom": 0,
+        "w": 0,
+        "h": 0
+      },
+      "overflow": false,
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.59999999999991,
+          "p95": 18.300000000000068
+        },
+        "errors": []
+      }
+    },
+    {
+      "width": 667,
+      "height": 375,
+      "board": {
+        "x": 147,
+        "y": 80.203125,
+        "right": 520,
+        "bottom": 341.296875,
+        "w": 373,
+        "h": 261.09375
+      },
+      "shell": {
+        "x": 147,
+        "y": 42.703125,
+        "right": 520,
+        "bottom": 364.296875,
+        "w": 373,
+        "h": 321.59375
+      },
+      "joy": {
+        "x": 5,
+        "y": 124.5,
+        "right": 131,
+        "bottom": 250.5,
+        "w": 126,
+        "h": 126
+      },
+      "actions": {
+        "x": 541,
+        "y": 107.5,
+        "right": 657,
+        "bottom": 267.5,
+        "w": 116,
+        "h": 160
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.5,
+          "p95": 18.200000000000273
+        },
+        "errors": []
+      }
+    },
+    {
+      "width": 740,
+      "height": 390,
+      "board": {
+        "x": 171.421875,
+        "y": 79.25,
+        "right": 568.5625,
+        "bottom": 357.234375,
+        "w": 397.140625,
+        "h": 277.984375
+      },
+      "shell": {
+        "x": 171.421875,
+        "y": 41.75,
+        "right": 568.5625,
+        "bottom": 380.234375,
+        "w": 397.140625,
+        "h": 338.484375
+      },
+      "joy": {
+        "x": 11,
+        "y": 132,
+        "right": 137,
+        "bottom": 258,
+        "w": 126,
+        "h": 126
+      },
+      "actions": {
+        "x": 608,
+        "y": 115,
+        "right": 724,
+        "bottom": 275,
+        "w": 116,
+        "h": 160
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.5,
+          "p95": 18.40000000000009
+        },
+        "errors": []
+      }
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "board": {
+        "x": 223.421875,
+        "y": 79.25,
+        "right": 620.5625,
+        "bottom": 357.234375,
+        "w": 397.140625,
+        "h": 277.984375
+      },
+      "shell": {
+        "x": 223.421875,
+        "y": 41.75,
+        "right": 620.5625,
+        "bottom": 380.234375,
+        "w": 397.140625,
+        "h": 338.484375
+      },
+      "joy": {
+        "x": 12,
+        "y": 132,
+        "right": 138,
+        "bottom": 258,
+        "w": 126,
+        "h": 126
+      },
+      "actions": {
+        "x": 711,
+        "y": 115,
+        "right": 827,
+        "bottom": 275,
+        "w": 116,
+        "h": 160
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.40000000000009,
+          "p95": 18.299999999999955
+        },
+        "errors": []
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "board": {
+        "x": 10,
+        "y": 127.5,
+        "right": 380,
+        "bottom": 386.5,
+        "w": 370,
+        "h": 259
+      },
+      "shell": {
+        "x": 10,
+        "y": 90,
+        "right": 380,
+        "bottom": 409.5,
+        "w": 370,
+        "h": 319.5
+      },
+      "joy": {
+        "x": 16,
+        "y": 689,
+        "right": 142,
+        "bottom": 815,
+        "w": 126,
+        "h": 126
+      },
+      "actions": {
+        "x": 258,
+        "y": 675,
+        "right": 374,
+        "bottom": 829,
+        "w": 116,
+        "h": 154
+      },
+      "overflow": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "median": 17.5,
+          "p95": 18.299999999999955
+        },
+        "errors": []
+      }
+    }
+  ],
+  "sourceParity": true,
+  "rendererPure": true
+}

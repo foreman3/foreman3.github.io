@@ -1,0 +1,31 @@
+commit f3e5408dd599e9713c388ebba5a7d952d622709d
+Author: @foreman3 <robert.j.foreman@gmail.com>
+Date:   Tue Sep 1 08:38:04 2026 -0400
+
+    Stretch arcade difficulty ramps to five levels
+
+ soda-shift/game.js    | 63 ++++++++++++++++++++++++++++++++-------------------
+ soda-shift/index.html |  2 +-
+ 2 files changed, 41 insertions(+), 24 deletions(-)
+
+commit 38056cb45d2dac320c7c75c7a1bab73c18463a8c
+Author: @foreman3 <robert.j.foreman@gmail.com>
+Date:   Sun Aug 30 12:44:21 2026 -0400
+
+    Optimize mobile rendering and enlarge joystick controls
+
+ soda-shift/game.js    | 33 +++++++++++++++++++++++++++------
+ soda-shift/index.html |  4 ++--
+ soda-shift/style.css  | 20 ++++++++++++++++++++
+ 3 files changed, 49 insertions(+), 8 deletions(-)
+
+commit e37897f742f10371d9156693fd2d72f757b1c37b
+Author: @foreman3 <robert.j.foreman@gmail.com>
+Date:   Sat Aug 29 20:14:31 2026 -0400
+
+    Add Soda Shift arcade rush
+
+ soda-shift/game.js    | 1045 +++++++++++++++++++++++++++++++++++++++++++++++++
+ soda-shift/index.html |  311 +++++++++++++++
+ soda-shift/style.css  |  733 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 2089 insertions(+)

@@ -1,0 +1,285 @@
+{
+  "curve": [
+    {
+      "level": 1,
+      "delay": 0.35,
+      "mode": "cleared",
+      "time": 13.45,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 12,
+      "breaches": 0,
+      "score": 1950
+    },
+    {
+      "level": 2,
+      "delay": 0.35,
+      "mode": "cleared",
+      "time": 15.85,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 17,
+      "breaches": 0,
+      "score": 3270
+    },
+    {
+      "level": 3,
+      "delay": 0.35,
+      "mode": "cleared",
+      "time": 18.7,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 22,
+      "breaches": 0,
+      "score": 4510
+    },
+    {
+      "level": 4,
+      "delay": 0.35,
+      "mode": "cleared",
+      "time": 18.12,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 27,
+      "breaches": 0,
+      "score": 5990
+    },
+    {
+      "level": 5,
+      "delay": 0.35,
+      "mode": "cleared",
+      "time": 17.53,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 32,
+      "breaches": 0,
+      "score": 7190
+    },
+    {
+      "level": 6,
+      "delay": 0.35,
+      "mode": "cleared",
+      "time": 17.42,
+      "shields": 3,
+      "pulses": 0,
+      "kills": 38,
+      "breaches": 0,
+      "score": 8630
+    },
+    {
+      "level": 7,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 11.28,
+      "shields": 0,
+      "pulses": 0,
+      "kills": 26,
+      "breaches": 2,
+      "score": 5360
+    }
+  ],
+  "slower": [
+    {
+      "level": 1,
+      "delay": 0.65,
+      "mode": "cleared",
+      "time": 13.45,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 12,
+      "breaches": 0,
+      "score": 1950
+    },
+    {
+      "level": 2,
+      "delay": 0.65,
+      "mode": "cleared",
+      "time": 16.03,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 17,
+      "breaches": 0,
+      "score": 3270
+    },
+    {
+      "level": 3,
+      "delay": 0.65,
+      "mode": "cleared",
+      "time": 19.2,
+      "shields": 5,
+      "pulses": 2,
+      "kills": 22,
+      "breaches": 0,
+      "score": 4510
+    },
+    {
+      "level": 4,
+      "delay": 0.65,
+      "mode": "cleared",
+      "time": 18.78,
+      "shields": 5,
+      "pulses": 1,
+      "kills": 27,
+      "breaches": 0,
+      "score": 5990
+    },
+    {
+      "level": 5,
+      "delay": 0.65,
+      "mode": "cleared",
+      "time": 17.18,
+      "shields": 4,
+      "pulses": 1,
+      "kills": 31,
+      "breaches": 1,
+      "score": 6460
+    },
+    {
+      "level": 6,
+      "delay": 0.65,
+      "mode": "lost",
+      "time": 16.67,
+      "shields": 0,
+      "pulses": 0,
+      "kills": 34,
+      "breaches": 3,
+      "score": 6800
+    },
+    {
+      "level": 7,
+      "delay": 0.65,
+      "mode": "lost",
+      "time": 6.73,
+      "shields": 0,
+      "pulses": 0,
+      "kills": 11,
+      "breaches": 2,
+      "score": 2020
+    }
+  ],
+  "expert": [
+    {
+      "level": 6,
+      "delay": 0.12,
+      "mode": "cleared",
+      "time": 16.95,
+      "shields": 3,
+      "pulses": 1,
+      "kills": 38,
+      "breaches": 0,
+      "score": 8630
+    },
+    {
+      "level": 7,
+      "delay": 0.12,
+      "mode": "victory",
+      "time": 17.25,
+      "shields": 2,
+      "pulses": 0,
+      "kills": 44,
+      "breaches": 0,
+      "score": 10110
+    }
+  ],
+  "recovery": {
+    "level": 5,
+    "delay": 0.35,
+    "mode": "cleared",
+    "time": 17.53,
+    "shields": 3,
+    "pulses": 2,
+    "kills": 32,
+    "breaches": 2,
+    "score": 6750
+  },
+  "naturalRecovery": {
+    "level": 5,
+    "delay": 0.35,
+    "mode": "cleared",
+    "time": 17.37,
+    "shields": 3,
+    "pulses": 1,
+    "kills": 25,
+    "breaches": 7,
+    "score": 5550
+  },
+  "idle": [
+    {
+      "level": 1,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 17.57,
+      "shields": 0,
+      "pulses": 2,
+      "kills": 0,
+      "breaches": 10,
+      "score": 0
+    },
+    {
+      "level": 2,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 18.45,
+      "shields": 0,
+      "pulses": 2,
+      "kills": 0,
+      "breaches": 14,
+      "score": 0
+    },
+    {
+      "level": 3,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 15.77,
+      "shields": 0,
+      "pulses": 2,
+      "kills": 0,
+      "breaches": 14,
+      "score": 0
+    },
+    {
+      "level": 4,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 14.48,
+      "shields": 0,
+      "pulses": 2,
+      "kills": 0,
+      "breaches": 18,
+      "score": 0
+    },
+    {
+      "level": 5,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 13.9,
+      "shields": 0,
+      "pulses": 2,
+      "kills": 0,
+      "breaches": 22,
+      "score": 0
+    },
+    {
+      "level": 6,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 7.78,
+      "shields": 0,
+      "pulses": 1,
+      "kills": 0,
+      "breaches": 12,
+      "score": 0
+    },
+    {
+      "level": 7,
+      "delay": 0.35,
+      "mode": "lost",
+      "time": 4.28,
+      "shields": 0,
+      "pulses": 0,
+      "kills": 0,
+      "breaches": 3,
+      "score": 0
+    }
+  ]
+}

@@ -2,10 +2,7 @@
 // Set BROWSER_CHANNEL=msedge to use an installed Edge browser.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const http = require('node:http');
-const root = path.resolve(__dirname, '..');
+const serve = require('./serve.cjs');
 const fixture = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;background:#183044}canvas{display:block}.touch-controls{display:flex}</style>
 <canvas width="960" height="600"></canvas><div class="touch-controls"><div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div></div>
@@ -13,18 +10,7 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
 window.values=[];window.unbind=VibeCadeJoystick(document.querySelector('[data-joystick]'),{
 mode:new URLSearchParams(location.search).get('mode')||'analog',profile:'precision',onChange:(x,y)=>values.push([x,y])});
 </script>`;
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/controls-test') { res.setHeader('Content-Type','text/html');res.end(fixture);return; }
-  let file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-  if (!file.startsWith(root + path.sep)) {res.writeHead(403).end();return;}
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file,'index.html');
-  const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
-  fs.readFile(file,(error,data)=>{res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.writeHead(error?404:200);res.end(error?'Not found':data);});
-});
-(async () => {
-  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-  const base = `http://127.0.0.1:${server.address().port}`;
+serve(async base => {
   const browser = await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});
   try {
     const context = await browser.newContext({viewport:{width:740,height:390},hasTouch:true,isMobile:true});
@@ -89,7 +75,4 @@ const server = http.createServer((req, res) => {
     console.log('PASS: direction modes, diagonals, capture, slide, release, toggle, cross-game/tab persistence, storage refusal, desktop hiding and mobile layouts');
     await context.close();
   } finally { await browser.close(); }
-})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());
-
-
-
+}, {'/controls-test':fixture}).catch(error=>{console.error(error);process.exitCode=1;});

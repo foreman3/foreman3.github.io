@@ -19,28 +19,26 @@
     <header class="heading"><div class="title"><h1>Flappy <em>Air Mail</em></h1></div><div class="score"><small>Flight score</small><b id="score">00000</b></div></header>
     <section class="cabinet" aria-label="Coastal airmail flight">
       <div class="instruments">
-        <div class="destination"><span id="leg">Leg 01 / 07</span><strong id="port">Pelican Bay</strong></div>
-        <div class="meter"><small>Beacons</small><b id="beacons">0 / 6</b></div>
-        <div class="meter"><small>Postage due</small><b id="postage">0 / 2</b></div>
-        <div class="meter reserve"><small>Spare wing</small><b id="shield">○ ○ ○</b></div>
+        <div class="meter"><small>Beacons</small><b id="beacons">0</b></div>
+        <div class="meter"><small>Stamps</small><b id="postage">0</b></div>
+        <div class="meter"><small>Best score</small><b id="best">0</b></div>
       </div>
       <div id="sky">
         <canvas id="gameCanvas" width="960" height="440" tabindex="0" aria-label="Flight playfield. Tap or press Space to flap through beacon gates and collect postage stamps."></canvas>
         <div id="notice" aria-live="polite"></div>
         <button id="takeoff">Tap to take off <span>↑</span></button>
         <div id="arrival" hidden>
-          <section class="receipt"><div id="cancel-mark"></div><small id="result-leg"></small><h2 id="result-title"></h2><p id="result-detail"></p><button id="again" class="primary"></button></section>
+          <section class="receipt"><div id="cancel-mark">Return to sender</div><h2 id="result-title">Flight grounded.</h2><p id="result-detail"></p><button id="again" class="primary">Fly again ↻</button></section>
         </div>
       </div>
     </section>
-    <section class="manifest" aria-label="Coastal route map"><div class="manifest-title"><h2>Route map</h2><span id="delivered">0 of 7 delivered</span></div><div id="stops"></div></section>
   </main>
   <dialog id="instruction-modal" aria-labelledby="guide-title">
     <div class="brief">
       <div class="postcard"><div class="postmark" aria-hidden="true">COASTAL<br>✦<br>AIR POST</div><canvas id="courier" width="300" height="180" aria-hidden="true"></canvas></div>
       <div class="brief-text"><small>Pilot’s instructions</small><h2 id="guide-title">Flappy <em>Air Mail</em></h2>
-      <p><b>Tap, click or press Space to flap.</b> Coast between taps and thread the beacon gates.</p><p>Fly through red stamps to fill the postage due at each port. Three in a row earn a spare wing that absorbs one hit.</p>
-      <button class="primary" id="instruction-close" autofocus>Open the route <span>→</span></button></div>
+      <p><b>Tap, click or press Space to flap.</b> Coast between taps and thread the beacon gates.</p><p>Fly as far as you can. Each beacon earns 5 points. Red stamps earn 25 each, plus 25 for three in a row. One collision ends the flight.</p>
+      <button class="primary" id="instruction-close" autofocus>Ready to fly <span>→</span></button></div>
     </div>
   </dialog>
 </body>

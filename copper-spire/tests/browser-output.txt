@@ -1,0 +1,338 @@
+{
+  "agent": "Agent Yoda",
+  "run": "CS-20261124T1910Z-YODA",
+  "time": "2026-11-24T19:15:19.601Z",
+  "unchanged": [
+    "game.js",
+    "index.html",
+    "verify.cjs",
+    "VERIFICATION.md"
+  ],
+  "artOnlyAdditions": true,
+  "parity": [
+    "depth 1 10s seeded simulation",
+    "depth 2 10s seeded simulation",
+    "depth 3 10s seeded simulation",
+    "depth 4 10s seeded simulation",
+    "depth 5 10s seeded simulation",
+    "depth 6 10s seeded simulation",
+    "depth 7 10s seeded simulation",
+    "armor shot pulse breach recovery",
+    "key ArrowLeft",
+    "key ArrowRight",
+    "key a",
+    "key d",
+    "key Space",
+    "key x",
+    "key p",
+    "key p",
+    "key m",
+    "key m",
+    "key r",
+    "draw does not mutate state"
+  ],
+  "viewports": [
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "geometry": {
+        "play": {
+          "x": 196.671875,
+          "y": 77,
+          "right": 1243.328125,
+          "bottom": 861.984375,
+          "width": 1046.65625,
+          "height": 784.984375
+        },
+        "hud": {
+          "x": 197.671875,
+          "y": 78,
+          "right": 1242.328125,
+          "bottom": 139,
+          "width": 1044.65625,
+          "height": 61
+        },
+        "joy": {
+          "x": 0,
+          "y": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "actions": [
+          {
+            "x": 0,
+            "y": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          }
+        ],
+        "overflow": false
+      },
+      "frames": {
+        "median": 17.899999999999864,
+        "p95": 18.5
+      },
+      "errors": []
+    },
+    {
+      "size": [
+        667,
+        375
+      ],
+      "geometry": {
+        "play": {
+          "x": 136,
+          "y": 39.5,
+          "right": 531,
+          "bottom": 335.5,
+          "width": 395,
+          "height": 296
+        },
+        "hud": {
+          "x": 137,
+          "y": 40.5,
+          "right": 530,
+          "bottom": 75.5,
+          "width": 393,
+          "height": 35
+        },
+        "joy": {
+          "x": 5,
+          "y": 124.5,
+          "right": 131,
+          "bottom": 250.5,
+          "width": 126,
+          "height": 126
+        },
+        "actions": [
+          {
+            "x": 546,
+            "y": 88,
+            "right": 652,
+            "bottom": 148,
+            "width": 106,
+            "height": 60
+          },
+          {
+            "x": 546,
+            "y": 156,
+            "right": 652,
+            "bottom": 201,
+            "width": 106,
+            "height": 45
+          },
+          {
+            "x": 546,
+            "y": 209,
+            "right": 652,
+            "bottom": 244,
+            "width": 106,
+            "height": 35
+          },
+          {
+            "x": 546,
+            "y": 252,
+            "right": 652,
+            "bottom": 287,
+            "width": 106,
+            "height": 35
+          }
+        ],
+        "overflow": false
+      },
+      "frames": {
+        "median": 17.699999999999818,
+        "p95": 18.59999999999991
+      },
+      "errors": []
+    },
+    {
+      "size": [
+        740,
+        390
+      ],
+      "geometry": {
+        "play": {
+          "x": 148,
+          "y": 28.5,
+          "right": 592,
+          "bottom": 361.5,
+          "width": 444,
+          "height": 333
+        },
+        "hud": {
+          "x": 149,
+          "y": 29.5,
+          "right": 591,
+          "bottom": 64.5,
+          "width": 442,
+          "height": 35
+        },
+        "joy": {
+          "x": 11,
+          "y": 132,
+          "right": 137,
+          "bottom": 258,
+          "width": 126,
+          "height": 126
+        },
+        "actions": [
+          {
+            "x": 613,
+            "y": 95.5,
+            "right": 719,
+            "bottom": 155.5,
+            "width": 106,
+            "height": 60
+          },
+          {
+            "x": 613,
+            "y": 163.5,
+            "right": 719,
+            "bottom": 208.5,
+            "width": 106,
+            "height": 45
+          },
+          {
+            "x": 613,
+            "y": 216.5,
+            "right": 719,
+            "bottom": 251.5,
+            "width": 106,
+            "height": 35
+          },
+          {
+            "x": 613,
+            "y": 259.5,
+            "right": 719,
+            "bottom": 294.5,
+            "width": 106,
+            "height": 35
+          }
+        ],
+        "overflow": false
+      },
+      "frames": {
+        "median": 17.5,
+        "p95": 18.5
+      },
+      "errors": []
+    },
+    {
+      "size": [
+        844,
+        390
+      ],
+      "geometry": {
+        "play": {
+          "x": 167.5,
+          "y": 4,
+          "right": 676.5,
+          "bottom": 386,
+          "width": 509,
+          "height": 382
+        },
+        "hud": {
+          "x": 168.5,
+          "y": 5,
+          "right": 675.5,
+          "bottom": 40,
+          "width": 507,
+          "height": 35
+        },
+        "joy": {
+          "x": 12,
+          "y": 132,
+          "right": 138,
+          "bottom": 258,
+          "width": 126,
+          "height": 126
+        },
+        "actions": [
+          {
+            "x": 716,
+            "y": 95.5,
+            "right": 822,
+            "bottom": 155.5,
+            "width": 106,
+            "height": 60
+          },
+          {
+            "x": 716,
+            "y": 163.5,
+            "right": 822,
+            "bottom": 208.5,
+            "width": 106,
+            "height": 45
+          },
+          {
+            "x": 716,
+            "y": 216.5,
+            "right": 822,
+            "bottom": 251.5,
+            "width": 106,
+            "height": 35
+          },
+          {
+            "x": 716,
+            "y": 259.5,
+            "right": 822,
+            "bottom": 294.5,
+            "width": 106,
+            "height": 35
+          }
+        ],
+        "overflow": false
+      },
+      "frames": {
+        "median": 17.699999999999818,
+        "p95": 18.40000000000009
+      },
+      "errors": []
+    },
+    {
+      "size": [
+        390,
+        844
+      ],
+      "orientationPrompt": true,
+      "errors": []
+    }
+  ],
+  "existing": {
+    "status": 1,
+    "output": "\":27,\"breaches\":0,\"score\":5990},{\"level\":5,\"delay\":0.35,\"mode\":\"cleared\",\"time\":17.53,\"shields\":5,\"pulses\":2,\"kills\":32,\"breaches\":0,\"score\":7190},{\"level\":6,\"delay\":0.35,\"mode\":\"cleared\",\"time\":17.42,\"shields\":3,\"pulses\":0,\"kills\":38,\"breaches\":0,\"score\":8630},{\"level\":7,\"delay\":0.35,\"mode\":\"lost\",\"time\":11.28,\"shields\":0,\"pulses\":0,\"kills\":26,\"breaches\":2,\"score\":5360}] Recovery: {\"level\":5,\"delay\":0.35,\"mode\":\"cleared\",\"time\":17.53,\"shields\":3,\"pulses\":2,\"kills\":32,\"breaches\":2,\"score\":6750}\n",
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at main (C:\\Users\\forem\\Documents\\Codex\\vibe-cade\\copper-spire\\verify.cjs:81:226) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n"
+  },
+  "liveSmoke": true
+}

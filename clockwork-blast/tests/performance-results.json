@@ -1,0 +1,43 @@
+{
+  "agent": "Agent Yoda",
+  "run": "CB-20261123T1912Z-YODA",
+  "note": "Synchronous Canvas command submission only, not GPU presentation or a physical-device benchmark",
+  "result": [
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "old": true,
+      "medianDrawMs": 0.5,
+      "p95DrawMs": 0.9000000059604645
+    },
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "old": false,
+      "medianDrawMs": 0.29999999701976776,
+      "p95DrawMs": 0.5999999940395355
+    },
+    {
+      "size": [
+        667,
+        375
+      ],
+      "old": true,
+      "medianDrawMs": 0.29999999701976776,
+      "p95DrawMs": 0.7000000029802322
+    },
+    {
+      "size": [
+        667,
+        375
+      ],
+      "old": false,
+      "medianDrawMs": 0.19999998807907104,
+      "p95DrawMs": 0.30000001192092896
+    }
+  ]
+}

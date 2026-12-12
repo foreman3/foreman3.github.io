@@ -1,0 +1,233 @@
+{
+  "agent": "Agent Yoda",
+  "run": "IC-20261123T1312Z-YODA",
+  "scenarios": [
+    "First-load instruction gate",
+    "Keyboard ArrowUp",
+    "Keyboard ArrowDown",
+    "Keyboard ArrowLeft",
+    "Keyboard ArrowRight",
+    "Keyboard w",
+    "Keyboard s",
+    "Keyboard a",
+    "Keyboard d",
+    "Keyboard  ",
+    "Help pause",
+    "Poster 1 moth trajectories and resources",
+    "Poster 2 moth trajectories and resources",
+    "Poster 3 moth trajectories and resources",
+    "Poster 4 moth trajectories and resources",
+    "Poster 5 moth trajectories and resources",
+    "Poster 6 moth trajectories and resources",
+    "Poster 7 moth trajectories and resources",
+    "Capture score and registration mark",
+    "Moth collision penalty",
+    "Line drying penalty",
+    "Final poster game over",
+    "Retry reset",
+    "Next poster preserves progression",
+    "Seven-poster victory",
+    "Command p",
+    "Command p",
+    "Command m",
+    "Command m",
+    "Command r"
+  ],
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "field": {
+        "x": 120,
+        "y": 91.5,
+        "w": 1200,
+        "h": 750,
+        "right": 1320,
+        "bottom": 841.5
+      },
+      "joy": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "draw": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "overflow": false,
+      "portrait": false,
+      "errors": [],
+      "live": {
+        "frames": {
+          "medianMs": 17.5,
+          "p95Ms": 18.5
+        },
+        "errors": [],
+        "arcadeLink": true,
+        "sessionReload": true
+      }
+    },
+    {
+      "width": 667,
+      "height": 375,
+      "field": {
+        "x": 136,
+        "y": 82,
+        "w": 395,
+        "h": 246,
+        "right": 531,
+        "bottom": 328
+      },
+      "joy": {
+        "x": 5,
+        "y": 142,
+        "w": 126,
+        "h": 126,
+        "right": 131,
+        "bottom": 268
+      },
+      "draw": {
+        "x": 560,
+        "y": 120.5,
+        "w": 78,
+        "h": 88,
+        "right": 638,
+        "bottom": 208.5
+      },
+      "overflow": false,
+      "portrait": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "medianMs": 17.5,
+          "p95Ms": 18.300000000000182
+        },
+        "errors": [],
+        "arcadeLink": true,
+        "sessionReload": true
+      }
+    },
+    {
+      "width": 740,
+      "height": 390,
+      "field": {
+        "x": 148,
+        "y": 74,
+        "w": 444,
+        "h": 277,
+        "right": 592,
+        "bottom": 351
+      },
+      "joy": {
+        "x": 5,
+        "y": 149.5,
+        "w": 126,
+        "h": 126,
+        "right": 131,
+        "bottom": 275.5
+      },
+      "draw": {
+        "x": 633,
+        "y": 128,
+        "w": 78,
+        "h": 88,
+        "right": 711,
+        "bottom": 216
+      },
+      "overflow": false,
+      "portrait": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "medianMs": 17.5,
+          "p95Ms": 18.200000000000045
+        },
+        "errors": [],
+        "arcadeLink": true,
+        "sessionReload": true
+      }
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "field": {
+        "x": 150,
+        "y": 42.5,
+        "w": 544,
+        "h": 340,
+        "right": 694,
+        "bottom": 382.5
+      },
+      "joy": {
+        "x": 5,
+        "y": 149.5,
+        "w": 126,
+        "h": 126,
+        "right": 131,
+        "bottom": 275.5
+      },
+      "draw": {
+        "x": 737,
+        "y": 128,
+        "w": 78,
+        "h": 88,
+        "right": 815,
+        "bottom": 216
+      },
+      "overflow": false,
+      "portrait": false,
+      "actualTouch": true,
+      "errors": [],
+      "live": {
+        "frames": {
+          "medianMs": 17.40000000000009,
+          "p95Ms": 18.399999999999864
+        },
+        "errors": [],
+        "arcadeLink": true,
+        "sessionReload": true
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "field": {
+        "x": 136,
+        "y": 406.125,
+        "w": 118,
+        "h": 73.75,
+        "right": 254,
+        "bottom": 479.875
+      },
+      "joy": {
+        "x": 5,
+        "y": 380,
+        "w": 126,
+        "h": 126,
+        "right": 131,
+        "bottom": 506
+      },
+      "draw": {
+        "x": 283,
+        "y": 358.5,
+        "w": 78,
+        "h": 88,
+        "right": 361,
+        "bottom": 446.5
+      },
+      "overflow": false,
+      "portrait": true,
+      "errors": []
+    }
+  ],
+  "sourceParity": true
+}

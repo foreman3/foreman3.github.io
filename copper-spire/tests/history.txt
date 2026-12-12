@@ -1,0 +1,24 @@
+commit 8908989987e38150ee1a36213f874c8a1e5116e9
+Author:     @foreman3 <robert.j.foreman@gmail.com>
+AuthorDate: Thu Oct 8 02:20:10 2026 -0400
+Commit:     @foreman3 <robert.j.foreman@gmail.com>
+CommitDate: Thu Oct 8 02:20:10 2026 -0400
+
+    Add Copper Spire seven-depth radial tunnel shooter
+
+ copper-spire/VERIFICATION.md | 59 +++++++++++++++++++++++++++++++
+ copper-spire/art.js          | 36 +++++++++++++++++++
+ copper-spire/game.js         | 71 +++++++++++++++++++++++++++++++++++++
+ copper-spire/index.html      | 11 ++++++
+ copper-spire/style.css       |  2 ++
+ copper-spire/verify.cjs      | 84 ++++++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 263 insertions(+)
+
+Follow index:
+commit 8908989987e38150ee1a36213f874c8a1e5116e9
+Author:     @foreman3 <robert.j.foreman@gmail.com>
+AuthorDate: Thu Oct 8 02:20:10 2026 -0400
+Commit:     @foreman3 <robert.j.foreman@gmail.com>
+CommitDate: Thu Oct 8 02:20:10 2026 -0400
+
+    Add Copper Spire seven-depth radial tunnel shooter

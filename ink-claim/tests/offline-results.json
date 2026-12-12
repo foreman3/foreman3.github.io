@@ -1,0 +1,13 @@
+{
+  "agent": "Agent Yoda",
+  "run": "IC-20261123T1312Z-YODA",
+  "before": "53a89265035b955b",
+  "after": "03ab96f59ba6d637",
+  "games": 60,
+  "paths": 373,
+  "added": [],
+  "removed": [],
+  "unrelatedFilesPreserved": 92,
+  "htmlAndInstructionsUnchanged": true,
+  "sidebarUnchanged": true
+}

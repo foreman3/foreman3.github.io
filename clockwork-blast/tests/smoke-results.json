@@ -1,0 +1,8 @@
+{
+  "agent": "Agent Yoda",
+  "run": "CB-20261123T1912Z-YODA",
+  "readyCard": true,
+  "uninstrumented": true,
+  "audioContext": "running",
+  "muteRestartHelpSession": true
+}

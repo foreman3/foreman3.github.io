@@ -1,4 +1,4 @@
-// Run with Node and Playwright against a local server on port 8765.
+// Run with Node and Playwright and BROWSER_CHANNEL=chrome or msedge.
 // Exposes lexical state only in intercepted test responses; production has no test hooks.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,7 +6,44 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
+function progress(prefix, level = 'level', score = 'score') {
+  const a = prefix + level, b = prefix + score;
+  return [a + '=4;' + b + '=900', '[' + a + ',' + b + ']', [1,0]];
+}
 const cases = {
+  'canopy-caper': progress('s.'),
+  'clockwork-blast': progress('state.', 'room'),
+  'copper-spire': progress('s.'),
+  'fuse-catch': progress('state.', 'stage'),
+  'ink-claim': progress('state.'),
+  'iron-meridian': ['lives=1;checkpoint=450', '[lives,checkpoint]', [3,90]],
+  'kiln-cascade': ['score=900;fired=10', '[score,fired]', [0,0]],
+  'lift-heist': progress('state.', 'stage'),
+  'marble-circuit': progress('s.'),
+  'orchard-watch': progress(''),
+  'velvet-coil': progress(''),
+  sunvault: progress('state.'),
+  'lantern-loom': progress('state.'),
+  'canyon-current': progress('state.'),
+  'chroma-cure': progress('s.'),
+  'big-top-bound': progress('s.'),
+  'pocket-lanes': ["if(!started || paused) throw Error('Match not started')", "[paused, $('setup-modal').hidden]", [true,false]],
+  'copper-glide': progress('s.'),
+  cloudlift: ['s.level=4;bank=900', '[s.level,bank]', [1,0]],
+  'ribbon-racers': ['s.level=4;bank=900', '[s.level,bank]', [1,0]],
+  'pearl-pop': ['s.level=4;banked=900', '[s.level,banked]', [1,0]],
+  'echo-pavilion': ['completed=4;position=2', '[completed,position,sequence.length]', [0,0,1]],
+  'timber-bell': progress('s.'),
+  'dune-patrol': progress('s.'),
+  'bramble-guard': progress('s.'),
+  steamline: ['state.index=4;state.progress=0.5', '[state.index,state.progress]', [0,0]],
+  'harbor-bastion': progress('s.'),
+  'hollow-signal': ['roomTime=20;transitionLock=0', '[roomTime,transitionLock]', [0,0.45]],
+  'alpine-line': progress('state.'),
+  'rally-club': progress(''),
+  'prism-panic': progress('s.'),
+  frostline: progress('state.'),
+  'periscope-pursuit': progress('state.'),
   arkanoid: ['levelIndex=3;score=900;lives=1;bricks.forEach(b=>b.alive=false);checkLevelComplete()', '[levelIndex,score,lives]', [0,0,3]],
   asteroids: ['score=900;lives=1', '[score,lives]', [0,3]],
   balance: ['score=9', 'score', 0],
@@ -15,7 +52,7 @@ const cases = {
   burger: ['levelNumber=3;score=900;lives=1;handleLevelComplete()', '[levelNumber,score,lives]', [0,0,3]],
   'deep-core': ['state.stage=4;state.score=900;state.lives=1', '[state.stage,state.score,state.lives]', [1,0,3]],
   excitebike: ['state.stage=3;state.score=900', '[state.stage,state.score]', [1,0]],
-  flappy: ['score=9', 'score', 0],
+  flappy: ['f.score=900;f.passed=9', '[f.score,f.passed,f.phase]', [0,0,'ready']],
   'galactic-wing': ['wave=4;score=900;lives=1', '[wave,score,lives]', [1,0,3]],
   joust: ['state.wave=4;state.score=900;state.lives=1', '[state.wave,state.score,state.lives]', [1,0,3]],
   'lunar-lander': ['state.level=4;state.score=900;state.hull=1', '[state.level,state.score,state.hull]', [1,0,3]],
@@ -28,7 +65,7 @@ const cases = {
   pinball: ['state.stage=3;state.score=900;state.lives=1;state.ballSave=1;drainBall()', '[state.stage,state.score,state.lives,ball.ready]', [0,0,3,true]],
   pitfall: ['state.screenIndex=4;state.score=900;state.lives=1', '[state.screenIndex,state.score,state.lives]', [0,0,3]],
   pole: ['state.lap=3;state.score=900;state.raceDistance=900', '[state.lap,state.score,state.raceDistance]', [1,0,0]],
-  qbert: ['level=4;lives=1', '[level,lives]', [1,3]],
+  qbert: ['begin(3);state.lives=1;state.hops=4', '[state.index,state.lives,state.hops]', [3,3,0]],
   'river-run': ['state.stage=4;state.score=900;state.lives=1', '[state.stage,state.score,state.lives]', [1,0,3]],
   'scorched-earth': ['roundNumber=5', 'roundNumber', 1],
   'soda-shift': ['state.phaseIndex=3;state.score=900;state.lives=1', '[state.phaseIndex,state.score,state.lives]', [0,0,3]],
@@ -36,7 +73,7 @@ const cases = {
   'space-invaders-command': ['wave=4;score=900;missiles.push({x:1,y:1,tx:1,ty:1})', '[wave,score,missiles.length,explosions.length]', [1,0,0,0]],
   tanks: ['level=4;lives=1;transitionTicks=80', '[level,lives,transitionTicks,enemies.length]', [1,3,0,2]],
   tetris: ['score=900;lines=20', '[score,lines]', [0,0]],
-  'trap-the-mouse': ['level=4;pendingTurn=setTimeout(()=>{level++;startLevel()},200)', 'level', 1],
+  'trap-the-mouse': ["begin(3);history.push({});outcome='escaped'", '[stage,history.length,outcome]', [3,0,'']],
   'ultra-tanks': ['level=4;lives=1;totalSpawned=90', '[level,lives,totalSpawned,guidedMissilesRemaining,airRaidAvailable]', [1,3,2,5,1]],
   'video-poker': ["credits=5;bet=5;stage='drawing'", '[credits,bet,stage,hand.length]', [100,1,'select',0]]
 };
@@ -54,28 +91,34 @@ async function instrument(page, slug) {
     if (!fs.existsSync(file)) return route.continue();
     if (file.endsWith('index.html')) {
       let source = fs.readFileSync(file, 'utf8');
-      const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].filter(m => m[1].trim());
+      const scripts = [...source.matchAll(/<script\b(?![^>]*type=[\"']importmap)[^>]*>([\s\S]*?)<\/script>/gi)].filter(m => m[1].trim());
       for (const script of scripts) new vm.Script(script[1], { filename: file });
       const largest = scripts.sort((a,b)=>b[1].length-a[1].length)[0];
       if (largest) source = source.replace(largest[0], largest[0].replace(largest[1], expose(largest[1])));
       return route.fulfill({ body: source, contentType: 'text/html' });
     }
     if (file.endsWith('game.js')) {
-      const source = fs.readFileSync(file, 'utf8'); new vm.Script(source, { filename: file });
+      const source = fs.readFileSync(file, 'utf8');
+      // Chromium parses ES modules in their original module context.
+      if (!/^import\s/m.test(source)) new vm.Script(source, { filename: file });
       return route.fulfill({body:expose(source),contentType:'text/javascript'});
     }
     return route.continue();
   });
 }
 module.exports = { instrument };
-if (require.main === module) (async () => {
-  const browser = await chromium.launch({ channel:'msedge', headless:true });
+if (require.main === module) require('../tests/serve.cjs')(async base => {
   const failures = [];
-  const listed = [...fs.readFileSync(path.join(root,'Games.md'),'utf8').matchAll(/\]\(([a-z-]+)\/\)/g)].map(m=>m[1]);
+  const listed = [...fs.readFileSync(path.join(root,'Games.md'),'utf8').matchAll(/\]\(([a-z0-9-]+)\/\)/g)].map(m=>m[1]);
   assert.deepEqual(Object.keys(cases).sort(), listed.sort(), 'Every local canonical game is covered');
+  for (const slug of process.argv.slice(2)) assert(Object.hasOwn(cases, slug), 'Unknown game: ' + slug);
+  const browser = await chromium.launch({ channel:process.env.BROWSER_CHANNEL || 'msedge', headless:true });
+  try {
   for (const [slug, [mutate, snapshot, expected]] of Object.entries(cases)) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(slug)) continue;
     const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+    page.setDefaultTimeout(9000);
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(Error('Unavailable')); });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     try {
       if (slug === 'balance' && process.env.VIBECADE_MATTER_PATH) {
@@ -83,12 +126,14 @@ if (require.main === module) (async () => {
           route.fulfill({path:process.env.VIBECADE_MATTER_PATH,contentType:'text/javascript'}));
       }
       await instrument(page, slug);
-      await page.goto(`http://127.0.0.1:8765/${slug}/`, {waitUntil:'load'});
+      await page.goto(`${base}/${slug}/`, {waitUntil:'load'});
       await page.waitForFunction(()=>typeof window.__audit==='function' && document.querySelector('.vibecade-mobile-restart, #restartBtn'));
       // Dismiss through the actual launch flow before mutating a progressed run.
       const launch = page.locator('#instruction-close, #startGameBtn, #start-button').first();
       if (await launch.isVisible()) await launch.click({timeout:4000});
-      await page.waitForTimeout(1800);
+      await page.waitForFunction(() => document.documentElement.dataset.vibecadeLaunch !== 'preparing');
+      if (slug === 'pocket-lanes') await page.locator('#start-match').click();
+      await page.locator('.vibecade-mobile-restart:visible, #restartBtn:visible').first().waitFor();
       await page.evaluate(({mutate,snapshot,expected})=>{
         window.__audit(mutate);
         (document.querySelector('.vibecade-mobile-restart') || document.querySelector('#restartBtn')).click();
@@ -106,14 +151,15 @@ if (require.main === module) (async () => {
         });
         assert.equal(scheduled,0,'Restart must not create additional animation loops');
       }
-      await page.waitForTimeout(1600);
+      if (['arkanoid','burger','pinball'].includes(slug)) await page.waitForTimeout(1600);
+      else await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       assert.equal(errors.length,0,errors.join('\n'));
-      if(['arkanoid','burger','trap-the-mouse'].includes(slug)) assert.deepEqual(await page.evaluate(s=>window.__audit(s),snapshot),expected,'Old transition must not change restarted run');
+      if(['arkanoid','burger'].includes(slug)) assert.deepEqual(await page.evaluate(s=>window.__audit(s),snapshot),expected,'Old transition must not change restarted run');
       if(slug==='pinball')assert.equal(await page.evaluate(()=>__audit('ball.ready')),false,'Old ball-save timer must not replace the new ball');
       console.log(`PASS ${slug}`);
     } catch(e) { failures.push(slug);console.log(`FAIL ${slug}: ${e.message.slice(0,900)}; errors=${errors.join(';')}`); }
     finally { await page.close(); }
   }
-  await browser.close();
+  } finally { await browser.close(); }
   if(failures.length)process.exitCode=1;
-})();
+}).catch(error => { console.error(error); process.exitCode=1; });

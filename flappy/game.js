@@ -1,20 +1,16 @@
-import {HEIGHT,routes,newFlight,flap,advance} from './flight.js';
+import {HEIGHT,newFlight,flap,advance} from './flight.js';
 import {paint,postalPortrait,sceneryReady} from './art.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('gameCanvas'),p=canvas.getContext('2d'),guide=$('instruction-modal');
-const seenKey='vibecade-instructions-flappy';
-const recordKey=i=>'vibecade-flappy-post-'+i;
+const seenKey='vibecade-instructions-flappy-endless';
+const recordKey='vibecade-flappy-endless-best';
 function read(store,key){try{return window[store].getItem(key);}catch{return null;}}
 function save(store,key,value){try{window[store].setItem(key,String(value));}catch{/* Flight works without storage. */}}
-const scores=Array.from({length:routes.length+1},(_,i)=>{
-  const n=Number(read('localStorage',recordKey(i)));
-  return Number.isSafeInteger(n)&&n>0?n:0;
-});
-function record(i){return scores[i];}
-function unlocked(){const i=routes.findIndex((_,i)=>!record(i));return i===-1?routes.length:i;}
+const savedBest=Number(read('localStorage',recordKey));
+let best=Number.isSafeInteger(savedBest)&&savedBest>0?savedBest:0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let f=newFlight(unlocked()), paused=false, muted=read('localStorage','flappy-airmail-audio')!=='on';
+let f=newFlight(), paused=false, muted=read('localStorage','flappy-airmail-audio')!=='on';
 let width=960,frame=0,last=0,acc=0,noticeUntil=0,audio;
 const fx=[];
 function tone(notes,type='sine'){
@@ -43,31 +39,14 @@ function fit(){
   render();
 }
 function updateHUD(){
-  const endless=f.index===routes.length;
-  $('leg').textContent=endless?'Express':`Leg ${String(f.index+1).padStart(2,'0')} / 07`;
-  $('port').textContent=f.route.name;
-  $('beacons').textContent=endless?String(f.passed):`${f.passed} / ${f.route.heights.length}`;
-  $('postage').textContent=endless?String(f.stamps):`${f.stamps} / ${f.route.quota}`;
-  $('shield').textContent=f.shield?'ARMED':'● '.repeat(f.chain)+'○ '.repeat(3-f.chain);
-  $('shield').setAttribute('aria-label',f.shield?'Spare wing ready':`${f.chain} of 3 consecutive stamps`);
+  $('beacons').textContent=f.passed;
+  $('postage').textContent=f.stamps;
+  $('best').textContent=best;
   $('score').textContent=String(f.score).padStart(5,'0');
   $('pause').disabled=f.phase!=='flying';$('pause').textContent=paused?'Resume':'Pause';
   $('pause').setAttribute('aria-label',paused?'Resume flight':'Pause flight');
   $('takeoff').hidden=guide.open || (f.phase!=='ready'&&!paused);
   $('takeoff').firstChild.textContent=paused?'Resume flight ':'Tap to take off ';
-}
-function map(){
-  const n=unlocked(),stops=$('stops');stops.replaceChildren();
-  $('delivered').textContent=`${n} of ${routes.length} delivered`;
-  for(let i=0;i<routes.length+(n===routes.length);i++){
-    const route=routes[i],b=document.createElement('button'),code=document.createElement('b'),name=document.createElement('span');
-    b.className='stop';b.disabled=i>n;
-    if(i===f.index)b.setAttribute('aria-current','step');
-    if(record(i)&&route)b.classList.add('done');
-    code.textContent=route?.code||'EXP';name.textContent=route?.name||'Night Express';
-    b.title=`${name.textContent}${record(i)?' · Best '+record(i):''}`;b.setAttribute('aria-label',b.title);
-    b.append(code,name);b.addEventListener('click',()=>{if(i!==f.index && !guide.open)reset(i);});stops.append(b);
-  }
 }
 function notify(text,duration=1.05){$('notice').textContent=text;noticeUntil=f.time+duration;}
 function confetti(color){
@@ -78,27 +57,19 @@ function confetti(color){
   }
 }
 function receipt(){
-  const delivered=f.phase==='delivered',short=f.phase==='short',express=f.index===routes.length;
-  if((delivered||express)&&f.score>record(f.index)){
-    scores[f.index]=f.score;
-    save('localStorage',recordKey(f.index),f.score);
-  }
-  $('cancel-mark').textContent=delivered?'Delivered':'Return to sender';
-  $('result-leg').textContent=f.route.name;
-  $('result-title').textContent=delivered?(f.stamps===f.route.heights.length?'Perfect post!':'Mail delivered!'):short?'Postage short.':'Flight grounded.';
-  $('result-detail').textContent=delivered?
-    `${f.stamps} stamps · ${f.score} points.${f.index===routes.length-1?' The Night Express is open.':''}`:
-    short?`You brought ${f.stamps} of the ${f.route.quota} stamps due. Fly this leg again.`:
-    `${f.reason}. ${f.passed} beacons cleared · ${f.score} points.`;
-  $('again').textContent=delivered?(f.index===routes.length-1?'Fly the Night Express →':'Fly the next leg →'):'Retry this flight ↻';
-  $('arrival').hidden=false;$('again').focus({preventScroll:true});map();
+  $('result-detail').textContent=`${f.reason}. ${f.passed} beacon${f.passed===1?'':'s'} cleared · ${f.score} points.`;
+  $('arrival').hidden=false;
+  $('again').focus({preventScroll:true});
 }
 function event(kind){
+  if(f.score>best){
+    best=f.score;
+    save('localStorage',recordKey,best);
+  }
   if(kind==='stamp'){confetti('#ffdc86');tone([684,912]);}
-  if(kind==='shield'){notify('Spare wing armed');tone([540,710,950]);}
-  if(kind==='save'){confetti('#dbf9f0');notify('Spare wing used');tone([690,470]);}
-  if(['lost','delivered','short'].includes(kind)){
-    tone(kind==='delivered'?[523,659,784,1046]:[280,195]);
+  if(kind==='bonus'){notify('Stamp streak +25');tone([540,710,950]);}
+  if(kind==='lost'){
+    tone([280,195]);
     $('notice').textContent='';receipt();
   }
   updateHUD();
@@ -115,15 +86,14 @@ function tick(now){
 }
 function stop(){cancelAnimationFrame(frame);frame=0;acc=0;}
 function startClock(){if(!frame&&flying()){last=performance.now();frame=requestAnimationFrame(tick);}}
-function reset(index=f.index){
-  stop();f=newFlight(index);paused=false;fx.length=0;noticeUntil=0;
-  $('arrival').hidden=true;$('notice').textContent='';map();updateHUD();render();canvas.focus({preventScroll:true});
+function reset(){
+  stop();f=newFlight();paused=false;fx.length=0;noticeUntil=0;
+  $('arrival').hidden=true;$('notice').textContent='';updateHUD();render();canvas.focus({preventScroll:true});
 }
 function action(){
   if(guide.open)return;
   if(paused){paused=false;updateHUD();}
-  if(f.phase==='delivered')return;
-  if(f.phase==='lost'||f.phase==='short')reset();
+  if(f.phase==='lost')reset();
   flap(f);updateHUD();render();startClock();
 }
 function togglePause(){
@@ -136,16 +106,23 @@ function togglePause(){
 function hold(){if(flying()){paused=true;stop();updateHUD();}}
 function help(){
   if(guide.open)return;
-  hold();guide.classList.add('is-visible');guide.showModal();updateHUD();
+  hold();
+  guide.classList.add('is-visible');
+  if(document.body.classList.contains('touch-device')){
+    // The shared fullscreen launch prompt must remain above this guide.
+    for(const region of document.querySelectorAll('main,.mast,#flyout-nav'))region.inert=true;
+    guide.show();
+  }else guide.showModal();
+  updateHUD();
 }
 function dismiss(){
   guide.close();guide.classList.remove('is-visible');save('sessionStorage',seenKey,'1');
+  for(const region of document.querySelectorAll('main,.mast,#flyout-nav'))region.inert=false;
   updateHUD();(f.phase==='flying'||f.phase==='ready'?canvas:$('again')).focus({preventScroll:true});
 }
-function next(){if(guide.open)return;reset(f.phase==='delivered'?Math.min(f.index+1,routes.length):f.index);action();}
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();canvas.focus({preventScroll:true});action();});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-$('again').addEventListener('click',next);
+$('again').addEventListener('click',action);
 $('takeoff').addEventListener('click',()=>{canvas.focus({preventScroll:true});action();});
 $('sound').addEventListener('click',sound);$('pause').addEventListener('click',togglePause);
 $('help-button').addEventListener('click',help);$('instruction-close').addEventListener('click',dismiss);
@@ -168,5 +145,5 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('blur',hold);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hold();});
 new ResizeObserver(fit).observe(canvas);
-postalPortrait($('courier'));fit();map();soundLabel();updateHUD();sceneryReady.then(render);
+postalPortrait($('courier'));fit();soundLabel();updateHUD();sceneryReady.then(render);
 if(read('sessionStorage',seenKey)!=='1')help();
