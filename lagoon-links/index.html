@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#00798d">
+  <title>Lagoon Links · VibeCade</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../flyout.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="paused">
+  <nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+    <button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+    <div id="flyout-panel" class="flyout-panel"></div>
+  </nav>
+  <canvas tabindex="0" aria-label="Mini golf course. Drag back anywhere to putt, or aim with arrow keys and putt with Space."></canvas>
+  <main>
+    <header class="panel">
+      <div class="badge"><svg viewBox="0 0 32 32"><path fill="#ff563d" d="M11 3l18 6-18 6z"/><path stroke="white" stroke-width="2.5" d="M10 2v23"/><ellipse fill="none" stroke="white" stroke-width="2.5" cx="14" cy="25" rx="11" ry="4"/></svg></div>
+      <div><small id="hole"></small><strong id="course"></strong></div>
+      <div class="stat"><small>Par</small><b id="par"></b></div>
+      <div class="stat"><small>Shots</small><b id="shots"></b></div>
+      <div id="stars" aria-label="Stars"><i>★</i><i>★</i><i>★</i></div>
+    </header>
+    <aside>
+      <button id="sound" aria-label="Toggle sound" title="Sound (M)" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+      </button>
+      <button id="restart-button" title="Restart round (R)" aria-label="Restart round"><svg viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 .5 6M4 4v6h6"/></svg></button>
+      <button id="help-button" aria-label="Pause and show instructions" title="Pause (P)">?</button>
+    </aside>
+    <div class="orbit">
+      <button id="left" aria-label="Rotate camera left" title="Rotate left (Q)"><svg viewBox="0 0 24 24"><path d="M8 6 3 10l5 4M3 10c18-4 25 9 5 8"/></svg></button>
+      <button id="right" aria-label="Rotate camera right" title="Rotate right (E)"><svg viewBox="0 0 24 24"><path d="M8 6 3 10l5 4M3 10c18-4 25 9 5 8"/></svg></button>
+    </div>
+    <footer class="panel">
+      <div class="meter"><small>Power</small><input type="range" aria-label="Putt power" id="range" min="1" max="100"><b id="power"></b></div>
+      <div id="hint" aria-live="polite"></div>
+      <button id="putt">Putt</button>
+    </footer>
+  </main>
+  <dialog id="instruction-modal" aria-labelledby="title">
+    <div class="card">
+      <div class="brand">
+        <svg viewBox="0 0 180 58" aria-hidden="true">
+          <circle cx="90" cy="46" r="43" fill="#ffbb28"/>
+          <path fill="#ff8d2b" d="M48 36h84l1 5H47zm0 10h84v12H48z"/>
+          <path fill="#006153" d="M53 55Q51 30 40 22Q29 22 22 35Q19 27 31 19L13 21Q18 11 34 15L23 5Q33 3 40 13Q50 0 61 6L47 16Q62 12 68 23Q55 20 45 21Q58 31 61 55Z"/>
+          <path stroke="#093c46" stroke-width="3" d="M119 7v44"/><path fill="#ff4b34" d="M121 7l31 9-31 10z"/>
+          <path fill="#028278" d="M9 55Q53 41 98 48Q126 37 172 55Z"/>
+        </svg>
+        <h1 id="title">Lagoon <em>Links</em></h1>
+      </div>
+      <p>Play five islands. Each star earns 50 points. Each shot under par earns 100.</p>
+      <p><b>Drag back anywhere</b> and release to putt. Or tap to aim, set the power slider and press Putt.</p>
+      <p class="keys">← → Aim &nbsp; ↑ ↓ Power &nbsp; Space Putt<br>Q / E Rotate &nbsp; R Restart &nbsp; M Sound</p>
+      <button id="instruction-close" class="primary" disabled>Opening course…</button>
+      <a href="../">Back to arcade</a>
+    </div>
+  </dialog>
+  <dialog id="result" aria-labelledby="result-title">
+    <div class="card">
+      <small id="summary"></small>
+      <h2 id="result-title"></h2>
+      <div id="scorecard"></div>
+      <p id="record"></p>
+      <button class="primary" id="next"></button>
+      <button id="retry">Replay hole</button>
+    </div>
+  </dialog>
+  <script src="../flyout.js"></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
