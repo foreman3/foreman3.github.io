@@ -401,10 +401,12 @@ export function island(root,hole,index) {
     }
     model(land,'crab',x,.36,z,1.08,-.42)
   }
-  for(const [x,z] of hole.portals) {
-    cyl(land,0xffcd55,x,.02,z,.66,.04)
-    cyl(land,0x6443bd,x,.05,z,.57,.03)
-    cyl(land,0x26e4ed,x,.07,z,.36,.02)
+  for(const [i,[x,z]] of hole.portals.entries()) {
+    cyl(land,i<2?0xffcd55:0xff429a,x,.02,z,.66,.04)
+    cyl(land,i<2?0x6443bd:0xb01557,x,.05,z,.57,.03)
+    cyl(land,i<2?0x26e4ed:0xffc22b,x,.07,z,.36,.02)
+    for(let j=0;j<(i<2?1:2);j++)
+      cyl(land,cream,x+.21*(j-(i<2?0:.5)),.09,z,.075,.024)
     model(land,'shell',x,.03,z-.49,.84)
   }
 

@@ -128,6 +128,42 @@ for s in [-1,1]:
     oval(gold,s*.14,-.04,.04,.09,.19,.041)
 export("pelican")
 
+# The two long tentacles are articulated by the game around this hub.
+purple, pink = '9632cf', 'ff88ce'
+oval(purple,0,0,.86,.74,.65,.79)
+for j in range(6):
+    a = j*pi/3+.52
+    oval(purple,.49*cos(a),.47*sin(a),.25,.27,.27,.18)
+    oval(pink,.55*cos(a),.53*sin(a),.18,.205,.21,.15)
+for s in [-1,1]:
+    oval(cream,.283*s,-.553,.99,.234,.154,.264)
+    oval(ink,.258*s,-.68,1.005,.115,.077,.161)
+    oval('ffffff',.253*s-.021,-.752,1.066,.046,.028,.058,detail=1)
+    oval(pink,.409*s,-.513,.718,.113,.075,.059)
+oval(pink,0,-.603,.688,.186,.146,.15)
+oval(ink,0,-.731,.708,.102,.045,.088)
+# Tricorn with a gold edge, sash and a tiny pearl emblem.
+oval(scarlet,0,0,1.437,.69,.63,.21)
+oval(ink,0,0,1.719,.649,.552,.4)
+for s in [-1,1]:
+    oval(gold,s*.46,0,1.719,.66,.67,.105,-s*.34)
+    oval(ink,s*.46,0,1.77,.667,.674,.117,-s*.34)
+oval(gold,0,-.532,1.833,.257,.125,.257)
+oval(cream,0,-.634,1.866,.149,.08,.149)
+export("kraken")
+
+blue = '3373a3'
+oval(blue,0,0,.11,.43,1.04,.51)
+oval(cream,0,-.13,-.036,.419,.946,.337)
+rod(blue,(0,.63,.11),(0,1.41,.12),.321,.07)
+for s in [-1,1]:
+    rod(blue,(s*.24,0,.13),(s*.94,.44,.07),.173,.012)
+    rod(blue,(0,1.35,.11),(0,1.72,.11+s*.4),.13,.013)
+    oval(ink,s*.267,-.722,.313,.064,.09,.069)
+    oval(cream,s*.28,-.764,.347,.023,.039,.026,detail=1)
+rod(blue,(0,.05,.46),(0,.35,1.06),.212,.009)
+export("shark")
+
 out = Path(__file__).resolve().parents[1] / 'models.js'
 out.write_text('// Generated with Blender by art/build.py\nexport default '+
                json.dumps(assets,separators=(',',':'))+'\n',encoding='utf-8')

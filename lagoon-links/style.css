@@ -58,7 +58,12 @@ p { font-size:16px; margin:16px 0 }
 .primary:disabled { opacity:.6 }
 dialog a,#retry { display:block; width:100%; color:#166559; font-size:14px; background:none; height:auto; margin-top:18px; border:none; box-shadow:none }
 h2 { margin:15px 0 20px; font-size:38px; letter-spacing:-1px }
-#scorecard div { display:flex; justify-content:space-between; border-top:1px solid #ddd; padding:7px 0 }
+#scorecard div { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #ddd; padding:7px 0; gap:4px; font-size:14px }
+#scorecard small { background:#ffdb62; color:#503814; letter-spacing:0; border-radius:8px; padding:3px }
+#award { position:fixed; bottom:calc(var(--bottom) + 79px); left:50%; translate:-50% 0; transform:rotate(-3deg); pointer-events:none; color:#073c47; background:#ffda45; padding:8px 20px; border:3px solid var(--paper); border-radius:18px; box-shadow:0 4px #98510b; text-transform:uppercase; font:italic 900 17px "Arial Black","Segoe UI",sans-serif; white-space:nowrap }
+@media(max-height:500px),(max-width:540px) {
+  #award { bottom:calc(var(--bottom) + 59px); padding:4px 10px; font-size:12px }
+}
 #scorecard span { color:#a35600 }
 #record { white-space:pre-line }
 @media(pointer:coarse),(max-width:900px) {

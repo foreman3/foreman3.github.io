@@ -4,7 +4,7 @@ import {createView} from './view.js'
 const $=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const help=$('instruction-modal'), start=$('instruction-close'), result=$('result')
-const seen='lagoon-links-nine-instructions'
+const seen='lagoon-links-stunts-instructions'
 const scores=[], keys=new Set()
 let game, view, drag, audio, muted=false, cameraTarget=0, last=0, accumulator=0
 let dirty=true, lastFrame=0
@@ -78,8 +78,11 @@ function hud() {
   Array.from($('stars').children).forEach((node,i)=>node.classList.toggle('got',i<count))
   $('stars').setAttribute('aria-label',count+' of 3 stars')
   const {b}=game
+  $('award').hidden=game.trickUntil<=game.time
+  if(!$('award').hidden) text('award',game.trick+'  +100')
   text('hint',game.fly?'Island flyby':game.pan?(game.pan.overview?'Tap to zoom in':'Drag to explore'):
     mode==='sink'?'In the cup!':b.wet?'Splash! Retrying from shore':
+    b.ride?(hole.volcano?'Volcano vault!':'Hang on tight!'):
     b.flying?'Airborne!':mode==='roll'?'On the green…':drag?'Release to putt':
     inSand(hole,b.x,b.z)?'Sand slows the ball':hole.hint)
 }
@@ -90,7 +93,7 @@ function reset(index=0) {
   if(!help.open) document.body.classList.remove('paused')
   const hole=holes[index], b=ballAt(hole.tee)
   game={hole,index,b,shots:0,collected:[false,false,false],time:0,angleCam:0,
-    fly:hole.tour&&!reduced?4.6:0,pan:null,previous:{...b},splash:0,
+    fly:hole.tour&&!reduced?4.6:0,pan:null,previous:{...b},splash:0,trick:'',trickUntil:0,
     angle:direction(b,index===0?hole.cup:hole.stars[0]),power:.34,mode:'aim',sink:0}
   if(hole.tour) {
     $('coast').setAttribute('d','M'+hole.path.join('L')+'Z')
@@ -112,7 +115,7 @@ function reset(index=0) {
 function finish() {
   const countShots=n=>n+(n===1?' shot':' shots')
   const {hole,index,shots,collected}=game
-  scores[index]={shots,stars:collected.filter(Boolean).length}
+  scores[index]={shots,stars:collected.filter(Boolean).length,bonus:game.trick?100:0}
   const done=index===holes.length-1
   const sum=key=>scores.reduce((n,r)=>n+r[key],0)
   const total=sum('shots'), stars=sum('stars')
@@ -124,6 +127,11 @@ function finish() {
   scores.forEach((row,i)=>{
     const div=document.createElement('div')
     div.textContent=holes[i].name
+    if(row.bonus) {
+      const bonus=document.createElement('small')
+      bonus.textContent='+100'
+      div.append(bonus)
+    }
     const rating=document.createElement('span')
     rating.textContent='★'.repeat(row.stars)+'☆'.repeat(3-row.stars)+'  ·  '+countShots(row.shots)
     div.append(rating)
@@ -131,11 +139,11 @@ function finish() {
   })
   let record=''
   if(done) {
-    const points=Math.max(0,1000+(par-total)*100+stars*50)
+    const points=Math.max(0,1000+(par-total)*100+stars*50+sum('bonus'))
     let best=points
     try {
-      best=Math.max(points,Number(localStorage.getItem('lagoon-links-nine-best'))||0)
-      localStorage.setItem('lagoon-links-nine-best',best)
+      best=Math.max(points,Number(localStorage.getItem('lagoon-links-stunts-best'))||0)
+      localStorage.setItem('lagoon-links-stunts-best',best)
     } catch {}
     record=`\n${points} pts · Best ${best}`
   }
@@ -164,6 +172,7 @@ function tick() {
     return
   }
   g.time+=step
+  if(g.trickUntil&&g.time>=g.trickUntil) { g.trickUntil=0;hud() }
   g.angleCam+=(cameraTarget-g.angleCam)*(reduced?1:.105)
   if(Math.abs(g.angleCam-cameraTarget)<.001) g.angleCam=cameraTarget
   if(g.mode==='sink') {
@@ -197,6 +206,14 @@ function tick() {
   }
   if(g.mode==='aim'&&!g.shots) return
   const impact=advance(b,hole,g.time)
+  if(b.trick&&!g.trick) {
+    g.trick=b.trick
+    g.trickUntil=g.time+1.45
+    view.celebrate(b.x,b.z,g.time,false,b.y)
+    tone(784,.18,.075)
+    tone(1175,.31,.074,.115)
+    hud()
+  }
   if(g.mode==='aim') {
     if(!moving(b)&&!b.sunk) return
     clear()
@@ -211,7 +228,15 @@ function tick() {
     return
   }
   if(b.event) {
-    if(b.event==='warp') {
+    if(b.event==='erupt') {
+      view.celebrate(0,3,g.time,true,3.5)
+      tone(92,.66,.16,0,3.54)
+    } else if(b.event==='lift'||b.event==='spout') {
+      tone(172,.53,.13,0,4.2)
+    } else if(b.event==='ring') {
+      view.celebrate(b.x,b.z,g.time,false,b.y)
+      tone(988,.24)
+    } else if(b.event==='warp') {
       view.celebrate(b.x,b.z,g.time)
       tone(470,.33,.12,0,3)
     } else if(b.event==='jump') tone(295,.26,.064,0,2)
@@ -220,9 +245,9 @@ function tick() {
   }
   if(impact>1.2) tone(245,.11,.07,0,.45)
   hole.stars.forEach((pos,i)=>{
-    if(!g.collected[i] && distance(b,pos)<.57) {
+    if(!b.ride&&!g.collected[i] && distance(b,pos)<.57) {
       g.collected[i]=true
-      view.celebrate(...pos,g.time)
+      view.celebrate(...pos,g.time,false,b.y)
       tone(885,.32)
       tone(1327,.24,.05,.085)
       hud()

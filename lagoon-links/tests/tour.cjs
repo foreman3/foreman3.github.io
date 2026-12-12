@@ -12,7 +12,24 @@ console.log(dir)
     page.on('console',e=>{if(e.type()==='error')console.error(e.text())})
     await page.route('**/lagoon-links/game.js',async route=>{
       const response=await route.fetch()
-      await route.fulfill({response,body:await response.text()+'\nwindow.inspectHole=(i,fly=0)=>{ reset(i-1);game.fly=fly;if(game.hole.tour&&!fly) survey() };'})
+      const source=(await response.text()).replace('function animate(now) {','function animate(now) { if(window.frozen) return;')
+      await route.fulfill({response,body:source+`
+        window.inspectHole=(i,fly=0)=>{reset(i-1);game.fly=fly;if(game.hole.tour&&!fly) survey()}
+        window.inspectRide=(i,until)=>{
+          window.frozen=true
+          reset(i-1)
+          game.fly=0
+          game.angle=direction(game.b,game.hole.ride.start)
+          game.power=.48
+          putt()
+          for(let j=0;j<700;j++) {
+            tick()
+            if(game.b.ride?.t>=until) break
+            if(j%6===0) view.draw(game)
+          }
+          view.draw(game)
+          if(!game.b.ride) throw Error('Missed the rail')
+        }`})
     })
     await page.goto(origin+'/lagoon-links/')
     await page.click('#instruction-close',{timeout:5000})
@@ -27,6 +44,10 @@ console.log(dir)
         await page.click('#survey')
         await shot('tee'+i)
       }
+    }
+    for(const i of [1,4,9]) {
+      await page.evaluate(i=>inspectRide(i,i===9?.71:.5),i)
+      await shot('ride'+i)
     }
   } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {group,mesh,box,cyl,sea,boat,island,model,batch} from './island.js'
 import {radius,ground,crabZ,clamp} from './golf.js'
+import {attractions} from './stunts.js'
 
 const red=0xff3435, white=0xffffff, ink=0x14344a
 const tau=Math.PI*2
@@ -53,7 +54,20 @@ export function createView(canvas) {
   const ball=mesh(scene,new T.SphereGeometry(radius,32,20),
     new T.MeshStandardMaterial({color:white,roughness:.28}))
   ball.castShadow=false
+  // Keep the ball readable on the far side of a loop or inside the crater.
+  ball.renderOrder=10
+  const beacon=ring(scene,.264,.047,0xffef69)
+  Object.assign(beacon.material,{transparent:true,depthTest:false,depthWrite:false})
+  beacon.renderOrder=12
   const shadow=disc(scene,.21,0x00382f,.42)
+  const trail=Array.from({length:13},(_,i)=>{
+    const particle=mesh(scene,new T.IcosahedronGeometry(.14),
+      new T.MeshBasicMaterial({transparent:true,opacity:.73*(1-i/13),depthWrite:false,depthTest:false}))
+    particle.renderOrder=4
+    particle.scale.setScalar(1-i/14)
+    particle.castShadow=particle.visible=false
+    return particle
+  })
   const guide=group(scene)
   const aim=ring(guide,.31,.044,white)
   const dots=Array.from({length:8},()=>disc(guide,.082,white,.99))
@@ -75,18 +89,20 @@ export function createView(canvas) {
     item.castShadow=item.visible=false
     return item
   })
-  function celebrate(x,z,time,large=false) {
+  function celebrate(x,z,time,large=false,height=0) {
     for(const [i,item] of bursts.entries()) {
       if(!large && i>=11) break
       const a=i*2.4, v=(1+i%5*.39)*(large?1.45:.8)
-      item.userData={x,z,time,dx:Math.sin(a)*v,dz:Math.cos(a)*v,dy:large?4+i%6*.8:2+i%3}
+      item.userData={x,z,time,height,dx:Math.sin(a)*v,dz:Math.cos(a)*v,dy:large?4+i%6*.8:2+i%3}
       item.visible=!reduced
     }
   }
   let hole, scenery, props, coins, arms, crabs, yaw, lastAngle, lastZoom, width, height
-  let tour, bounds, embers, rings
+  let tour, bounds, embers, rings, updateRides, previousTime=0
   function load(h,index) {
     bursts.forEach(item=>item.visible=false)
+    trail.forEach(item=>item.visible=false)
+    previousTime=0
     if(hole===h) return
     if(scenery) {
       scene.remove(scenery)
@@ -100,6 +116,7 @@ export function createView(canvas) {
     hole=h
     scenery=group(scene)
     props=island(scenery,h,index)
+    updateRides=attractions(scenery,h)
     const dusk=[0,.08,.19,.09,.31,.14,.45,.64,.99][index]
     ocean.dusk.value=dusk
     sun.color.set(0xfff2da).lerp(new T.Color(0xff9849),dusk)
@@ -118,7 +135,7 @@ export function createView(canvas) {
         shade.position.y=1.02
       return {item,shade}
     })
-    arms=h.rotors.map(([x,z,r])=>{
+    arms=h.kraken?[]:h.rotors.map(([x,z,r])=>{
       const arm=group(scenery,x,0,z)
       const n=11
       for(let i=0;i<n;i++) box(arm,i%2?white:red,2*r*((i+.5)/n-.5),.24,0,2*r/n,.33,.3)
@@ -203,8 +220,18 @@ export function createView(canvas) {
     x+=(hole.cup[0]-x)*zoom
     z+=(hole.cup[1]-z)*zoom
     dist*=1-zoom*.58
-    camera.position.set(x+dist*Math.cos(pitch)*sin,dist*Math.sin(pitch),z+dist*Math.cos(pitch)*cos)
-    camera.lookAt(x,0,z)
+    // Pull back for a single wide view of an airborne shortcut, so that
+    // the volcano and the destination stay visible throughout the eruption.
+    let lift=0
+    if(tour&&b.ride) {
+      const wide=T.MathUtils.smoothstep(b.ride.t,0,.31)*(1-T.MathUtils.smoothstep(b.ride.t,.69,1))
+      x*=1-wide*.75
+      z+=((hole.volcano?3:-3.4)-z)*wide*.8
+      lift=wide*(hole.volcano?2.2:1.2)
+      dist+=wide*(portrait?17:12)
+    }
+    camera.position.set(x+dist*Math.cos(pitch)*sin,lift+dist*Math.sin(pitch),z+dist*Math.cos(pitch)*cos)
+    camera.lookAt(x,lift,z)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
@@ -242,6 +269,7 @@ export function createView(canvas) {
     const zoom=reduced?0:T.MathUtils.smoothstep(sink,0,.55)*(1-T.MathUtils.smoothstep(sink,.87,1.32))
     frame(state,zoom)
     const t=reduced?0:time
+    updateRides(state,t,yaw)
     ocean.time.value=t
     boats.forEach((boat,i)=>{
       boat.position.set(i?-3.25:8.65,-.97+.05*Math.sin(t*1.7+i),tour?(i?9.2:-9.45):(i?6.65:-5.08))
@@ -249,11 +277,26 @@ export function createView(canvas) {
     })
     flag.rotation.y=yaw+.17*Math.sin(t*2.5)
     pin.position.y=zoom*1.5
+    if(!reduced&&time!==previousTime) {
+      previousTime=time
+      for(let i=trail.length-1;i>0;i--) {
+        trail[i].visible=trail[i-1].visible
+        trail[i].position.copy(trail[i-1].position)
+        trail[i].material.color.copy(trail[i-1].material.color)
+      }
+      trail[0].visible=!!(b.flying||b.ride)&&!b.wet
+      trail[0].position.copy(ball.position)
+      trail[0].material.color.set(hole.volcano?0xff8c28:b.ride?0xffec57:0xfffede)
+    }
     ball.position.set(b.x,b.y+radius-Math.min(.24,sink)*1.44,b.z)
+    ball.material.depthTest=!(b.ride||b.flying)
+    beacon.visible=!!b.ride
+    beacon.position.copy(ball.position)
+    beacon.quaternion.copy(camera.quaternion)
     ball.visible=!b.wet
     ball.scale.setScalar(Math.max(0,1-sink*3.8))
     shadow.position.set(b.x+.053,ground(hole,b.x,b.z)+.03,b.z-.036)
-    shadow.visible=!sink&&!b.wet
+    shadow.visible=!sink&&!b.wet&&!b.ride
     coins.forEach(({item,shade},i)=>{
       item.visible=shade.visible=!collected[i]
       item.rotation.set(-.62,yaw,.12*Math.cos(t*2+i),'YXZ')
@@ -265,13 +308,15 @@ export function createView(canvas) {
     rings.forEach((obj,i)=>obj.scale.setScalar(1+.16*Math.sin(t*5+i)))
     embers.forEach((obj,i)=>{
       const p=(i*.37+t*.61)%1
-      obj.position.set(Math.sin(i*2.4)*p*1.54,3.42+Math.sin(p*3.7)*1.6,3+Math.cos(i*2.4)*p*1.54)
+      const flare=b.ride&&!reduced?Math.max(0,1-Math.abs(b.ride.t-.56)*6):0
+      obj.scale.setScalar(1+flare*2)
+      obj.position.set(Math.sin(i*2.4)*p*1.54,3.42+Math.sin(p*3.7)*(1.6+flare*2.5),3+Math.cos(i*2.4)*p*1.54)
     })
     guide.visible=state.mode==='aim'&&!state.pan&&!state.fly
     if(guide.visible) preview(state)
     for(const o of bursts) if(o.visible) {
       const k=o.userData, dt=time-k.time
-      o.position.set(k.x+k.dx*dt,ground(hole,k.x,k.z)+.36+k.dy*dt-7.4*dt*dt,k.z+k.dz*dt)
+      o.position.set(k.x+k.dx*dt,k.height+.36+k.dy*dt-7.4*dt*dt,k.z+k.dz*dt)
       o.rotation.set(dt*8,dt*5,k.dx*dt)
       o.visible=o.position.y>.05
     }
