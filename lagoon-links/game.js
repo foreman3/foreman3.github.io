@@ -1,10 +1,11 @@
-import {holes,ballAt,clamp,step,distance,direction,strike,moving,advance,inSand} from './golf.js'
+import {holes,ballAt,clamp,step,distance,direction,strike,moving,advance,inSand,maxPower} from './golf.js'
 import {createView} from './view.js'
 
 const $=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const help=$('instruction-modal'), start=$('instruction-close'), result=$('result')
-const seen='lagoon-links-stunts-instructions'
+const seen='lagoon-links-power-instructions'
+$('range').max=maxPower*100
 const scores=[], keys=new Set()
 let game, view, drag, audio, muted=false, cameraTarget=0, last=0, accumulator=0
 let dirty=true, lastFrame=0
@@ -63,9 +64,12 @@ function hud() {
   text('course',hole.name)
   text('par',hole.par)
   text('shots',shots)
-  const val=Math.round(power*100)+'%'
+  const percent=Math.round(power*100)
+  const val=percent+'%'
   text('power',val)
-  $('range').value=Math.round(power*100)
+  $('power').classList.toggle('hot',percent>100)
+  $('range').setAttribute('aria-valuetext',val+(percent>100?' reduced accuracy':''))
+  $('range').value=percent
   $('putt').disabled=$('range').disabled=mode!=='aim'||!!drag||!!game.fly||!!game.pan
   $('survey').hidden=!hole.tour
   $('survey').disabled=mode!=='aim'
@@ -81,9 +85,9 @@ function hud() {
   $('award').hidden=game.trickUntil<=game.time
   if(!$('award').hidden) text('award',game.trick+'  +100')
   text('hint',game.fly?'Island flyby':game.pan?(game.pan.overview?'Tap to zoom in':'Drag to explore'):
-    mode==='sink'?'In the cup!':b.wet?'Splash! Retrying from shore':
+    mode==='sink'?'In the cup!':b.missed?'Missed! Back to the tee':b.wet?'Splash! Retrying from shore':
     b.ride?(hole.volcano?'Volcano vault!':'Hang on tight!'):
-    b.flying?'Airborne!':mode==='roll'?'On the green…':drag?'Release to putt':
+    b.flying?'Airborne!':mode==='roll'?'On the green…':percent>100?'Power shot · Less accurate':drag?'Release to putt':
     inSand(hole,b.x,b.z)?'Sand slows the ball':hole.hint)
 }
 function reset(index=0) {
@@ -162,6 +166,7 @@ function putt() {
   game.shots++
   game.mode='roll'
   tone(730,.087,.16,0,.32)
+  if(game.power>1) tone(160,.26,.15,0,.22)
   hud()
 }
 function tick() {
@@ -183,8 +188,16 @@ function tick() {
     return
   }
   if(b.wet) {
-    if((g.splash+=step)>.86) {
-      Object.assign(b,g.previous)
+    if((g.splash+=step)>(b.missed?1.25:.86)) {
+      if(b.missed) {
+        // Restart only this hole. Keep every stroke charged, including the miss.
+        g.b=ballAt(hole.tee)
+        g.collected.fill(false)
+        g.trick=''
+        g.trickUntil=0
+        g.angle=direction(g.b,g.index===0?hole.cup:hole.stars[0])
+        g.power=.34
+      } else Object.assign(b,g.previous)
       g.splash=0
       g.mode='aim'
       hud()
@@ -200,7 +213,7 @@ function tick() {
         panTo(g.pan.x+dx*step*9,g.pan.z+dz*step*9)
       } else {
         g.angle+=dx*step*(keys.has('ShiftLeft')?.27:1.5)
-        g.power=clamp(g.power-dz*step*.53,.015,1)
+        g.power=clamp(g.power-dz*step*(g.power>1?1.1:.53),.015,maxPower)
       }
       hud()
   }
@@ -309,7 +322,8 @@ function move(e) {
   }
   if(drag.moved) {
     game.angle=Math.atan2(a.z-b.z,a.x-b.x)
-    game.power=clamp((d-6)/Math.min(245,Math.min(innerWidth,innerHeight)*.385),0,1)
+    const pull=(d-6)/Math.min(245,Math.min(innerWidth,innerHeight)*.385)
+    game.power=clamp(pull>1?1+(pull-1)*2.5:pull,0,maxPower)
     hud()
   }
 }

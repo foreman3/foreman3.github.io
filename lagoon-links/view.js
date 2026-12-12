@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {group,mesh,box,cyl,sea,boat,island,model,batch} from './island.js'
-import {radius,ground,crabZ,clamp} from './golf.js'
+import {radius,ground,crabZ,clamp,spread,speed} from './golf.js'
 import {attractions} from './stunts.js'
 
 const red=0xff3435, white=0xffffff, ink=0x14344a
@@ -71,6 +71,7 @@ export function createView(canvas) {
   const guide=group(scene)
   const aim=ring(guide,.31,.044,white)
   const dots=Array.from({length:8},()=>disc(guide,.082,white,.99))
+  const edges=[-1,1].map(()=>dots.map(()=>disc(guide,.061,0xffb928,.99)))
   const cup=group(scene)
   ring(cup,.33,.055,white).position.y=.012
   disc(cup,.34,0x082337).position.y=.009
@@ -97,7 +98,7 @@ export function createView(canvas) {
       item.visible=!reduced
     }
   }
-  let hole, scenery, props, coins, arms, crabs, yaw, lastAngle, lastZoom, width, height
+  let hole, scenery, props, coins, arms, crabs, yaw, lastAngle, lastZoom, lastLift, width, height
   let tour, bounds, embers, rings, updateRides, previousTime=0
   function load(h,index) {
     bursts.forEach(item=>item.visible=false)
@@ -177,7 +178,9 @@ export function createView(canvas) {
       renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=900?1.4:1.6))
       renderer.setSize(width,height,false)
     }
-    if(!tour&&angle===lastAngle&&zoom===lastZoom&&!resize) return
+    const jump=b.flying?Math.max(0,b.y-1.5):0
+    if(!tour&&angle===lastAngle&&zoom===lastZoom&&jump===lastLift&&!resize) return
+    lastLift=jump
     lastAngle=angle
     lastZoom=zoom
     camera.aspect=width/height
@@ -222,7 +225,8 @@ export function createView(canvas) {
     dist*=1-zoom*.58
     // Pull back for a single wide view of an airborne shortcut, so that
     // the volcano and the destination stay visible throughout the eruption.
-    let lift=0
+    let lift=jump*.51
+    dist+=jump*1.65
     if(tour&&b.ride) {
       const wide=T.MathUtils.smoothstep(b.ride.t,0,.31)*(1-T.MathUtils.smoothstep(b.ride.t,.69,1))
       x*=1-wide*.75
@@ -252,11 +256,21 @@ export function createView(canvas) {
     const {b,angle,power}=state
     aim.position.set(b.x,b.y+.035,b.z)
     // A short directional cue only. No trajectory, bounce or stop prediction.
-    const count=2.1+power*6.2
+    const count=2.1+Math.min(power,1)*6.2
+    const error=spread(power)
     dots.forEach((dot,i)=>{
       const fade=clamp(1-i/count,0,1)
       const d=.46+i*.285
       dot.visible=fade>.035 && d<14*power
+      for(let side=0;side<2;side++) {
+        const edge=edges[side][i]
+        edge.visible=dot.visible&&d*error>.08
+        if(!edge.visible) continue
+        const a=angle+(side?error:-error)
+        const x=b.x+d*Math.cos(a),z=b.z+d*Math.sin(a)
+        edge.position.set(x,ground(hole,x,z)+.051,z)
+        edge.material.opacity=.92*fade
+      }
       if(!dot.visible) return
       const x=b.x+d*Math.cos(angle), z=b.z+d*Math.sin(angle)
       dot.position.set(x,ground(hole,x,z)+.05,z)
@@ -284,9 +298,10 @@ export function createView(canvas) {
         trail[i].position.copy(trail[i-1].position)
         trail[i].material.color.copy(trail[i-1].material.color)
       }
-      trail[0].visible=!!(b.flying||b.ride)&&!b.wet
+      const fast=speed(b)>12.1
+      trail[0].visible=!!(b.flying||b.ride||fast)&&!b.wet
       trail[0].position.copy(ball.position)
-      trail[0].material.color.set(hole.volcano?0xff8c28:b.ride?0xffec57:0xfffede)
+      trail[0].material.color.set(hole.volcano||fast?0xff8c28:b.ride?0xffec57:0xfffede)
     }
     ball.position.set(b.x,b.y+radius-Math.min(.24,sink)*1.44,b.z)
     ball.material.depthTest=!(b.ride||b.flying)

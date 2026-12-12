@@ -35,6 +35,15 @@ const shots=path.resolve(__dirname,'../screenshots')
             dirty=true
           },
           rewind(){reset(game.index);game.fly=0;hud();dirty=true},
+          missShortcut(i){
+            reset(i-1)
+            game.fly=game.time=0
+            game.shots=2
+            game.collected[0]=true
+            game.trick='Earlier stunt'
+            game.b=ballAt([game.hole.tee[0]-.1,game.hole.tee[1]])
+            this.shot([...game.hole.ride.start,8])
+          },
           resting(){
             reset(2)
             game.shots=1
@@ -62,6 +71,22 @@ const shots=path.resolve(__dirname,'../screenshots')
     await page.click('#instruction-close')
     await page.waitForFunction(()=>check.state().time>.18)
     await shot('game1440')
+    await page.focus('#range')
+    await key('End')
+    assert.equal(await page.innerText('#power'),'200%')
+    assert.match(await page.innerText('#hint'),/Less accurate/)
+    await shot('drive1440')
+    await page.click('#putt')
+    assert.equal(await page.innerText('#shots'),'1')
+    for(const i of [1,4,9]) {
+      await page.evaluate(i=>check.missShortcut(i),i)
+      const state=await page.evaluate(()=>check.state())
+      assert.equal(state.shots,3)
+      assert.equal(state.index,i-1)
+      assert.deepEqual([state.b.x,state.b.z],state.hole.tee)
+      assert(!state.trick&&!state.collected.some(Boolean)&&state.mode==='aim')
+    }
+    await key('r')
     await key('m')
     assert.equal(await page.getAttribute('#sound','aria-pressed'),'false')
     await key('m')

@@ -39,6 +39,7 @@ button:active { transform:translateY(3px); box-shadow:none }
 footer { bottom:var(--bottom); left:50%; transform:translateX(-50%); flex-direction:column; width:min(360px,65%); padding:12px 20px 9px; gap:4px }
 .meter { display:flex; align-items:center; width:100%; gap:12px }
 #power { min-width:3em; text-align:right; font-size:15px }
+#power.hot { color:#c03217 }
 #hint { font-size:14px }
 dialog {
   width:min(365px,94vw); border:none; border-radius:32px; background:var(--paper);
@@ -105,7 +106,7 @@ h2 { margin:15px 0 20px; font-size:38px; letter-spacing:-1px }
 footer.panel { padding-right:100px; pointer-events:auto }
 #putt { position:absolute; right:9px; top:50%; translate:0 -50%; width:78px; height:calc(100% - 14px); font-size:17px; border-radius:16px; background:#00786a; box-shadow:0 3px #004842 }
 #putt:disabled { opacity:.5 }
-#range { appearance:none; height:12px; flex:1; min-width:0; margin:0; background:linear-gradient(90deg,#00a885,#82ca35 50%,#ffa725 78%,#ff5930); border-radius:10px; touch-action:none; cursor:pointer }
+#range { appearance:none; height:12px; flex:1; min-width:0; margin:0; background:linear-gradient(90deg,#00a885,#82ca35 48%,var(--ink) 48% 51%,#ffae23 51%,#ec391e); border-radius:10px; touch-action:none; cursor:pointer }
 #range::-webkit-slider-thumb { appearance:none; width:17px; height:21px; border-radius:7px; border:3px solid white; background:var(--ink); box-shadow:0 1px 4px #05393788 }
 @media(pointer:coarse),(max-width:900px) {
   footer.panel { width:min(300px,60vw); padding-right:76px; min-height:50px }

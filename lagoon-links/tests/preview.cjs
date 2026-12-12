@@ -24,6 +24,12 @@ console.log(dir)
       await page.click('#instruction-close',{timeout:3500})
       await page.waitForTimeout(1250)
       await shot('game'+w)
+      const meter=await page.locator('#range').boundingBox()
+      const end=[meter.x+meter.width-4,meter.y+meter.height/2]
+      if(mobile) await page.touchscreen.tap(...end)
+      else await page.mouse.click(...end)
+      assert.equal(await page.innerText('#power'),'200%')
+      await shot('drive'+w)
       if(mobile) {
         await page.evaluate(()=>inspectHole())
         await page.tap('#survey')

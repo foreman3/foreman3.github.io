@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {group,mesh,cyl,box,batch,model} from './island.js'
-import {ridePoint,flipperAngle,jetPhase,rotorAngle} from './golf.js'
+import {ridePoint,flipperAngle,jetPhase,rotorAngle,pitRadius,targetShift} from './golf.js'
 
 const gold=0xffbe12, aqua=0x04dbdb, navy=0x10345a, red=0xff3927, white=0xfffee4
 const tau=2*Math.PI
@@ -18,30 +18,43 @@ function animated(obj) {
   baked.castShadow=false
   return obj
 }
-function pad(parent,x,z,hot) {
-  const board=group(parent,x,0,z)
-  cyl(board,gold,0,.032,0,.659,.062,undefined,12)
-  cyl(board,navy,0,.071,0,.588,.027,undefined,12)
-  cyl(board,hot?red:0x008e91,0,.088,0,.498,.015,undefined,12)
-  for(const side of [-1,1]) {
-    for(const x of [-.17,.09])
-      box(board,white,x,.11,.135*side,.10,.024,.37).rotation.y=-side*.64
+function pad(fixed,root,r) {
+  const [x,z]=r.start, hot=r.type==='eruption'
+  const pit=group(fixed,x,0,z)
+  cyl(pit,navy,0,.02,0,pitRadius+.055,.04,undefined,40)
+  cyl(pit,hot?0xa62310:0x005585,0,.045,0,pitRadius,.014,undefined,40)
+  for(let j=0;j<32;j++) {
+    const a=tau*j/32
+    const rim=new T.RingGeometry(pitRadius-.13,pitRadius,2,1,a,tau/32)
+    mesh(pit,rim,j%2?red:white,0,.056,0).rotation.x=-Math.PI/2
   }
-  for(let j=0;j<12;j++) {
-    const a=tau*j/12
-    bead(board,white,.56*Math.sin(a),.096,.56*Math.cos(a),.034)
+  for(let j=0;j<20;j++) {
+    const a=tau*j/20
+    bead(pit,hot?gold:aqua,.82*Math.sin(a),.05,.82*Math.cos(a),.036)
+  }
+  const lane=group(pit)
+  lane.rotation.y=-Math.atan2(r.cross[1],r.cross[0])
+  for(let i=-4;i<=4;i++) box(lane,white,i*.16,.059,0,.082,.012,.04)
+  const bull=group(root)
+  const radius=r.target
+  for(const [i,color] of [navy,white,red,gold].entries())
+    cyl(bull,color,0,.014*i,0,radius*[1.16,1,.74,.42][i],.019,undefined,28)
+  animated(bull)
+  return time=>{
+    const shift=targetShift(r,time)
+    bull.position.set(x+r.cross[0]*shift,.14,z+r.cross[1]*shift)
   }
 }
 
 // The two running rails bank around the ball on the same path used by the physics.
 function rail(parent,r) {
-  pad(parent,...r.start,r.type==='eruption')
   if(r.type==='eruption') return
   const loop=r.type==='loop', n=loop?80:144
   const tracks=[[],[],[]]
   for(let i=0;i<=n;i++) {
     const t=i/n
     const center=new T.Vector3(...ridePoint(r,t))
+    if(center.x-r.start[0]<pitRadius-.08) continue
     center.y+=.205
     const turn=loop?tau*T.MathUtils.clamp((t-.2)/.6,0,1):tau*2*t
     const down=loop?new T.Vector3(Math.sin(turn),-Math.cos(turn),0):
@@ -93,6 +106,7 @@ function tentacles(obj,r) {
 
 export function attractions(root,h) {
   const fixed=group(root)
+  const moveTarget=h.ride&&pad(fixed,root,h.ride)
   if(h.ride) rail(fixed,h.ride)
   const halos=h.hoops.map(([x,y,z,r])=>{
     hoop(fixed,x,y,z,r,!!h.pools.length)
@@ -163,6 +177,7 @@ export function attractions(root,h) {
   if(fixed.children.length) batch(fixed)
   return (state,t,yaw)=>{
     const {time,b}=state
+    if(moveTarget) moveTarget(time)
     if(head) {
       head.position.y=.075+.068*Math.sin(2.8*t)
       head.rotation.y=.24*Math.sin(t*2.1)

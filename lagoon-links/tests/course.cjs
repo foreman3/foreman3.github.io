@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {holes,advance,ballAt,speed,moving,direction,step,distance,strike}=require('../golf.js')
+const {holes,advance,ballAt,speed,moving,direction,step,distance,strike,spread}=require('../golf.js')
 
 // Ground target, equivalent flat roll in metres and optional wait in seconds.
 const routes=[
@@ -32,6 +32,13 @@ function run(hole,shots,spread=0) {
   return {b,events,clear:b.sunk&&stars.size===3}
 }
 module.exports=routes
+// Launch while the target is off centre so it crosses the line on arrival.
+const rides={
+  1:[-3.3,-1.1,8,.916],
+  4:[-10.69,-1.87,15,.689],
+  9:[-9.33,5.04,8,.574]
+}
+module.exports.rides=rides
 if(require.main===module) {
   assert.equal(holes.length,9)
   assert.equal(holes.filter(h=>h.tour).length,3)
@@ -47,17 +54,38 @@ if(require.main===module) {
   assert(run(holes[7],routes[7]).events.includes('warp'))
   // The stunts are optional. Exercise each bonus and the long rail exits too.
   const stunts=[
-    [[-3.3,-1.1,8]],[[0,-3,13]],[[0,-2,13]],[[-9.85,-1.87,15]],
-    routes[4],[[0,-3,13]],routes[6],routes[7],[[-9.33,5.04,8]]
+    [rides[1]],[[0,-3,13]],[[0,-2,13]],[rides[4]],
+    routes[4],[[0,-3,13]],routes[6],routes[7],[rides[9]]
   ]
   for(const [i,shots] of stunts.entries()) {
     const {b}=run(holes[i],shots)
     assert(b.trick,holes[i].name+' did not award the trick')
-    if(holes[i].ride) assert(b.sunk)
+    if(holes[i].ride) {
+      assert(b.sunk)
+      const miss=run(holes[i],[shots[0].slice(0,3)]).b
+      assert(miss.wet&&miss.missed&&!miss.trick,'poorly timed shot must lose the ball')
+      const offLine=run(holes[i],shots,.16).b
+      assert(offLine.missed,'off-centre shot should fall in')
+    }
     console.log(holes[i].name,b.trick)
   }
   assert(!run(holes[0],[[-3.3,-1.1,4]]).b.sunk)
   assert(!run(holes[8],[[-9.33,5.04,19]]).b.sunk)
+  const drive=ballAt([0,0])
+  strike(drive,0,1,()=>1)
+  assert.equal(drive.vz,0)
+  const standard=speed(drive)
+  assert(spread(2)>spread(1.5)&&spread(1.5)>spread(1))
+  for(const side of [-1,1]) {
+    strike(drive,0,2,()=>side>0?1:0)
+    assert(Math.abs(speed(drive)-2*standard)<1e-9)
+    assert(Math.abs(Math.atan2(drive.vz,drive.vx)-side*spread(2))<1e-9)
+  }
+  // Regression for the downhill rail at the right edge of Caldera Club.
+  const pinned=ballAt(holes[8].tee)
+  strike(pinned,Math.PI*2*136/500,2,()=>.5)
+  for(let i=1;i<1200&&moving(pinned);i++) advance(pinned,holes[8],i*step)
+  assert(!moving(pinned))
   const resting=ballAt(holes[5].jets[0])
   advance(resting,holes[5],2.4)
   assert(resting.flying && resting.vy>0)
