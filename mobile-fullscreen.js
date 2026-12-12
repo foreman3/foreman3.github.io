@@ -9,8 +9,7 @@
   const root = document.documentElement;
   const narrowViewport = window.matchMedia('(max-width: 900px)');
   const coarsePointer = window.matchMedia('(pointer: coarse)');
-  let mobileSession = narrowViewport.matches || coarsePointer.matches;
-  let touchLayoutEnabled = mobileSession;
+  let touchLayoutEnabled = narrowViewport.matches || coarsePointer.matches;
   const controlPreferenceKey = 'vibecade-mobile-controls';
   const controlBindings = new Set();
   let controlPreference = 'joystick';
@@ -29,8 +28,7 @@
   };
 
   const syncTouchLayout = () => {
-    if (narrowViewport.matches || coarsePointer.matches) mobileSession = true;
-    touchLayoutEnabled = mobileSession;
+    touchLayoutEnabled = narrowViewport.matches || coarsePointer.matches;
     root.dataset.vibecadeTouchUi = touchLayoutEnabled ? 'active' : 'inactive';
     document.body?.classList.toggle('touch-device', touchLayoutEnabled);
     document.querySelectorAll('#touch-controls, .touch-controls').forEach((controls) => {
@@ -109,6 +107,7 @@
     }
     .vibecade-mobile-options svg { width: 23px; height: 23px; pointer-events: none; }
     #vibecade-options {
+      z-index: 1001;
       position: fixed; inset: auto; top: calc(max(8px, env(safe-area-inset-top)) + 50px);
       right: auto; left: max(12px, calc(100vw - max(8px, env(safe-area-inset-right)) - 310px)); margin: 0;
       width: min(310px, calc(100vw - 24px)); box-sizing: border-box;
@@ -127,8 +126,7 @@
     #vibecade-options .vibecade-options-close { width: 42px; padding: 0; font-size: 24px; }
     #vibecade-options .vibecade-option-row { display: flex; flex-direction: column; gap: 10px; }
     #vibecade-options p { margin: 10px 0 0; font: 12px/1.4 system-ui, sans-serif; color: #c0d6e2; }
-    body.touch-device:has(#instruction-modal.is-visible) .vibecade-mobile-options,
-    body.touch-device:has(#tutorialOverlay:not(.hidden)) .vibecade-mobile-options { visibility: hidden !important; }
+    #vibecade-options[hidden] { display: none !important; }
     body.touch-device .virtual-joystick[data-control-style="buttons"] {
       background: none !important; border-color: transparent !important;
       box-shadow: none !important; backdrop-filter: none !important;
@@ -249,8 +247,8 @@
       flex: 0 0 auto !important;
       margin: 0 !important;
     }
-    body.touch-device:has(#instruction-modal.is-visible) :is(#touch-controls, .touch-controls),
-    body.touch-device:has(#tutorialOverlay:not(.hidden)) :is(#touch-controls, .touch-controls) {
+    body.touch-device:has(#instruction-modal.is-visible, #tutorialOverlay:not(.hidden), .vibecade-mobile-settling)
+      :is(#touch-controls, .touch-controls, .vibecade-mobile-options, .vibecade-mobile-restart) {
       visibility: hidden !important;
       pointer-events: none !important;
     }
@@ -337,6 +335,12 @@
     .vibecade-mobile-settling {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      border: 0;
+      margin: 0;
       z-index: 2147483646;
       display: none;
       place-items: center;
@@ -475,14 +479,42 @@
     controlToggle.textContent = controlPreference === 'buttons' ? 'Buttons · switch to joystick' : 'Joystick · switch to buttons';
     controlToggle.setAttribute('aria-label', controlPreference === 'buttons' ? 'Use joystick in all games' : 'Use buttons in all games');
   }
-  const closeOptions = () => { optionsPanel.hidePopover(); };
-  optionsButton.popoverTargetElement = optionsPanel;
+  const optionsState = open => {
+    if (open) window.dispatchEvent(new Event('vibecade:reset-input'));
+    optionsButton.setAttribute('aria-expanded', String(open));
+  };
+  const nativePopover = typeof optionsPanel.hidePopover === 'function' && 'popoverTargetElement' in optionsButton;
+  const closeOptions = () => {
+    if (nativePopover) optionsPanel.hidePopover();
+    else {
+      optionsPanel.hidden = true;
+      optionsState(false);
+    }
+  };
+  if (nativePopover) {
+    optionsButton.popoverTargetElement = optionsPanel;
+    optionsPanel.addEventListener('beforetoggle', event => optionsState(event.newState === 'open'));
+  } else {
+    // Older browsers render a popover as an ordinary, always-visible div.
+    optionsPanel.removeAttribute('popover');
+    optionsPanel.hidden = true;
+    optionsButton.addEventListener('click', () => {
+      optionsPanel.hidden = !optionsPanel.hidden;
+      optionsState(!optionsPanel.hidden);
+      if (!optionsPanel.hidden) controlToggle.focus();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!optionsPanel.hidden && !optionsPanel.contains(event.target) && !optionsButton.contains(event.target)) closeOptions();
+    }, true);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !optionsPanel.hidden) {
+        closeOptions();
+        optionsButton.focus();
+      }
+    }, true);
+  }
   optionsPanel.querySelector('.vibecade-options-close').addEventListener('click', closeOptions);
   controlToggle.addEventListener('click', () => setControlPreference(controlPreference === 'buttons' ? 'joystick' : 'buttons'));
-  optionsPanel.addEventListener('beforetoggle', event => {
-    if (event.newState === 'open') window.dispatchEvent(new Event('vibecade:reset-input'));
-    optionsButton.setAttribute('aria-expanded', String(event.newState === 'open'));
-  });
   optionsPanel.addEventListener('keydown', event => { event.stopPropagation(); });
   optionsPanel.addEventListener('keyup', event => { event.stopPropagation(); });
   window.addEventListener('resize', closeOptions);
@@ -725,10 +757,9 @@
 
   syncTouchLayout();
   window.addEventListener('resize', syncTouchLayout, { passive: true });
-  if (narrowViewport.addEventListener) {
-    narrowViewport.addEventListener('change', syncTouchLayout);
-  } else {
-    narrowViewport.addListener(syncTouchLayout);
+  for (const query of [narrowViewport, coarsePointer]) {
+    if (query.addEventListener) query.addEventListener('change', syncTouchLayout);
+    else query.addListener(syncTouchLayout);
   }
 
   const fullscreenElement = () => document.fullscreenElement
@@ -844,11 +875,12 @@
     const instructionSurface = event.target.closest?.('#instruction-modal, #tutorialOverlay');
     const launchButton = event.target.closest?.(launchButtons)
       || (event.target === instructionSurface ? instructionSurface.querySelector(launchButtons) : null);
-    if (!touchLayoutEnabled || !launchButton) return;
+    if (!launchButton) return;
     if (bypassLaunchGate.has(launchButton)) {
       bypassLaunchGate.delete(launchButton);
       return;
     }
+    if (!touchLayoutEnabled) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     beginLaunch(launchButton);
@@ -863,7 +895,10 @@
   };
 
   const createReturningLaunchGate = (launchButton, instructionSurface) => {
-    readyScreen = document.createElement('div');
+    // A native instruction dialog makes every ordinary overlay inert.
+    const modalGuide = instructionSurface.tagName === 'DIALOG' && instructionSurface.open
+      && (!CSS.supports('selector(:modal)') || instructionSurface.matches(':modal'));
+    readyScreen = document.createElement(modalGuide ? 'dialog' : 'div');
     readyScreen.className = 'vibecade-mobile-ready';
     readyScreen.setAttribute('role', 'dialog');
     readyScreen.setAttribute('aria-modal', 'true');
@@ -871,19 +906,27 @@
       <div class="vibecade-mobile-ready-card">
         <h2>Ready when you are</h2>
         <p>The game is paused. Play will begin after the playfield finishes resizing.</p>
-        <button class="vibecade-mobile-play" type="button">${fullscreenElement() ? 'Play' : 'Play fullscreen'}</button>
+        <button class="vibecade-mobile-play" type="button">${!request || fullscreenElement() ? 'Play' : 'Play fullscreen'}</button>
         <button class="vibecade-mobile-instructions" type="button">Review controls</button>
       </div>`;
     readyScreen.querySelector('.vibecade-mobile-play').addEventListener('click', () => beginLaunch(launchButton));
-    readyScreen.querySelector('.vibecade-mobile-instructions').addEventListener('click', () => {
+    const review = () => {
       readyScreen?.remove();
       readyScreen = null;
+      root.dataset.vibecadeLaunch = 'instructions';
       instructionSurface?.querySelector(launchButtons)?.focus({ preventScroll: true });
-    });
+    };
+    readyScreen.querySelector('.vibecade-mobile-instructions').addEventListener('click', review);
+    readyScreen.addEventListener('cancel', review);
     document.body.appendChild(readyScreen);
+    if (modalGuide) readyScreen.showModal();
     readyScreen.querySelector('.vibecade-mobile-play').focus({ preventScroll: true });
     root.dataset.vibecadeLaunch = 'ready';
   };
+
+  window.addEventListener('resize', () => {
+    if (readyScreen && !touchLayoutEnabled) readyScreen.querySelector('.vibecade-mobile-instructions').click();
+  });
 
   const setupMobileLaunch = () => {
     if (!touchLayoutEnabled || /\/scorched-earth\//.test(window.location.pathname)) return;

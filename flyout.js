@@ -6,29 +6,48 @@
   const panel = document.getElementById('flyout-panel');
   const toggle = flyout?.querySelector('.flyout-toggle');
 
-  if (!flyout || !panel) return;
+  if (!flyout || !panel || !toggle) return;
 
-  const closeOnOutsideClick = (event) => {
-    if (!flyout.classList.contains('is-open')) return;
-    if (flyout.contains(event.target)) return;
-    flyout.classList.remove('is-open');
+  // Hover previews the menu. A click keeps it open until explicitly closed.
+  let pinned = false;
+  const setOpen = (open, pin = false) => {
+    pinned = pin;
+    flyout.classList.toggle('is-open', open);
+    panel.inert = !open;
+    toggle.setAttribute('aria-expanded', String(open));
   };
-
-  if (toggle) {
-    toggle.addEventListener('click', (event) => {
-      event.stopPropagation();
-      flyout.classList.toggle('is-open');
-    });
-  }
-  document.addEventListener('click', closeOnOutsideClick);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      flyout.classList.remove('is-open');
-    }
+  toggle.setAttribute('aria-controls', panel.id);
+  setOpen(false);
+  flyout.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && !pinned) setOpen(true);
   });
+  flyout.addEventListener('pointerleave', () => {
+    if (!pinned && !panel.contains(document.activeElement)) setOpen(false);
+  });
+  toggle.addEventListener('click', event => {
+    event.stopPropagation();
+    setOpen(!pinned, !pinned);
+  });
+  flyout.addEventListener('focusout', event => {
+    if (event.relatedTarget && !flyout.contains(event.relatedTarget)) setOpen(false);
+  });
+  document.addEventListener('click', event => {
+    if (!flyout.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && flyout.classList.contains('is-open')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (panel.contains(document.activeElement)) toggle.focus();
+      setOpen(false);
+    }
+  }, true);
 
   fetch('../sidebar.html')
-    .then((response) => response.text())
+    .then(response => {
+      if (!response.ok) throw Error('Arcade menu unavailable');
+      return response.text();
+    })
     .then((html) => {
       panel.innerHTML = html;
       flyout.classList.add('is-ready');

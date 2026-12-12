@@ -71,6 +71,27 @@ serve(async base => {
     await page.evaluate(()=>unbind());assert.equal(await page.locator('.vibecade-mobile-options').isVisible(),false);assert.deepEqual(await vector(),[0,0]);
     const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(base+'/controls-test');assert.equal(await desktop.locator('.vibecade-mobile-options').isVisible(),false);await desktop.close();
     const blocked=await browser.newContext({viewport:{width:740,height:390}});await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw Error('blocked')};Storage.prototype.setItem=()=>{throw Error('blocked')};});const bp=await blocked.newPage();await bp.goto(base+'/controls-test');await switchControls(bp);assert.equal(await bp.locator('[data-joystick]').getAttribute('data-control-style'),'buttons');await blocked.close();
+    const legacy = await browser.newPage({viewport:{width:740,height:390},serviceWorkers:'block'});
+    legacy.on('pageerror', e => errors.push(e.message));
+    await legacy.addInitScript(() => {
+      delete HTMLElement.prototype.hidePopover;
+      delete HTMLElement.prototype.showPopover;
+      delete HTMLElement.prototype.popover;
+      delete HTMLButtonElement.prototype.popoverTargetElement;
+    });
+    await legacy.goto(base+'/controls-test');
+    const popup = legacy.locator('#vibecade-options');
+    assert.equal(await popup.isVisible(),false);
+    await switchControls(legacy);
+    assert.equal(await popup.isVisible(),false);
+    assert.equal(await legacy.locator('[data-joystick]').getAttribute('data-control-style'),'buttons');
+    await legacy.click('.vibecade-mobile-options');
+    await legacy.keyboard.press('Escape');
+    assert.equal(await popup.isVisible(),false);
+    await legacy.click('.vibecade-mobile-options');
+    await legacy.mouse.click(5,5);
+    assert.equal(await popup.isVisible(),false);
+    await legacy.close();
     assert.deepEqual(errors,[]);
     console.log('PASS: direction modes, diagonals, capture, slide, release, toggle, cross-game/tab persistence, storage refusal, desktop hiding and mobile layouts');
     await context.close();
