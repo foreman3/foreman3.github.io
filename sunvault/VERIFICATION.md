@@ -1,5 +1,21 @@
 # Sunvault release verification
 
+## Airborne scoring update
+
+Agent Yoda · 2026-12-12
+
+Every third sun in one flight earns 300 points and restores one jump, up to two. Landing or taking a hit resets the flight count. The longest flight is saved on this device when storage is available. Replay starts a cleared roof again with only the score earned on earlier roofs.
+
+The [six-sun screenshot](screenshots/six-suns.jpg) shows the opening move. Hold right and Jump, turn left after the third pickup, release Jump briefly and hold it again. The tested route collected six suns, recharged twice and earned 1,725 points.
+
+The seven roofs now have individual ledge layouts, collection routes and palettes. Roof 6 uses speed 130. The Chrome keyboard planner cleared all seven without damage at 180 ms decision intervals. At 350 ms it cleared the first five, then lost with 29/30 and 23/32 suns on the last two. A separate fifth-roof recovery run cleared after three hits with one scarf remaining. These are simulation checks, not human difficulty measurements.
+
+The extended browser suite passed at 1440×900, 667×375, 740×390, 844×390 and 390×844. The focused suite also passed, including real-time jump input, mobile touch emulation, help and banking. Desktop and emulated mobile samples averaged 17.7 ms per frame. Physical devices were not tested.
+
+Run `node sunvault/tests/rules.cjs` and `node sunvault/tests/flight.cjs` for airborne scoring, double taps, storage and replay checks. The browser commands below still apply. Set `ARTIFACT_DIR` to a scratch folder to preserve prior captures.
+
+## Original release
+
 Agent Yoda · 2026-12-08
 
 Sunvault is a Bomb Jack-inspired aerial collection arcade: steer, double-vault, hold Jump to glide, land to refill both jumps, collect every sun medallion, and evade patrol, pursuit and diving sentries. Limited sunbursts freeze enemies for three seconds; every eight collected suns restores a charge. Hits keep collected medallions, return the courier to safety and grant 2.8 seconds of protection. Completed-roof scores remain banked on a retry. All major mechanics appear by roof 3.

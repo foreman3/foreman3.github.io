@@ -1,9 +1,116 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173d5c"><meta name="description" content="Vault, double jump and glide above a coastal city in this Bomb Jack-inspired arcade."><title>Sunvault · VibeCade</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../flyout.css"><link rel="stylesheet" href="style.css"><script src="../mobile-fullscreen.js" defer></script><script src="../flyout.js" defer></script><script src="engine.js" defer></script><script src="art.js" defer></script><script src="game.js" defer></script></head><body>
-<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade navigation"><button class="flyout-toggle" aria-label="Open arcade menu">☰</button><div id="flyout-panel" class="flyout-panel"></div></nav>
-<header><div><span class="eyebrow">THE ROOFTOPS ARE YOURS</span><h1>Sun<span>vault</span></h1></div><div class="tools"><button id="sound-button" aria-pressed="false">Sound off</button><button id="pause-button">Pause</button><button id="reset-button">Restart</button><button id="help-button" aria-label="Show instructions">?</button></div></header>
-<main><aside class="intro"><p class="eyebrow">POSTCARDS FROM THE HIGH CITY</p><h2>A little leap.<br>A wide<br><em>open sky.</em></h2><div class="postmark">SV<small>AIRBORNE • 07</small></div><p>Gather every sun medallion.<br>The rooftops refill your wings.</p><div class="legend">✦ MEDALLIONS · collect them all<br>◈ SENTRIES · give them space<br>☀ SUNBURST · a moment of calm</div><p class="keys">← → / A D · steer<br>Space / W / ↑ · jump & glide<br>X · sunburst · P · pause<br>R · restart · M · sound</p><a href="../index.html">← Return to the arcade</a></aside>
-<section class="center"><div id="hud"><span>ROOF <b id="level"></b></span><span>SUNS <b id="coins"></b></span><span>SCARVES <b id="hearts"></b></span><span>TIME <b id="time"></b></span><span>SCORE <b id="score"></b></span></div><div id="game-shell"><canvas id="game" width="800" height="700" tabindex="0" aria-label="Sunvault rooftops. Left and right steer, Space jumps twice and holds to glide, X freezes sentries."></canvas><div id="pause-screen" class="overlay hidden"><button id="resume-button" class="primary">Return to the sky</button></div></div><div id="progress"><span id="roof-name"></span><div><i id="progress-fill"></i></div><span id="wing-status">AIR VAULTS · 2</span></div></section>
-<aside class="journal"><p class="eyebrow">FIELD NOTES</p><h2 id="pattern-name"></h2><p id="pattern-note"></p><div class="burst-card"><span class="eyebrow">SUNBURST RESERVE</span><strong id="burst-count"></strong><div id="burst-status"></div><p>Freeze every sentry for 3 seconds.<br>Gather eight suns to restore one.</p></div><p id="best" class="eyebrow"></p><p class="quiet">Collected suns survive a hit.<br>Fresh scarves at every roof.<br>6: mastery · 7: near perfection.</p></aside></main>
-<div id="touch-controls"><div id="joystick" class="virtual-joystick" data-joystick aria-label="Steer left and right"><div class="joystick-knob"></div></div><div class="actions"><button id="jump-button" class="primary">↟<small>JUMP · HOLD GLIDE</small></button><button id="burst-button">☀ <small>SUNBURST · 3</small></button><div class="minor"><button id="touch-pause" aria-label="Pause game">Ⅱ</button><button id="touch-sound" aria-pressed="false" aria-label="Toggle sound">♪</button></div></div></div>
-<section id="instruction-modal" class="overlay is-visible" role="dialog" aria-modal="true" aria-labelledby="instruction-title"><div class="paper"><p class="eyebrow">WELCOME TO THE HIGH CITY</p><h2 id="instruction-title">Catch a little<br><em>sunshine.</em></h2><button id="instruction-close" class="primary">Take to the rooftops</button><p><strong>Gather every sun medallion.</strong> Steer left and right. Tap Jump to vault; release and tap again for one air vault. Land on a rooftop to refill both jumps.</p><p><strong>Hold Jump to glide down slowly.</strong> Release it to drop onto a ledge. You can pass upward through platforms. Watch the two wing marks beneath your courier.</p><p>Sentries patrol, pursue and dive. <strong>Sunburst freezes all of them for 3 seconds.</strong> Eight medallions restore a burst. A hit keeps your collected suns and gives 2.8 seconds of protection.</p><p>Seven rooftops: learn on 1, grow through 5 with recovery room, master 6, perfect 7.</p><p class="desktop-copy">← → / A D steer · Space / W / ↑ jump & glide<br>X sunburst · P pause · R restart · M sound</p><p class="touch-copy">Left thumb steers. Right thumb taps JUMP twice or holds to glide. SUNBURST makes space. The gear offers direction buttons.</p></div></section>
-<section id="result" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="paper"><p id="result-kicker" class="eyebrow"></p><h2 id="result-title"></h2><p id="result-copy"></p><button id="continue-button" class="primary">Next roof</button><button id="again-button">New journey</button></div></section><div id="callout" role="status" aria-live="polite"></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102c3c">
+  <meta name="description" content="Double jump and glide over a coastal city. String together airborne suns to recharge your wings across seven rooftops.">
+  <title>Sunvault · VibeCade</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../flyout.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="../mobile-fullscreen.js" defer></script>
+  <script src="../flyout.js" defer></script>
+  <script src="engine.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade navigation">
+  <button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+  <div id="flyout-panel" class="flyout-panel"></div>
+</nav>
+<header class="mast">
+  <h1>Sun<span>vault</span></h1>
+  <div class="tools">
+    <button id="sound-button" aria-pressed="false">Sound off</button>
+    <button id="pause-button">Pause</button>
+    <button id="reset-button">Restart</button>
+    <button id="help-button" aria-label="Show instructions">?</button>
+  </div>
+</header>
+<main>
+  <aside class="intro">
+    <svg viewBox="0 0 196 112" aria-hidden="true">
+      <defs><clipPath id="arch"><path d="M4 104a94 94 0 0 1 188 0Z"/></clipPath></defs>
+      <g clip-path="url(#arch)">
+        <path fill="#65b2b9" d="M0 0h196v112H0z"/>
+        <circle cx="99" cy="56" r="34" fill="#ffbd53"/>
+        <circle cx="99" cy="56" r="27" fill="#ffe8a0"/>
+        <path fill="#297084" d="M0 66l49-22 38 30 42-13 51-22 23 58H0Z"/>
+        <path fill="#124458" d="M0 48l70 36 56 3 70-36v55H0Z"/>
+        <path fill="#ffedc4" d="M18 99V62h22v37h4V79h23v20h8V87h16v12h22V80h17v19h7V67h19v32h4V52h17v47Z"/>
+        <path fill="#ef7840" d="M12 62l17-12 17 12M39 79l16-10 17 10M131 67l15-12 16 12M156 52l13-10 13 10"/>
+        <path stroke="#173d4f" stroke-width="4" d="M26 69v8m7-8v8m17 7v6m10-6v6m82-16v7m8-7v7m17-22v6"/>
+      </g>
+      <path stroke="#ffcf81" fill="none" d="M1 104a97 97 0 0 1 194 0ZM28 110h140"/>
+    </svg>
+    <p class="eyebrow">Porto del Sole</p>
+    <h2>Seven rooftops</h2>
+    <ol id="route" aria-label="Journey progress"></ol>
+    <a href="../index.html">← Back to VibeCade</a>
+  </aside>
+  <section class="center">
+    <div id="hud">
+      <span>Roof <b id="level"></b></span><span>Suns <b id="coins"></b></span>
+      <span>Scarves <b id="hearts"></b></span><span>Time <b id="time"></b></span>
+      <span>Score <b id="score"></b></span>
+    </div>
+    <div id="game-shell">
+      <canvas id="game" width="800" height="700" tabindex="0" aria-label="Sunvault rooftops. Steer left or right. Tap Space twice to double jump, hold to glide. X freezes sentries. Collect three suns in the air to recharge a jump."></canvas>
+      <div id="pause-screen" class="overlay hidden"><button id="resume-button" class="primary">Resume flight</button></div>
+    </div>
+    <div id="progress"><span id="roof-name"></span><div><i id="progress-fill"></i></div><span id="wing-status">AIR VAULTS · 2</span></div>
+  </section>
+  <aside class="journal">
+    <p class="eyebrow">Flight notes</p>
+    <h2 id="pattern-name"></h2><p id="pattern-note"></p>
+    <div class="burst-card">
+      <span class="eyebrow">Sunburst</span>
+      <strong id="burst-count"></strong><div id="burst-status"></div>
+    </div>
+    <dl>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Steer</dd>
+      <dt><kbd>Space</kbd></dt><dd>Jump / glide</dd>
+      <dt><kbd>X</kbd></dt><dd>Sunburst</dd>
+      <dt><kbd>P</kbd></dt><dd>Pause</dd>
+    </dl>
+    <p id="best"></p><p id="air-best"></p>
+  </aside>
+</main>
+<div id="touch-controls">
+  <div id="joystick" class="virtual-joystick" data-joystick aria-label="Steer left and right"><div class="joystick-knob"></div></div>
+  <div class="actions">
+    <button id="jump-button" class="primary">↟<small id="jump-label">JUMP · HOLD GLIDE</small></button>
+    <button id="burst-button">☀ <small id="burst-label">SUNBURST · 3</small></button>
+    <div class="minor"><button id="touch-pause" aria-label="Pause game">Ⅱ</button><button id="touch-sound" aria-pressed="false" aria-label="Toggle sound">♪</button></div>
+  </div>
+</div>
+<section id="instruction-modal" class="overlay is-visible" role="dialog" aria-modal="true" aria-labelledby="instruction-title">
+  <div class="paper guide">
+    <div class="cover">
+      <canvas id="postcard" width="420" height="280" aria-hidden="true"></canvas>
+      <div><span class="eyebrow">Porto del Sole</span><h2 id="instruction-title">Sun<em>vault</em></h2></div>
+    </div>
+    <div class="copy">
+      <p><strong>Collect every sun.</strong> Jump through the rooftops and land on them to refill both jumps.</p>
+      <p class="desktop-copy">Steer with <b>← →</b> or <b>A D</b>. Tap <b>Space</b> twice to double jump. Hold to glide, release to drop.</p>
+      <p class="touch-copy">Steer with your left thumb. Tap <b>Jump</b> twice to double jump. Hold to glide, release to drop.</p>
+      <p class="tip"><b>Three suns in one flight</b> earn another jump and 300 points. Try gliding right from the start.</p>
+      <p>Use <b>Sunburst<span class="desktop-copy"> (X)</span></b> to freeze sentries for 3 seconds. Eight suns restore one charge. A hit costs a scarf, but you keep your suns.</p>
+      <button id="instruction-close" class="primary">Take to the rooftops</button>
+    </div>
+  </div>
+</section>
+<section id="result" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <div class="paper copy">
+    <p id="result-kicker" class="eyebrow"></p><h2 id="result-title"></h2>
+    <p id="result-copy"></p><p class="tip" id="flight-stats"></p>
+    <button id="continue-button" class="primary">Next roof</button>
+    <button id="replay-button">Replay roof</button>
+    <button id="again-button">New journey</button>
+  </div>
+</section>
+<div id="callout" role="status" aria-live="polite"></div>
+</body>
+</html>
