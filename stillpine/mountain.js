@@ -16,7 +16,7 @@ export const faces=[
   ['Crystal Basin','Cascade','Blue ice and steep granite walls'],
   ['Timber Hollow','Juniper','A quiet refuge for elk and foxes'],
   ['Lantern Vale','Beacon','Warm windows above a frozen lake'],
-  ['Copper Ridge','Solstice','Sunset over the old fire lookout'],
+  ['Copper Ridge','Solstice','Two steep headwalls below the summit · Expert terrain'],
   ['North Park','Atlas','Sculpted snow and a long halfpipe']
 ];
 export const colors=['#16865a','#1670a9','#242e43','#513980','#873a28'];
@@ -27,7 +27,7 @@ const catalog=[
   ['Icefall',1,'Frozen falls',22,4],['Opal',1,'Cruiser',21,2],['Serac',2,'Moguls',19,5],['The Flume',3,'Chute',12,7],
   ['Whisper',0,'Cruiser',26,2],['Fox Tracks',1,'Glade',24,3],['Elkwood',2,'Glade',23,5],['Old Growth',4,'Glade',21,7],
   ['Lamplight',0,'Village',26,1],['Chapel Bells',1,'Rollers',21,3],['Powder Room',2,'Moguls',19,5],['Black Spruce',3,'Glade',21,6],
-  ['Afterglow',1,'Lookout',21,2],['Red Tail',2,'Chute',15,5],['Knuckle',3,'Moguls',16,6],['Last Light',4,'Chute',10,8],
+  ['Afterglow',2,'Steeps',21,2],['Red Tail',3,'Steep chute',15,5],['Knuckle',3,'Moguls',16,6],['Last Light',4,'Chute',10,8],
   ['Cloud Nine',1,'Jumps',26,2],['Moonwall',2,'Halfpipe',22,1],['Flight Deck',3,'Jumps',22,4],['Avalanche',4,'Moguls',16,7]
 ];
 const {sin,cos,abs,hypot}=Math;
@@ -59,6 +59,8 @@ function bearing(tr,r){
   return blend(tr.heading[i],tr.heading[i+1],r-i);
 }
 export function route(tr,r,d=0){return polar(bearing(tr,r),r,d)}
+// Invert locate's signed arc length, even where the pipe bends.
+export function wallPoint(tr,r,side){return polar(bearing(tr,r)+side/r,r)}
 export function direction(tr,r){
   const h=bearing(tr,r);
   return h+Math.atan((bearing(tr,r+3)-bearing(tr,r-3))*r/6);
@@ -80,7 +82,10 @@ export function locate(x,z){
 function feature(tr,r,d){
   if(tr.kind==='Halfpipe'){
     const a=clamp((abs(d)-3)/9,0,1);
-    return (1-Math.sqrt(1-a*a)) * 7 * smooth(144,220,r)*(1-smooth(1220,1330,r))*(1-smooth(14,21,abs(d)));
+    // Round off the coping so the lip stays smooth on the mobile mesh.
+    const u=clamp((abs(d)-10.56)/2.32,0,1);
+    const rise=a<.84?7*(1-Math.sqrt(1-a*a)):3.202+3.798*u*u*(3-2*u)+2.794*u*(1-u)**2;
+    return rise * smooth(144,220,r)*(1-smooth(1220,1330,r))*(1-smooth(14,21,abs(d)));
   }
   if(tr.kind==='Moguls'){
     const period=11-tr.grade*.95;
@@ -102,7 +107,17 @@ export function shore(x,z){return hypot((x-123)/154,(z-1719)/90)}
 export function height(x,z,loc=locate(x,z)){
   const {r,h,tr,side,w}=loc;
   const slope=clamp(r-70,0,1480);
-  const mountain=495-slope*.33-Math.max(0,r-1550)*.042;
+  let mountain=495-slope*.33-Math.max(0,r-1550)*.042;
+  // Redistribute the same vertical drop into two headwalls and gentler
+  // runouts. Blend out before adjoining faces and both lift terminals.
+  if(tr.face===4&&r>120&&r<1500){
+    const across=turn(h-4*sector);
+    const weight=1-smooth(.35,.515,abs(across));
+    const t=clamp((across+.34)/.68,0,1);
+    const upper=smooth(285+55*t,570-34*t,r);
+    const lower=smooth(944-12*t,1184-60*t,r);
+    mountain+=weight*(.20*(r-120)-138*(upper+lower));
+  }
   if(z>1580&&x>-100&&x<360){
     return blend(-.6,mountain,smooth(1,1.43,shore(x,z)));
   }
@@ -115,13 +130,23 @@ export function height(x,z,loc=locate(x,z)){
   return mountain+envelope*ridges+smooth(80,145,r)*(1-smooth(1460,1580,r))*roll+relief;
 }
 export function ground(p){return height(p.x,p.z)}
+// Peak sustained pitch along the actual centreline, excluding the
+// instantaneous slope of individual moguls.
+export function peakPitch(tr){
+  let peak=0;
+  for(let r=top;r<foot-30;r+=5){
+    const p=route(tr,r),q=route(tr,r+30);
+    peak=Math.max(peak,Math.atan2(ground(p)-ground(q),hypot(q.x-p.x,q.z-p.z)));
+  }
+  return Math.round(peak*180/PI);
+}
 export const lifts=faces.map(([,name],id)=>{
   const h=id*sector;
   const posts=[];
   for(let i=0;i<=19;i++){
     const r=80+1480*i/19,p=polar(h,r);
     const y=ground(p);
-    posts.push({...p,y,cable:y+(i===0||i===19?5.7:14.5),r});
+    posts.push({...p,y,cable:y+(i===0||i===19?5.7:id===4?19:14.5),r});
   }
   return {name,h,id,posts};
 });

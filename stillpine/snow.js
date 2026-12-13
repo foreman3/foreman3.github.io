@@ -19,13 +19,13 @@ export function snow(scene,uniforms,mobile){
   const n=mobile?68:88;
   const geo=new T.PlaneGeometry(2,2,2*n,2*n);
   const coords=[],p=geo.attributes.position;
-  const carving=new T.BufferAttribute(new Float32Array(p.count*2),2);
+  const carving=new T.BufferAttribute(new Float32Array(p.count*3),3);
   geo.setAttribute('carving',carving);
   for(let i=-n;i<=n;i++)coords.push(i*(mobile ? .82:.63)+Math.sign(i)*980*Math.pow(Math.abs(i)/n,9));
   const mesh=new T.Mesh(geo,new T.ShaderMaterial({
     transparent:true,depthWrite:true,
     uniforms:{...uniforms,grain:{value:noise()}},
-    vertexShader:`attribute vec2 carving;varying vec3 world,N;varying vec2 line;
+    vertexShader:`attribute vec3 carving;varying vec3 world,N,line;
       void main(){
         line=carving;world=position;N=normal;
         gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
@@ -33,7 +33,7 @@ export function snow(scene,uniforms,mobile){
     fragmentShader:common+`
     uniform sampler2D grain;
     varying vec3 world,N;
-    varying vec2 line;
+    varying vec3 line;
     void main(){
       float dist=distance(eye,world);
       vec3 n=normalize(N);
@@ -55,6 +55,9 @@ export function snow(scene,uniforms,mobile){
       vec3 moon=vec3(.164,.264,.437)+detail*.7+.1*n.y;
       moon+=vec3(.44,.47,.45)*exp(-dist*.064);
       col=mix(moon,col,light);
+      float edge=abs(abs(line.x)-12.28);
+      float dye=(1.-smoothstep(.10,.25+fwidth(line.x),edge))*line.z;
+      col*=mix(vec3(1.),vec3(.22,.65,.89),dye*(1.-smoothstep(40.,110.,dist)));
       // Low-angle fill makes the shaded sides of the bumps legible even at noon.
       vec3 downhill=normalize(vec3(world.x,-.33*length(world.xz),world.z));
       float relief=clamp(dot(n,downhill),-.52,.52);
@@ -77,7 +80,8 @@ export function snow(scene,uniforms,mobile){
     for(const a of coords)for(const b of coords){
       const X=x0+b,Z=z0+a,l=locate(X,Z);
       p.setXYZ(k,X,height(X,Z,l),Z);
-      carving.setXY(k++,l.side,l.w-Math.abs(l.side));
+      const pipe=l.tr.kind==='Halfpipe'&&l.r>218&&l.r<1220;
+      carving.setXYZ(k++,l.side,l.w-Math.abs(l.side),pipe?1:0);
     }
     p.needsUpdate=carving.needsUpdate=true;
     geo.computeVertexNormals();

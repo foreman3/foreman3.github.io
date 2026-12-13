@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {clamp,ground,turn} from './mountain.js';
+import {clamp,ground,turn,direction,smooth} from './mountain.js';
 import {weather} from './weather.js';
 import {snow,woods} from './snow.js';
 import {scenery} from './scenery.js';
@@ -63,16 +63,29 @@ export function world(canvas){
   let level,look,heading;
   function draw(s,dt=0){
     const ski=s.mode==='ski'||s.mode==='hit',lift=s.mode==='lift',third=ski&&!s.first;
-    if(!dt||heading===undefined||!ski)heading=s.yaw;
-    heading+=turn(s.yaw-heading)*Math.min(dt*7,1);
+    const {r,side,tr}=s.loc;
+    const pipe=tr.kind==='Halfpipe'&&Math.abs(side)<19&&r>156&&r<1320;
+    // Frame the pipe from inside the transition. Keep the horizon steady
+    // when the board reverses direction or spins above the lip.
+    const follow=pipe&&third?direction(tr,r)+clamp(side*.033,-.39,.39):s.yaw;
+    if(!dt||heading===undefined||!ski)heading=follow;
+    heading+=turn(follow-heading)*Math.min(dt*7,1);
     const h=heading+s.angle;
-    const back=third?5.3+s.speed*.039:0;
-    const target=third ? .315:lift?-.105:ski ? .226:.102;
+    const back=third?(pipe?6.6:5.3)+s.speed*.039:0;
+    let target=third ? .315:lift?-.105:ski ? .226:.102;
     const above=s.y+(lift ? .92:third?4.01:1.66);
     const x=s.x-Math.sin(h)*back,z=s.z+Math.cos(h)*back;
     const y=Math.max(above,ground({x,z})+1.62);
-    if(level===undefined||!dt||Math.abs(y-level)>3)level=y;
+    if(level===undefined||!dt||Math.abs(y-level)>12)level=y;
     level+=(y-level)*Math.min(1,dt*(s.air?13:8));
+    if(tr.face===4&&!lift){
+      const ahead=ground({x:s.x+Math.sin(h)*20,z:s.z-Math.cos(h)*20});
+      const pitch=Math.atan2(ground(s)-ahead,20);
+      const weight=smooth(.37,.75,pitch);
+      target+=weight*(third ? .31:.39);
+    }
+    if(third)target=Math.max(target,Math.atan2(level-s.y-.95,back)-.18);
+    if(pipe&&third)target+=.105;
     const tilt=target-s.tilt;
     if(look===undefined||!dt)look=tilt;
     look+=(tilt-look)*Math.min(1,dt*16);

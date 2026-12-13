@@ -18,7 +18,10 @@ function equipment(board){
 }
 
 export function rider(scene,camera){
-  const root=new T.Group();scene.add(root);
+  // Pivot about the hips so the board follows the rider through an aerial.
+  const pose=new T.Group(),pivot=new T.Group(),root=new T.Group();
+  scene.add(pose);pose.add(pivot);pivot.add(root);
+  pivot.position.y=.94;root.position.y=-.94;
   const skis=equipment(false),board=equipment(true);
   root.add(skis,board);
   const jacket=pieces(),navy=0x123451,zip=0xffac33;
@@ -72,7 +75,7 @@ export function rider(scene,camera){
   return s=>{
     const lift=s.mode==='lift',moving=s.mode==='ski'||s.mode==='hit';
     const turnOn=s.steer*(s.air ? .48:1);
-    root.visible=!s.first&&!lift&&moving;
+    pose.visible=!s.first&&!lift&&moving;
     const boots=lift||s.first&&moving;
     // Looking down or to the side should reveal equipment fixed to the chair.
     footRest.quaternion.copy(camera.quaternion).invert();
@@ -81,13 +84,21 @@ export function rider(scene,camera){
     rail.visible=boots&&lift;tips.visible=boots&&!s.board;deck.visible=boots&&s.board;
     tips.position.set(0,lift?-.85:-1.04,-1.01);tips.rotation.x=lift ? .09:-.09;
     deck.position.set(0,-1.04,-1.25);deck.rotation.set(-.24,lift?-.88:-.2,0);
-    root.position.set(s.x,s.y+.085,s.z);
-    root.rotation.set(s.pitch,-s.yaw,s.roll*.46,'YXZ');
+    pose.position.set(s.x,s.y+.085,s.z);
+    pose.rotation.set(s.pitch,-s.yaw,s.roll*.46,'YXZ');
+    const m=s.trick;
+    const t=m?clamp(m.age/m.duration,0,1):0;
+    const twist=2*PI*t*t*(3-2*t);
+    const hold=Math.sin(PI*t)**2;
+    const bank=m&&Math.abs(m.roll)<1?m.roll*PI*hold:(m?.roll||0)*twist;
+    const tweak=m&&!m.spin&&!m.flip&&!m.roll;
+    pivot.rotation.set((m?.flip||0)*twist+.25*hold,(m?.spin||0)*twist+(tweak?1.32*hold:0),bank,'YXZ');
+    pivot.position.y=.94+.18*hold;
     skis.visible=!s.board;board.visible=s.board;
-    const tuck=s.speed/34;
-    const flex=clamp(s.pitch+.36,0,.33)*.35;
+    const tuck=s.speed/34+hold*.86;
+    const flex=clamp(s.pitch+.36,0,.33)*.35+hold*.14;
     body.position.set(.12*turnOn,.88-.09*tuck-flex,.09);
-    body.rotation.set(-.32*tuck,s.board?1.05:turnOn*.14,-turnOn*.37,'ZXY');
+    body.rotation.set(-.32*tuck-.32*hold,(s.board?1.05:turnOn*.14)-(tweak ? .82*hold:0),-turnOn*.37,'ZXY');
     for(const {a,l,pole,side} of limbs){
       l.rotation.y=s.board?1.49:0;
       l.scale.y=1-.085*tuck-flex;
@@ -95,9 +106,10 @@ export function rider(scene,camera){
       l.position.z=s.board?-.12*side:0;
       pole.visible=!s.board;
       a.rotation.z=side*(s.air ? .89:s.board ? .57:.07)+.175*turnOn;
-      a.rotation.x=.08+turnOn*side*.21;
+      a.rotation.z-=side*hold*(m?.roll*side>0?1.85:.58);
+      a.rotation.x=.08+turnOn*side*.21-.57*hold;
     }
-    blob.visible=root.visible;
+    blob.visible=pose.visible;
     blob.position.set(s.x,ground(s)+.094,s.z);
     blob.rotation.set(-PI/2+clamp(s.pitch,-.61,.1),-s.yaw,0,'YXZ');
   };

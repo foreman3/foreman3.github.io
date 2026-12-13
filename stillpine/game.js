@@ -1,6 +1,7 @@
 import '../mobile-fullscreen.js?v=15';
 import {faces,trails,clamp,turn,foot} from './mountain.js';
 import {session,arrive,chair,skip,stop,go,note,update,step} from './ride.js';
+import {tap} from './freestyle.js';
 import {world} from './view.js';
 import {atlas,clock} from './atlas.js';
 import {ambience} from './audio.js';
@@ -20,7 +21,7 @@ function save(){
   try{localStorage.setItem(saveKey,JSON.stringify(Object.fromEntries(stored.map(k=>[k,s[k]]))));}catch{}
 }
 function clear(){
-  keys.clear();anchor=null;jx=jy=0;jump=false;held.clear();
+  s.tap=null;stickDir='';keys.clear();anchor=null;jx=jy=0;jump=false;held.clear();
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));
 }
 function text(id,value){if($(id).textContent!==value)$(id).textContent=value;}
@@ -127,6 +128,8 @@ $('restart-button').onclick=reset;
 $('sound').onclick=$('mute').onclick=mute;
 guide.oncancel=e=>{e.preventDefault();if(!first)display();};
 map.oncancel=e=>{e.preventDefault();back();};
+const bindings={KeyA:'L',ArrowLeft:'L',KeyD:'R',ArrowRight:'R',
+  KeyW:'U',ArrowUp:'U',KeyS:'D',ArrowDown:'D',Space:'J'};
 window.addEventListener('keydown',e=>{
   const k=e.code;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -136,7 +139,7 @@ window.addEventListener('keydown',e=>{
   }
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','Slash','Escape'].includes(k))e.preventDefault();
   if(e.repeat)return;
-  keys.add(k);
+  keys.add(k);tap(s,bindings[k]);
   if(k==='KeyH'&&s.mode!=='ski')scenic(!document.body.classList.contains('scenic'));
   if(k==='KeyM')mute();
   if(k==='KeyF'||k==='Enter')action();
@@ -151,7 +154,17 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.VibeCadeJoystick(document.querySelector('[data-joystick]'),{mode:'analog',profile:'precision',onChange:(x,y)=>{jx=x;jy=y;}});
+let stickDir='';
+function moveStick(x,y){
+  jx=x;jy=y;
+  const strength=Math.max(Math.abs(x),Math.abs(y));
+  if(strength<.2){stickDir='';return;}
+  if(strength<.53||paused)return;
+  const dir=Math.abs(x)>Math.abs(y)?(x>0?'R':'L'):(y>0?'D':'U');
+  if(dir!==stickDir)tap(s,dir);
+  stickDir=dir;
+}
+window.VibeCadeJoystick(document.querySelector('[data-joystick]'),{mode:'analog',profile:'precision',onChange:moveStick});
 for(const id of ['action','jump','brake']){
   const b=$(id);
   b.onpointerdown=e=>{
@@ -159,6 +172,7 @@ for(const id of ['action','jump','brake']){
     if(id==='action'||paused)return;
     e.preventDefault();
     b.setPointerCapture(e.pointerId);held.set(id,e.pointerId);b.classList.add('held');
+    tap(s,id==='jump'?'J':'D');
     if(id==='jump'){
       if(s.mode==='ski')jump=true;
       else if(s.mode==='still')change();else pan();

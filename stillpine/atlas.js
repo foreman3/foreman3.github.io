@@ -1,4 +1,4 @@
-import {trails,faces,colors,grades,route,polar,sector,sights,wrap} from './mountain.js';
+import {peakPitch,trails,faces,colors,grades,route,polar,sector,sights,wrap} from './mountain.js';
 import {coverage} from './ride.js';
 
 export function clock(hour){
@@ -12,6 +12,7 @@ function path(tr,start,end){
   for(let i=start+10;i<end;i+=10)d+='L'+xy(route(tr,i));
   return d+'L'+xy(route(tr,end));
 }
+const pitches=trails.map(t=>t.face===4?' · '+peakPitch(t)+'°':'');
 const lines=trails.map(t=>path(t,100,1540));
 let background='';
 for(let i=1;i<=26;i++){
@@ -37,7 +38,7 @@ export function atlas(s,choose,ride){
     $('faces').innerHTML=faces.map(([label],k)=>'<button aria-pressed="'+(k===f)+'" data-face="'+k+'">'+label+'</button>').join('');
     $('runs').innerHTML=trails.slice(f*4,f*4+4).map(t=>{
       const n=coverage(s,t.id);
-      return '<button data-run="'+t.id+'"><i style="background:'+colors[t.grade]+'">'+(t.id+1)+'</i><b>'+t.name+'<small>'+grades[t.grade]+' · '+t.kind+'</small></b><span>'+(n===24?'✓ Explored':n?Math.round(n/24*100)+'%':'Trailhead')+' ›</span></button>';
+      return '<button data-run="'+t.id+'"><i style="background:'+colors[t.grade]+'">'+(t.id+1)+'</i><b>'+t.name+'<small>'+grades[t.grade]+' · '+t.kind+pitches[t.id]+'</small></b><span>'+(n===24?'✓ Explored':n?Math.round(n/24*100)+'%':'Trailhead')+' ›</span></button>';
     }).join('');
     $('ride').textContent='Ride '+lift+' chair  ↗';
     const zone=polar(f*sector,1550);
