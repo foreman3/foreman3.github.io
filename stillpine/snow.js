@@ -1,0 +1,178 @@
+import * as T from './vendor/three.module.min.js';
+import {height,locate,treesNear,clamp,random} from './mountain.js';
+
+const common=`
+uniform float light,gold;
+uniform vec3 haze,sun,eye;
+float mist(float d){return 1.-exp(-d*d*.0000033);}
+`;
+
+function noise(){
+  const rng=random(21858),data=Uint8Array.from({length:256*256},()=>rng()*256);
+  const tex=new T.DataTexture(data,256,256,T.RedFormat);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;
+  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
+  tex.generateMipmaps=tex.needsUpdate=true;return tex;
+}
+
+export function snow(scene,uniforms,mobile){
+  const n=mobile?68:88;
+  const geo=new T.PlaneGeometry(2,2,2*n,2*n);
+  const coords=[],p=geo.attributes.position;
+  const carving=new T.BufferAttribute(new Float32Array(p.count*2),2);
+  geo.setAttribute('carving',carving);
+  for(let i=-n;i<=n;i++)coords.push(i*(mobile ? .82:.63)+Math.sign(i)*980*Math.pow(Math.abs(i)/n,9));
+  const mesh=new T.Mesh(geo,new T.ShaderMaterial({
+    transparent:true,depthWrite:true,
+    uniforms:{...uniforms,grain:{value:noise()}},
+    vertexShader:`attribute vec2 carving;varying vec3 world,N;varying vec2 line;
+      void main(){
+        line=carving;world=position;N=normal;
+        gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:common+`
+    uniform sampler2D grain;
+    varying vec3 world,N;
+    varying vec2 line;
+    void main(){
+      float dist=distance(eye,world);
+      vec3 n=normalize(N);
+      float key=dot(n,sun);
+      float rut=texture2D(grain,world.xz*.013).r;
+      float g=texture2D(grain,world.xz*.12).r;
+      float rough=texture2D(grain,world.xz*.0017).r;
+      float piste=smoothstep(-1.,2.,line.y);
+      float cord=sin(line.x*56.)*.019*piste*(1.-smoothstep(3.,13.,dist));
+      vec3 shade=vec3(.54,.697,.895);
+      vec3 white=vec3(1.,.997,.993)-gold*vec3(.0,.164,.294);
+      float direct=smoothstep(-.63,1.16,key+.13*n.y);
+      vec3 col=mix(shade,white,direct*.86);
+      float detail=(rut-.5)*.092+(g-.5)*.075+(rough-.5)*.061+cord;
+      col+=detail+(.051*piste-.015)-.155*(1.-n.y);
+      col-=.058*exp(-abs(line.y)*.88);
+      float sparkle=smoothstep(.87,1.,g)*pow(max(0.,dot(normalize(eye-world),reflect(-sun,n))),4.);
+      col+=.44*sparkle;
+      vec3 moon=vec3(.164,.264,.437)+detail*.7+.1*n.y;
+      moon+=vec3(.44,.47,.45)*exp(-dist*.064);
+      col=mix(moon,col,light);
+      // Low-angle fill makes the shaded sides of the bumps legible even at noon.
+      vec3 downhill=normalize(vec3(world.x,-.33*length(world.xz),world.z));
+      float relief=clamp(dot(n,downhill),-.52,.52);
+      col-=vec3(.21,.17,.13)*max(0.,-relief);
+      float rim=length((world.xz-vec2(123.,1719.))/vec2(154.,90.));
+      if(rim<1.08){
+        vec3 ice=mix(vec3(.048,.16,.29),vec3(.34,.67,.82),light);
+        ice+=detail+rough*.056+vec3(.18)*pow(1.-max(0.,dot(normalize(eye-world),n)),5.);
+        col=mix(ice,col,smoothstep(.84,1.,rim+detail*1.5));
+      }
+      gl_FragColor=vec4(mix(col,haze,mist(dist)),1.-smoothstep(535.,956.,dist));
+    }`
+  }));
+  mesh.frustumCulled=false;mesh.renderOrder=-3;scene.add(mesh);
+  let x0=Infinity,z0=Infinity;
+  return (x,z)=>{
+    if(Math.abs(x-x0)<5&&Math.abs(z-z0)<5)return;
+    x0=Math.round(x/5)*5;z0=Math.round(z/5)*5;
+    let k=0;
+    for(const a of coords)for(const b of coords){
+      const X=x0+b,Z=z0+a,l=locate(X,Z);
+      p.setXYZ(k,X,height(X,Z,l),Z);
+      carving.setXY(k++,l.side,l.w-Math.abs(l.side));
+    }
+    p.needsUpdate=carving.needsUpdate=true;
+    geo.computeVertexNormals();
+  };
+}
+
+export function woods(scene,uniforms,mobile,redraw){
+  const tex=new T.TextureLoader().load('fir.webp',redraw);
+  tex.anisotropy=4;
+  const max=mobile?6400:11500;
+  const geo=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1));
+  const roots=new T.InstancedBufferAttribute(new Float32Array(max*4),4);
+  const tones=new T.InstancedBufferAttribute(new Float32Array(max),1);
+  geo.setAttribute('root',roots);geo.setAttribute('tone',tones);
+  const nearClip={value:0};
+  const forest=new T.Mesh(geo,new T.ShaderMaterial({
+    uniforms:{...uniforms,fir:{value:tex},nearClip},
+    vertexShader:common+`
+      attribute vec4 root;attribute float tone;
+      varying vec2 v;varying float d,k;
+      void main(){
+        v=uv;if(tone>.54)v.x=1.-v.x;
+        vec2 delta=root.xz-eye.xz;
+        d=length(delta);k=tone;
+        float width=root.w*(.42+tone*.21);
+        vec3 p=root.xyz;
+        p.xz+=normalize(vec2(-delta.y,delta.x))*position.x*width;
+        p.y+=uv.y*root.w-.41;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:common+`
+      varying vec2 v;varying float d,k;
+      uniform sampler2D fir;uniform float nearClip;
+      void main(){
+        // A passing branch between the chase camera and the skier must not blind the player.
+        if(d<nearClip)discard;
+        vec4 firColor=texture2D(fir,v);
+        if(firColor.a<.37)discard;
+        vec3 albedo=firColor.rgb*(.81+.18*k);
+        vec3 col=albedo*mix(vec3(.67,.786,1.),vec3(1.1,1.05,.98)-gold*vec3(0.,.21,.31),v.y*.7+.25);
+        col=mix(albedo*(vec3(.18,.27,.46)+.53*exp(-d*.07)),col,light);
+        gl_FragColor=vec4(mix(col,haze,mist(d)+.05),1.);
+      }`
+  }));
+  forest.frustumCulled=false;scene.add(forest);
+  // Drape shadows over the same sampled snow, including undulating glades.
+  const shade=new T.BufferGeometry(),length=mobile?260:490,vertices=[],uv=[],indices=[];
+  for(let i=0;i<length;i++){
+    for(let k=0;k<=5;k++){
+      const j=vertices.length/3;
+      vertices.push(0,0,0,0,0,0);uv.push(0,k*.2,1,k*.2);
+      if(k<5)indices.push(j,j+1,j+2,j+1,j+3,j+2);
+    }
+  }
+  const pos=new T.Float32BufferAttribute(vertices,3);
+  shade.setAttribute('position',pos);shade.setAttribute('uv',new T.Float32BufferAttribute(uv,2));shade.setIndex(indices);
+  const shadows=new T.Mesh(shade,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...uniforms,fir:{value:tex}},
+    vertexShader:`varying vec2 v;
+      void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform sampler2D fir;uniform float light;varying vec2 v;
+      void main(){float a=texture2D(fir,v,1.5).a;
+        gl_FragColor=vec4(.08,.23,.49,(.1+.24*light)*a*(1.-.43*v.y));}`
+  }));
+  shadows.frustumCulled=false;scene.add(shadows);
+  let cx=Infinity,cz=Infinity,angle=99,sx=Infinity,sz=Infinity;
+  const nearby=[];
+  return (x,z,back)=>{
+    nearClip.value=back*.79;
+    if(Math.hypot(x-cx,z-cz)>26){
+      let i=0;cx=x;cz=z;nearby.length=0;
+      treesNear(x,z,mobile?475:610,t=>{
+        const d=Math.hypot(x-t.x,z-t.z);
+        if(d<135)nearby.push(t);
+        if(i>=max||d>220&&t.tint>(mobile ? .22:.36))return;
+        roots.setXYZW(i,t.x,t.y,t.z,t.tall);tones.setX(i++,t.tint);
+      });
+      geo.instanceCount=i;roots.needsUpdate=tones.needsUpdate=true;sx=Infinity;
+    }
+    const sun=uniforms.sun.value,az=Math.atan2(sun.x,sun.z);
+    if(Math.hypot(x-sx,z-sz)<10&&Math.abs(angle-az)<.05)return;
+    sx=x;sz=z;angle=az;
+    let count=0;
+    const dx=-Math.sin(az),dz=-Math.cos(az);
+    for(const t of nearby){
+      if(Math.hypot(x-t.x,z-t.z)>83||count>=length)continue;
+      for(let k=0;k<=5;k++){
+        const len=t.tall*k*.2*clamp(1.88-sun.y,.8,1.9);
+        for(let a=0;a<2;a++){
+          const side=(a-.5)*t.tall*.55,X=t.x+dx*len+dz*side,Z=t.z+dz*len-dx*side;
+          pos.setXYZ(count*12+k*2+a,X,height(X,Z)+.065,Z);
+        }
+      }
+      count++;
+    }
+    pos.needsUpdate=true;shade.setDrawRange(0,count*30);
+  };
+}
