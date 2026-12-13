@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Summit Circuit · VibeCade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+  <button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+  <div id="flyout-panel" class="flyout-panel"></div>
+</nav>
+<main id="playfield">
+  <canvas width="1440" height="900" tabindex="0" aria-label="Summit Circuit 3D flight course. Steer with WASD or arrow keys. Space for the flight action."></canvas>
+  <div id="hud" hidden>
+    <header><div><small id="stage"></small><strong id="event"></strong></div><div id="progress"></div></header>
+    <div id="aim" hidden></div>
+    <div id="finder" hidden><div></div><i></i></div>
+    <div id="cue"></div>
+    <div id="feedback" role="status"></div>
+    <div id="numbers"><div><small>Altitude</small><b id="alt"></b> m</div><div><small>Speed</small><b id="spd"></b> m/s</div></div>
+    <div id="conditions"><div id="wind"></div><b id="timer"></b></div>
+    <div id="tip"></div>
+  </div>
+</main>
+<aside>
+  <button id="pause" aria-label="Pause flight" title="Pause (P)">Ⅱ</button>
+  <button id="sound" aria-label="Toggle sound" title="Sound (M)" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+  <button id="restart-button" title="Restart event (R)" aria-label="Restart event">↻</button>
+  <button id="help-button" title="Instructions (?)" aria-label="Show instructions">?</button>
+</aside>
+<div class="touch-controls">
+  <div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+  <div class="actions"><button id="power"></button><button id="brake"></button><button id="pilot-mode">Fly</button><button id="zoom">Zoom</button><button id="review">Review</button></div>
+</div>
+<dialog id="instruction-modal" aria-labelledby="name">
+  <div id="board">
+    <section id="brief">
+      <div class="label"><svg viewBox="0 0 90 32" aria-hidden="true"><path fill="#ff713c" d="M0 1h31l-4 6H6zm10 10h15l-4 6h-6zm80-10H59l4 6h21zM80 11H65l4 6h6z"/><path fill="white" d="M14 30 36 2l7 9 7-11 25 30H55L44 18l-8 12zm16-12 6-3 4 3-4-8zm15-3 8-3 7 6L50 6z"/></svg> Alpine flight series</div>
+      <h1 id="name">Summit <em>Circuit</em></h1>
+      <div id="rounds"></div>
+      <h2 id="location"></h2>
+      <p id="objective"></p>
+      <div id="keys"></div>
+      <div id="routes" hidden></div>
+      <div class="buttons"><button class="primary" id="instruction-close">Launch</button><button id="hangar">Events</button></div>
+    </section>
+    <section id="lineup"><div class="label" id="qualify"></div><div id="events"></div></section>
+  </div>
+</dialog>
+<dialog id="results" aria-labelledby="headline">
+  <div class="paper">
+    <small id="summary"></small>
+    <h2 id="headline"></h2>
+    <div id="report"></div>
+    <div class="buttons"><button class="primary" id="next"></button><button id="retry">Retry</button><button id="menu">Events</button></div>
+  </div>
+</dialog>
+<dialog id="print" aria-label="Photo inspection">
+  <img id="enlarged" alt="Selected exposure">
+  <div class="paper"><small id="exposure"></small><div id="marks"></div>
+    <div class="buttons"><button id="pick" class="primary">Select</button><button id="prev-shot" aria-label="Previous photo">←</button><button id="next-shot" aria-label="Next photo">→</button><button id="close-print">Back</button></div>
+  </div>
+</dialog>
+<div id="rotate">Turn your screen sideways to fly</div>
+<script src="../flyout.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
