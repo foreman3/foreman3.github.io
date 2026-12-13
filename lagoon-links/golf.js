@@ -4,41 +4,44 @@ export const holes = [
     name:'Beacon Bay', par:3, tee:[-4.8,1.85], cup:[4.6,-1.7],
     hint:'Time the loop target',
     ride:{type:'loop',start:[-3.3,-1.1],end:[2.12,-2.33],exit:.25,target:.27,rate:2.25},
-    outline:[[-7,-.4],[-5.5,-2.4],[-2,-3.3],[1,-4],[5.6,-4],[7,-2],[6.4,1.7],[4.7,2.7],[2.1,2.7],[-1.3,4],[-5.6,4],[-7,2.6]],
-    stars:[[-2,1.92],[1.72,2],[3.32,.02]], rock:[0,0,1.13]
+    outline:[[-7,.2],[-5.5,-2.5],[-2,-2.8],[-1.96,.45],[-.8,1.18],[.9,.67],
+      [1.25,-3.4],[3.6,-4.32],[6.8,-3.25],[7.1,-.6],[5,1.3],[2.1,2.95],[-1,3.78],[-5.6,4.2],[-7,2.6]],
+    stars:[[-2,1.92],[1.72,2],[3.32,.02]]
   },
   {
     name:'Hook Point', par:3, tee:[-5,2], cup:[4.8,-2.2],
     hint:'Bank off the flippers',
     flippers:[[-2.74,-.12,1.63,.61,3.4],[2.52,2.82,1.72,-.75,-3.9]],
-    outline:[[-7,-.45],[.8,-.45],[1,-4.2],[6,-4.2],[7,-3],[7,2],[5,4],[-7,4]],
+    outline:[[-7,.3],[-4.2,-.72],[-2.74,-.38],[.42,-.7],[1,-3.3],[4.8,-4.5],[7,-3],[7.25,1.5],[5.5,3.85],[2.52,3.12],[.1,4.15],[-5.7,4.05],[-7,3]],
     stars:[[-2.3,1.55],[3.5,.68],[4.25,-.68]], posts:[[-.4,2.45,.71],[5.68,1.45,.72]], springs:true,
     sand:[[2.4,3,1.65,.78]]
   },
   {
-    name:'Trade Winds', par:3, tee:[-5,1.65], cup:[5,-1.65],
-    hint:'Catch a tentacle kick',
-    kraken:true,
-    outline:[[-7,-2.8],[-3,-2.8],[-1,-1.9],[3,-4],[7,-4],[7,2.8],[3,2.8],[1,1.9],[-3,4],[-7,4]],
-    stars:[[-3,.8],[1.44,-1.49],[3.36,-1.45]], posts:[[-4.8,-1,.62],[4.8,1,.62]],
-    rotors:[[0,.5,1.75,1.28]]
+    name:'Shark Bend', par:3, tee:[-4.08,4.25], cup:[3.04,4.22],
+    hint:'Ride the high bank',
+    kraken:true, bank:{z:1,inner:2.45,outer:5.95,height:2.75},
+    stars:[[-3.98,.35],[0,-3.45],[4,.3]],
+    rotors:[[0,-.28,1.65,1.28]]
   },
   {
     name:'Pelican Pass', par:5, tee:[-12,2], cup:[12,-1.9],
     hint:'Time the sky rail target',
     ride:{type:'spiral',start:[-10.69,-1.87],end:[6.07,-2.73],exit:.14,target:.23,rate:2.85},
-    outline:[[-14,-2],[-10,-4],[-4,-4],[2,-2.7],[6,-5],[14,-5],[14,1],[11,2.6],[5,4.5],[-2,4.5],[-7,5],[-14,5]],
+    outline:[[-14,-1.7],[-11,-4.35],[-7,-4.45],[-3,-3.35],[-1.84,.65],[.35,.64],[3,-2.45],
+      [4.7,-4.45],[10,-5.3],[14,-4.1],[14,.55],[10,2.15],[6,4.75],[2.6,4.44],
+      [.3,3.1],[-2.38,3.42],[-7,5.44],[-12,4.8],[-14,3.5]],
     stars:[[-7,1.6],[0,1.95],[7,-1.5]], hills:[[-6,-.82,4,3,1.48],[4,1.05,4,3,1.46]],
-    sand:[[.2,-1.66,1.85,.76],[9,1.06,1.4,.94]],
+    sand:[[9,1.06,1.4,.94]],
     tour:[[-12,2],[-6,0],[0,1.3],[6,-.4],[12,-1.9]]
   },
   {
     name:'Reef Rider', par:3, tee:[-5.5,0], cup:[5.35,-1.5],
     hint:'Thread the fire ring!',
     hoops:[[.8,1.25,0,.94]],
-    outline:[[-7,-3.8],[-3,-3.8],[0,-3.2],[3,-4.3],[7,-4.3],[7,3.4],[-1,4.2],[-7,3.4]],
+    outline:[[-7,-1.7],[-4.66,-3.52],[-1.8,-2.87],[-.5,-1.51],[-.5,1.57],
+      [1.47,1.63],[1.47,-1.87],[3.8,-4.3],[6.9,-3.37],[7.1,.3],[4.6,2.08],[2.74,4.25],[-1,4.2],[-6.8,2.53]],
     stars:[[-3,0],[.76,0],[4,-.85]], ramps:[[-2.8,0,2.3,2.65,.84]],
-    reefs:[[.8,-2.3,2.3]], sand:[[1,3.16,1.68,.58]]
+    gaps:[[-.5,1.47,-1.5,1.45]], sand:[[1,3.16,1.48,.53]]
   },
   {
     name:'Claw Crossing', par:4, tee:[-5.2,2.35], cup:[5.2,-2.4],
@@ -52,16 +55,22 @@ export const holes = [
     name:'Skipjack Run', par:6, tee:[-14.1,1.7], cup:[14,-1.6],
     hint:'Clear both shark rings',
     hoops:[[-6.83,1.42,1.7,1.05],[7.8,1.49,-1.6,1.01]],
-    outline:[[-16,-2],[-10,-2.5],[-5,-3.1],[1,-4.5],[16,-4.5],[16,2],[10,2.6],[4,3.2],[-3,4.5],[-16,4.5]],
+    islands:[
+      [[-16,.6],[-14,-1.78],[-11.6,-1.2],[-8.15,-.34],[-8.15,3.74],[-11.6,4.74],[-15,4.2]],
+      [[-5.78,-.4],[-2.2,-1.35],[.24,-4.45],[3.53,-4.3],[6.3,-3.55],[6.3,.36],[2.8,1.18],[1.2,3.54],[-3.87,4.45],[-5.78,3.46]],
+      [[9.05,-3.65],[13.65,-4.72],[16,-3.45],[16,-.24],[13.7,1.52],[11.64,.6],[9.05,.58]]
+    ],
     stars:[[-7,1.7],[.55,-1.55],[10.2,-1.6]],
     ramps:[[-10.7,1.7,2.55,3.7,.91],[3.65,-1.6,2.65,3.45,.98]],
-    pools:[[-7.95,-5.78],[6.48,9.05]], posts:[[.8,1.7,.8]],
+    gaps:[[-8.15,-5.78,-.24,3.64],[6.3,9.05,-3.45,.26]], sharks:true, posts:[[.8,1.7,.8]],
     tour:[[-14,1.7],[-7,1.7],[0,-.15],[7,-1.6],[14,-1.6]]
   },
   {
     name:'Pearl Circuit', par:5, tee:[-5.26,2.4], cup:[5.26,-2.4],
     hint:'Chain both shell pairs',
-    outline:[[-7,-4.25],[1.62,-4.25],[1.62,.65],[3.46,.65],[3.46,-4.25],[7,-4.25],[7,4.25],[-1.62,4.25],[-1.62,-.65],[-3.46,-.65],[-3.46,4.25],[-7,4.25]],
+    outline:[[-7,-3.1],[-5.3,-4.44],[-2.6,-3.35],[.2,-3.8],[1.94,-2.92],[1.52,.92],[3.6,.92],
+      [3.42,-3.57],[5.5,-4.28],[7,-3.03],[6.84,3.76],[5.13,4.58],[2.72,4.11],[.24,4.69],
+      [-1.78,3.51],[-1.5,-.85],[-3.6,-.85],[-3.6,3.57],[-5.58,4.4],[-7,3.1]],
     stars:[[-5.26,-1.36],[.65,.78],[5.26,2.3]], portals:[[-5.26,-2.8],[.6,-1.94],[.57,3.27],[5.26,3.25]],
     rotors:[[-.59,0,.91,2.18]], sand:[[2.59,3.27,1.15,.67]]
   },
@@ -70,11 +79,12 @@ export const holes = [
     hint:'Time the lava target',
     ride:{type:'eruption',start:[-9.33,5.04],end:[9.53,3.81],exit:.31,target:.20,rate:3.45},
     hoops:[[.48,1.38,-4.4,.96]],
-    outline:[[-14,7],[-14,-3],[-10,-7],[10,-7],[14,-3],[14,7],[8,7],[8,-.55],[6,-1.4],[-6,-1.4],[-8,-.55],[-8,7]],
+    outline:[[-14,7],[-14,-3],[-10,-7],[-4.25,-7],[-1.4,-8.26],[3,-8.3],[10,-7],[14,-3],[14,7],[8,7],[8,-.55],
+      [6,-1.4],[2.1,-1.5],[1.94,-6.1],[-.8,-6.1],[-.8,-2.48],[-4.8,-1.4],[-8,-.55],[-8,7]],
     stars:[[-10.75,-3.75],[.5,-4.4],[10.76,-2.55]],
     hills:[[-11.9,1.1,2,3.2,1.23],[12,1,1.94,3,1.06]],
     rotors:[[-6.3,-3.75,1.87,1.52],[10,-2.25,1.49,-1.83]],
-    ramps:[[-3.3,-4.4,2.5,3.3,.93]], reefs:[[.48,-6.15,-2.6]],
+    ramps:[[-3.3,-4.4,2.5,3.3,.93]], gaps:[[-.8,1.94,-6,-2.7]],
     sand:[[5,-2.6,1.56,.9]], volcano:true,
     tour:[[-11.7,4.6],[-11,-3.7],[-5,-4.3],[0,-4.4],[6,-4.5],[11,-3.7],[11.7,4.5]]
   }
@@ -90,10 +100,11 @@ function roundCorners(points) {
   const result=[]
   points.forEach(([x,z],i)=>{
     function towards([u,v]) {
-      const f=Math.min(.4,1.4/length(u-x,v-z))
+      const f=Math.min(.4,(points[i][2]??1.4)/length(u-x,v-z))
       return [(u-x)*f,(v-z)*f]
     }
     const [a,b]=towards(points.at(i-1)), [c,d]=towards(points[(i+1)%points.length])
+    if(points[i][2]===0) { result.push([x,z]);return }
     for(let j=0;j<=6;j++) {
       const t=j/6, s=1-t
       result.push([x+a*s*s+c*t*t,z+b*s*s+d*t*t])
@@ -103,18 +114,37 @@ function roundCorners(points) {
 }
 
 for(const hole of holes) {
-  for(const k of ['posts','rotors','crabs','sand','hills','ramps','reefs','pools','portals','jets','flippers','hoops'])
+  for(const k of ['posts','rotors','crabs','sand','hills','ramps','gaps','portals','jets','flippers','hoops'])
     hole[k]??=empty
-  hole.path=roundCorners(hole.outline)
-  hole.rails=hole.path.map(([x,z],i)=>{
-    const [u,v]=hole.path[(i+1)%hole.path.length]
+  // The jump lips and opposing banks are open. Use these same shorelines
+  // for the island meshes, the rails, the map and the landing test.
+  if(hole.bank) {
+    const {inner,outer,z}=hole.bank
+    hole.islands=[-1,1].map(side=>{
+      const pad=[[inner,z,0],[outer,z,0],[6.54,4.55],[5.15,5.94],[2.1,5.58],[1.72,3.37]]
+      return side===1?pad:pad.reverse().map(([x,v,r])=>[-x,v,r])
+    })
+  }
+  hole.greens=(hole.islands||[hole.outline]).map(outline=>roundCorners(outline.map(([x,z,r])=>
+    [x,z,r??(hole.gaps.some(([a,b])=>x===a||x===b)?.16:1.4)])))
+  hole.path=hole.greens.flat()
+  if(hole.bank) {
+    const {outer,z}=hole.bank
+    hole.bounds=hole.path.concat(Array.from({length:41},(_,i)=>{
+      const x=outer*Math.cos(i*Math.PI/40),v=z-outer*Math.sin(i*Math.PI/40)
+      return [x,v,bankHeight(hole.bank,x,v)]
+    }))
+  }
+  hole.rails=hole.greens.flatMap(path=>path.map(([x,z],i)=>{
+    const [u,v]=path[(i+1)%path.length]
     return [x,z,u-x,v-z]
-  })
+  })).filter(([x,z,dx,dz])=>!(hole.bank&&z===hole.bank.z&&dz===0)&&!hole.gaps.some(([a,b,low,high])=>
+    (Math.abs(x+dx/2-a)<.13||Math.abs(x+dx/2-b)<.13)&&z+dz/2>=low&&z+dz/2<=high))
 }
 
 export function ballAt([x,z]) {
   return {x,z,y:0,vx:0,vz:0,vy:0,sunk:false,wet:false,flying:false,portal:-1,
-    ride:null,missed:false,hoops:0,warps:0,trick:''}
+    ride:null,missed:false,plunge:'',hoops:0,warps:0,trick:''}
 }
 // Keep the old roll distances through 100%. Extra power scales launch speed.
 export const spread=power=>Math.max(0,power-1)**1.3*Math.PI/18
@@ -126,11 +156,26 @@ export function strike(b,angle,power,random=Math.random) {
   b.vz=Math.sin(angle)*v
 }
 export const speed=b=>length(b.vx,b.vz)
-export const moving=b=>speed(b)>0||b.flying||!!b.ride
+export const moving=b=>speed(b)>0||b.flying||!!b.ride||!!b.plunge&&!b.wet
 export const direction=(b,[x,z])=>Math.atan2(z-b.z,x-b.x)
 export const distance=(b,[x,z])=>length(x-b.x,z-b.z)
 export const inSand=(h,x,z)=>h.sand.some(([u,v,w,d])=>((x-u)/w)**2+((z-v)/d)**2<=1)
-export const inWater=(h,x)=>h.pools.some(([a,b])=>x>=a&&x<=b)
+export function inWater(h,x,z) {
+  if(h.bank&&z<=h.bank.z) {
+    const r=length(x,h.bank.z-z)
+    return r<h.bank.inner||r>h.bank.outer
+  }
+  if(!h.gaps.length&&!h.bank) return false
+  for(const path of h.greens) {
+    let inside=false
+    for(let i=0,j=path.length-1;i<path.length;j=i++) {
+      const [u,v]=path[i], [s,t]=path[j]
+      if((v>z)!==(t>z)&&x<u+(z-v)*(s-u)/(t-v)) inside=!inside
+    }
+    if(inside) return false
+  }
+  return true
+}
 export const crabZ=([,z,r,w],time)=>z+r*Math.sin(w*time)
 export const flipperAngle=([,,,base,w],time)=>base+.43*Math.sin(w*time)
 export const jetPhase=(time,offset)=>((time+offset)%3.25)/3.25
@@ -143,10 +188,12 @@ export function ridePoint(ride,t) {
   const {type,start:[a,b],end:[c,d]}=ride
   const x=a+(c-a)*t,z=b+(d-b)*t
   if(type==='loop') {
-    if(t<.2) return [a+(-.63-a)*t*5,0,z]
-    if(t>.8) return [-.63+(c+.63)*(t-.8)*5,0,z]
+    const arch=.56*Math.sin(Math.PI*Math.min(1,t/.16,(1-t)/.09)/2)**2
+    const bay=z-1.08*Math.sin(Math.PI*t)**2+4.7*(t-1)*Math.max(0,(t-.8)*5)**2
+    if(t<.2) return [a+(-.63-a)*t*5,arch,bay]
+    if(t>.8) return [-.63+(c+.63)*(t-.8)*5,arch,bay]
     const theta=(t-.2)*tau/.6
-    return [-.63+1.23*Math.sin(theta),1.23*(1-Math.cos(theta)),z]
+    return [-.63+1.23*Math.sin(theta),arch+1.23*(1-Math.cos(theta)),bay]
   }
   if(type==='spiral') {
     const s=Math.sin(Math.PI*t)**2
@@ -230,9 +277,32 @@ export function hillHeight(h,x,z) {
   }
   return 0
 }
+// The wall rises progressively toward its outer lip, easing into the two flats.
+export function bankHeight(bank,x,z) {
+  const depth=bank.z-z
+  if(depth<=0) return 0
+  const across=Math.max(0,(length(x,depth)-bank.inner)/(bank.outer-bank.inner))
+  const blend=Math.min(1,Math.atan2(depth,Math.abs(x))/.65)
+  return bank.height*across**1.81*blend*blend*(3-2*blend)
+}
+function rollBank(b,bank,dt) {
+  // Project gravity and the surface's curvature onto the local normal.
+  // Speed and entry angle determine the line. Neither edge has a guard rail.
+  const {x,z,vx,vz}=b, e=.012
+  const gx=(bankHeight(bank,x+e,z)-bankHeight(bank,x-e,z))/(2*e)
+  const gz=(bankHeight(bank,x,z+e)-bankHeight(bank,x,z-e))/(2*e)
+  const dx=vx*dt,dz=vz*dt
+  const bend=(bankHeight(bank,x+dx,z+dz)+bankHeight(bank,x-dx,z-dz)-2*bankHeight(bank,x,z))/(dt*dt)
+  const normal=(gravity+bend)/(1+gx*gx+gz*gz)
+  b.vx-=gx*normal*dt
+  b.vz-=gz*normal*dt
+}
 export function ground(h,x,z) {
+  if(h.bank) return bankHeight(h.bank,x,z)
   const ramp=rampAt(h,x,z)
-  return ramp ? (x-ramp[0])*ramp[4]/ramp[2] : hillHeight(h,x,z)
+  if(!ramp) return hillHeight(h,x,z)
+  const t=(x-ramp[0])/ramp[2]
+  return ramp[4]*t*(1-(1-t)**3)
 }
 
 // Solve for contact with a capsule, reflecting velocity in its moving frame.
@@ -267,18 +337,14 @@ function obstacles(b,h,time) {
     const a=rotorAngle(h,w,time), omega=w+(h.kraken?.899*Math.cos(2.9*time):0)
     const dx=r*Math.cos(a), dz=r*Math.sin(a)
     const kick=collide(b,x-dx,z-dz,dx*2,dz*2,.15,omega)
-    if(h.kraken&&kick>1) b.trick='Kraken kick'
     hit=Math.max(hit,kick,collide(b,x,z,0,0,h.kraken?.48:.25))
   }
   for(const crab of h.crabs) {
     const [x,,r,w]=crab
     if(b.y<.65) hit=Math.max(hit,collide(b,x,crabZ(crab,time),0,0,.62,0,r*w*Math.cos(w*time)))
   }
-  if(h.rock) hit=Math.max(hit,collide(b,h.rock[0],h.rock[1],0,0,h.rock[2]))
   for(const [x,z,r] of h.posts)
     hit=Math.max(hit,collide(b,x,z,0,0,r,0,0,h.springs?1.15:.79))
-  for(const [x,a,c] of h.reefs)
-    if(b.y<.43) hit=Math.max(hit,collide(b,x,a,0,c-a,.25))
   // The tall end of a jump is a wall when approached from behind.
   for(const [x,z,w,d,y] of h.ramps) {
     if(b.flying || b.y>=y-.01 || rampAt(h,b.x,b.z)) continue
@@ -309,6 +375,17 @@ export function advance(b,h,time) {
 function integrate(b,h,time,dt) {
   if(b.sunk||b.wet) return 0
   b.event=''
+  if(b.plunge) {
+    b.vy-=gravity*dt
+    b.y+=b.vy*dt
+    b.x+=b.vx*dt
+    b.z+=b.vz*dt
+    if(b.y< -1) {
+      b.vx=b.vz=b.vy=0
+      b.wet=true
+    }
+    return 0
+  }
   if(b.ride) {
     rideStep(b,h.ride,dt)
     return 0
@@ -326,7 +403,11 @@ function integrate(b,h,time,dt) {
   }
   const ramp=rampAt(h,b.x,b.z)
   if(!b.flying) {
-    if(ramp) b.vx-=gravity*dt*ramp[4]/ramp[2]
+    if(h.bank&&b.z<h.bank.z) rollBank(b,h.bank,dt)
+    if(ramp) {
+      const t=(b.x-ramp[0])/ramp[2]
+      b.vx-=gravity*dt*ramp[4]/ramp[2]*(1+(1-t)**2*(4*t-1))
+    }
     for(const [x,z,w,d,rise] of h.hills) {
       const q=1-((b.x-x)/w)**2-((b.z-z)/d)**2
       if(q<=0) continue
@@ -340,7 +421,7 @@ function integrate(b,h,time,dt) {
   const v=speed(b)
   if(!v&&!b.flying&&!h.crabs.length&&!h.rotors.length&&!h.flippers.length) return 0
   const oldX=b.x,oldZ=b.z
-  const drag=b.flying?0:inSand(h,b.x,b.z)?11.5:friction
+  const drag=b.flying?0:h.bank&&b.z<h.bank.z?1.35:inSand(h,b.x,b.z)?11.5:friction
   const f=v?Math.max(0,1-drag*dt/v):0
   if(f||b.flying) {
     b.x+=b.vx*dt*(1+f)*.5
@@ -375,11 +456,22 @@ function integrate(b,h,time,dt) {
   if(!b.flying) b.y=ground(h,b.x,b.z)
   const impact=obstacles(b,h,time)
   if(b.flying) return impact
-  if(inWater(h,b.x)) {
+  if(h.bank&&(inWater(h,b.x,b.z)||(b.z<h.bank.z&&!speed(b)))) {
+    const r=length(b.x,h.bank.z-b.z)
+    const over=r>h.bank.outer&&b.z<h.bank.z
+    b.plunge=over?'over':'short'
+    b.event='fall'
+    b.vx*=.28
+    b.vz*=.28
+    b.vy=over?1.9:0
+    return impact
+  }
+  if(h.gaps.length&&inWater(h,b.x,b.z)) {
     b.wet=true
     b.vx=b.vz=0
     return impact
   }
+  if(h.bank&&oldZ<h.bank.z&&b.z>=h.bank.z&&b.x>0) b.trick='Shark carve'
   if(h.ride) {
     shortcut(b,h.ride,time,dt,oldX,oldZ)
     if(b.ride||b.wet) return impact

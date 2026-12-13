@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import models from './models.js'
-import {hillHeight} from './golf.js'
+import {hillHeight,ground,bankHeight} from './golf.js'
 
 const tau = 2*Math.PI
 const cream = 0xfff4cf, red = 0xf34635, navy = 0x123852, gold = 0xffb321
@@ -221,8 +221,73 @@ function layer(parent,path,y,height,color,bevel) {
   return surface
 }
 
+// Curved cliffs run from sea level to the lip of the playable surface.
+function bankCliffs(root,bank) {
+  const {inner,outer,z}=bank
+  for(const r of [inner,outer]) {
+    const layers=[[-1.03,-.58,0xac6435],[-.58,-.27,0xffc477],[-.27,-.1,0x884534],[-.1,0,0x007354]]
+    for(const [bottom,top,color] of layers) {
+      const points=[],indices=[]
+      for(let i=0;i<=120;i++) {
+        const a=Math.PI*i/120,x=r*Math.cos(a),v=z-r*Math.sin(a)
+        const h=bankHeight(bank,x,v)
+        points.push(x,bottom+h*(1+bottom/1.03),v,x,top+h*(1+top/1.03),v)
+        const n=2*i
+        if(i) indices.push(n-2,n,n-1,n,n+1,n-1)
+      }
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+      g.setIndex(indices)
+      g.computeVertexNormals()
+      mesh(root,g,color)
+    }
+  }
+  for(let i=0;i<21;i++) {
+    const a=Math.PI*i/20
+    rock(root,i%2?0xb68152:0xf5b974,inner*.93*Math.cos(a),-.83,z-inner*.93*Math.sin(a),.32,.29)
+  }
+}
+
+export function reef(root,x,z,size,top,hot=false) {
+  const body=group(root,x,-1,z)
+  const palette=hot?[0x3a2c45,0x6e4240,0x522e3f]:[0x876049,0xc68b5c,0xffcb81]
+  for(let i=0;i<9;i++) {
+    const a=i*2.4,r=size*(i?.68:0)
+    const height=(top+1)*(i?.54+.32*Math.sin(i*3.7):1)
+    const stone=cyl(body,palette[i%3],r*Math.cos(a),height/2,r*Math.sin(a),size*.62,height,size*.44,6)
+    stone.rotation.z=Math.sin(a)*.15
+  }
+  if(!hot&&size>.53) {
+    for(let i=0;i<6;i++) rock(body,i%2?0x62b939:0x179861,Math.sin(i*2)*size*.39,top+.92,Math.cos(i*2)*size*.39,.18,.18)
+  }
+}
+
+function cliffJump(root,hole,[x,z,w,d,rise]) {
+  // Retaining walls and turf share the same rise. The lip sits on the coast.
+  const side=new T.Shape()
+  side.moveTo(0,-.04)
+  for(let i=0;i<=24;i++) {
+    const u=w*i/24
+    side.lineTo(u,i===24?rise:ground(hole,x+u,z))
+  }
+  side.lineTo(w,-.04)
+  mesh(root,new T.ExtrudeGeometry(side,{depth:d,bevelEnabled:false}),hole.volcano?0x5b3641:0xb57241,x,0,z-d/2)
+  for(const s of [-1,1]) {
+    for(let i=0;i<10;i++) {
+      const u=x+w*(i+.5)/10,y=ground(hole,u,z)
+      const v=z+s*(d/2-.05)
+      const edge=box(root,i%3===0?gold:cream,u,y+.017,v,w*.103,.07,.112)
+      edge.rotation.z=Math.atan2(ground(hole,Math.min(x+w-.0001,u+.05),z)-ground(hole,u-.05,z),.1)
+      if(i>2) rock(root,hole.volcano?0x473042:0xe8a964,u,y*.36,v+s*.058,.165,y*.54,.129)
+    }
+    const v=z+s*(d/2-.12)
+    cyl(root,navy,x+w-.09,rise+.21,v,.047,.61)
+    cyl(root,gold,x+w-.09,rise+.52,v,.078,.13)
+  }
+}
+
 function turf(root,hole) {
-  const path=hole.path, span=hole.tour?36:16
+  const span=hole.tour?36:16
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=1024
   const c=canvas.getContext('2d')
@@ -277,26 +342,78 @@ function turf(root,hole) {
       c.restore()
     }
   }
-  for(const [a,b] of hole.pools) {
-    const gradient=c.createLinearGradient(a,0,b,0)
-    for(const [t,color] of [[0,'#005658'],[.06,'#b4f8ed'],[.16,'#21d6de'],[.49,'#1383c4'],[.86,'#26dad3'],[.96,'#d6fff1'],[1,'#14525b']])
-      gradient.addColorStop(t,color)
-    c.fillStyle=gradient
-    c.fillRect(a,-8,b-a,16)
-    c.strokeStyle='#bcffff'
-    c.lineWidth=.04
-    for(let i=0;i<36;i++) {
-      const u=(a+b)/2+Math.sin(i*1.6)*(b-a)*.25
+  // Mow a continuous approach onto each crest, including the raised turf.
+  for(const [x,z,w,d] of hole.ramps) {
+    const wash=c.createLinearGradient(x-2,0,x+w,0)
+    wash.addColorStop(0,'#c6f54e00')
+    wash.addColorStop(.6,'#ddff6c6b')
+    wash.addColorStop(1,'#d2ff5c9c')
+    c.fillStyle=wash
+    c.fillRect(x-2,z-d/2,w+2,d)
+    c.strokeStyle='#faffca'
+    c.lineWidth=.11
+    for(const t of [.43,.69]) {
       c.beginPath()
-      c.moveTo(u-.19,i*.34-6)
-      c.quadraticCurveTo(u,i*.34-5.83,u+.2,i*.34-6)
+      c.moveTo(x+w*t-.23,z-.42)
+      c.lineTo(x+w*t+.13,z)
+      c.lineTo(x+w*t-.23,z+.42)
       c.stroke()
     }
   }
+  if(hole.bank) {
+    const {inner,outer,z}=hole.bank
+    const wash=c.createRadialGradient(0,z,inner,0,z,outer)
+    for(const [t,color] of [[0,'#0b875e'],[.45,'#66d963'],[.9,'#94da4a'],[1,'#e7e953']]) wash.addColorStop(t,color)
+    c.fillStyle=wash
+    c.fillRect(-outer,z-outer,outer*2,outer)
+    const entry=c.createLinearGradient(0,z-1.48,0,z)
+    entry.addColorStop(0,'#52bf5800')
+    entry.addColorStop(1,'#52bf58')
+    c.fillStyle=entry
+    c.fillRect(-outer,z-1.48,outer*2,1.48)
+    for(let i=0;i<28;i++) {
+      c.beginPath()
+      c.arc(0,z,outer-.095,Math.PI*(1+i/28),Math.PI*(1+(i+1)/28))
+      c.strokeStyle=i%2?'#fff6c8':'#f05030'
+      c.lineWidth=.19
+      c.stroke()
+    }
+    for(const r of [inner+.1,inner+.86,outer-.9]) {
+      c.beginPath()
+      c.arc(0,z,r,Math.PI,tau)
+      c.lineWidth=r<3?.1:.033
+      c.strokeStyle='#faffcaba'
+      c.stroke()
+    }
+    for(let i=0;i<10;i++) {
+      const a=Math.PI*(1+(i+.5)/10)
+      c.save()
+      c.translate(4.28*Math.cos(a),z+4.28*Math.sin(a))
+      c.rotate(a+Math.PI/2)
+      c.lineWidth=.1
+      c.beginPath()
+      c.moveTo(-.14,-.26); c.lineTo(.1,0); c.lineTo(-.14,.26)
+      c.stroke()
+      c.restore()
+    }
+  }
+  // Tide marks around the blowholes and the pearl coves.
+  for(const [x,z] of [...hole.jets,...hole.portals,...(hole.ride?[hole.ride.start]:[])]) {
+    const r=hole.ride?1.04:.59
+    const fade=c.createRadialGradient(x,z,r*.78,x,z,r*1.83)
+    fade.addColorStop(0,hole.volcano?'#a35429':'#fce794')
+    fade.addColorStop(.55,hole.volcano?'#c9864955':'#ffe48170')
+    fade.addColorStop(1,'#ffe48100')
+    c.fillStyle=fade
+    c.fillRect(x-2*r,z-2*r,4*r,4*r)
+  }
   c.lineJoin='round'
   c.beginPath()
-  for(const [x,z] of path) c.lineTo(x,z)
-  c.closePath()
+  for(const [x,z,dx,dz] of hole.rails) {
+    c.moveTo(x,z)
+    c.lineTo(x+dx,z+dz)
+  }
+  c.lineCap='round'
   for(const [width,color] of [[.8,'#08672f40'],[.55,'#096d42a0'],[.23,'#00464480']]) {
     c.lineWidth=width
     c.strokeStyle=color
@@ -312,14 +429,35 @@ function turf(root,hole) {
   c.putImageData(data,0,0)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
-  const geo = new T.ShapeGeometry(new T.Shape(path.map(([x,z])=>new T.Vector2(x,-z))))
   const material=new T.MeshStandardMaterial({map})
   function green(g,elevation=0) {
     const {position:p,uv}=g.attributes
     for(let i=0;i<p.count;i++) uv.setXY(i,.5+p.getX(i)/span,.5+p.getY(i)/span)
     mesh(root,g,material,0,elevation,0).rotation.x=-Math.PI/2
   }
-  green(geo)
+  for(const outline of hole.greens)
+    green(new T.ShapeGeometry(new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)))))
+  for(const [x,z,w,d] of hole.ramps) {
+    const ramp=new T.PlaneGeometry(w,d,24,1)
+    const p=ramp.attributes.position
+    for(let i=0;i<p.count;i++) {
+      const u=x+w/2+p.getX(i)
+      p.setXYZ(i,u,p.getY(i)-z,ground(hole,Math.min(u,x+w-.00001),z))
+    }
+    ramp.computeVertexNormals()
+    green(ramp,.008)
+  }
+  if(hole.bank) {
+    const {inner,outer,z}=hole.bank
+    const turn=new T.RingGeometry(inner,outer,120,32,0,Math.PI)
+    const p=turn.attributes.position
+    for(let i=0;i<p.count;i++) {
+      const x=p.getX(i), v=z-p.getY(i)
+      p.setXYZ(i,x,-v,bankHeight(hole.bank,x,v))
+    }
+    turn.computeVertexNormals()
+    green(turn)
+  }
   for(const [x,z,w,d] of hole.hills) {
     const hill=new T.RingGeometry(.0001,1,64,24)
     const p=hill.attributes.position
@@ -334,12 +472,14 @@ function turf(root,hole) {
 
 export function island(root,hole,index) {
   const land = group(root)
-  const path = hole.path
-  layer(land,path,-.96,.12,0xa3ffeb,.64)
-  layer(land,path,-.69,.22,0xc77943,.51)
-  layer(land,path,-.39,.26,0xffcc7e,.49)
-  layer(land,path,-.18,.14,0xae5030,.24)
-  layer(land,path,-.015,.14,0x158160,.15)
+  for(const path of hole.greens) {
+    layer(land,path,-.96,.12,0xa3ffeb,.46)
+    layer(land,path,-.69,.22,0xc77943,.38)
+    layer(land,path,-.39,.26,0xffcc7e,.35)
+    layer(land,path,-.18,.14,0xae5030,.21)
+    layer(land,path,-.015,.14,0x158160,.12)
+  }
+  if(hole.bank) bankCliffs(land,hole.bank)
   turf(root,hole)
   let count=0
   for (const [x,z,dx,dz] of hole.rails) {
@@ -355,6 +495,11 @@ export function island(root,hole,index) {
     }
   }
   for (const [x,z,r] of hole.posts) {
+    if(hole.sharks) {
+      reef(land,x,z,r*.87,.34)
+      model(land,'crab',x,.38,z,.8,-.56)
+      continue
+    }
     cyl(land,navy,x,.1,z,r,.2)
     cyl(land,red,x,.33,z,r,.28)
     cyl(land,cream,x,.51,z,r,.1,r*.85)
@@ -367,39 +512,19 @@ export function island(root,hole,index) {
     }
   }
 
-  for(const [x,z,w,d,y] of hole.ramps) {
-    const shape=new T.Shape()
-    shape.moveTo(0,0)
-    shape.lineTo(w,y)
-    shape.lineTo(w,0)
-    mesh(land,new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}),0x97532d,x,.004,z-d/2)
-    const slope=group(land,x,.016,z)
-    slope.rotation.z=Math.atan2(y,w)
-    const len=Math.hypot(y,w)
-    for(let i=0;i<12;i++) box(slope,i%2?0xd9843d:0xec9e4c,(i+.5)*len/12,0,0,len/12-.01,.04,d)
-    for(const s of [-1,1]) {
-      box(slope,red,len/2,.04,s*(d/2-.065),len,.1,.13)
-      for(let i=0;i<3;i++) {
-        const stripe=box(slope,cream,(i+.76)*len/3,.038,s*.32,.16,.027,.8)
-        stripe.rotation.y=-s*.57
-      }
-    }
+  for(const ramp of hole.ramps) cliffJump(land,hole,ramp)
+  if(hole.ride?.type==='loop') {
+    reef(land,-.43,-.41,.79,.46)
+    model(land,'crab',-.43,.22,-.41,.86,-.36)
   }
-  for(const [x,a,b] of hole.reefs) {
-    for(let z=a;z<=b+.08;z+=.32) {
-      rock(land,0x634664,x,.13,z,.32,.34,.28)
-      rock(land,0xff6747,x-.12,.29,z,.12,.21,.12)
+  for(const [i,[x,y,z]] of hole.hoops.entries()) {
+    const r=hole.hoops[i][3]
+    for(const side of [-1,1]) {
+      const v=z+side*r
+      reef(land,x,v,.39,.68,hole.volcano)
+      cyl(land,hole.volcano?0x52374a:0xa26839,x,.44,v,.099,1.67,.083,8)
+      for(const h of [.12,.22,1.06,1.16]) cyl(land,cream,x,h,v,.115,.054,.115,8)
     }
-  }
-  if(hole.rock) {
-    const [x,z,r]=hole.rock
-    cyl(land,0xa46541,x,.13,z,r,.26,r)
-    cyl(land,0xffde86,x,.3,z,r,.12,r*.95)
-    for(let i=0;i<13;i++) {
-      const a=i*tau/13
-      rock(land,i%3?0x3aa95d:0xff9d29,x+Math.cos(a)*.92,.35,z+Math.sin(a)*.92,.22,.16)
-    }
-    model(land,'crab',x,.36,z,1.08,-.42)
   }
   for(const [i,[x,z]] of hole.portals.entries()) {
     cyl(land,i<2?0xffcd55:0xff429a,x,.02,z,.66,.04)
@@ -451,6 +576,16 @@ export function island(root,hole,index) {
       beach(0,3,4)
       model(props,'volcano',0,-.4,3,1.12)
       palm(props,3,-.3,3,.97,.37)
+      // A basalt ridge joins the crater, the launch vent and the fire gate.
+      for(let i=0;i<2;i++) {
+        const [x,z]=i?[-8.04,4.92]:[.54,-5.76]
+        for(let j=0;j<24;j++) {
+          const t=j/23, u=x*(1-t)+.38*Math.sin(t*7),v=z+(3-z)*t+.24*Math.sin(9*t)
+          const r=.37+t*.38
+          for(const s of [-1,1]) rock(land,j%2?0x553044:0x38283e,u+s*r*.72,-.58,v+s*r*.64,r,.6+.21*Math.cos(j*3.7),r)
+          rock(land,j%2?0xff7818:0xff4614,u,-.22,v,r*.62,.19,r*.55)
+        }
+      }
     }
   } else if(index%2) {
     model(land,'pelican',edge-.43,-.34,3.65,.87,-.87)

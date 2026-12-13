@@ -86,15 +86,16 @@ export function createView(canvas) {
   mesh(flag,new T.ExtrudeGeometry(cloth,{depth:.037,bevelEnabled:false}),
     new T.MeshStandardMaterial({color:red,emissive:0x7d0000}))
   const bursts=Array.from({length:48},(_,i)=>{
-    const item=box(scene,[0xffc716,red,white,0x00b7b8][i%4],0,0,0,.105,.048,.065)
+    const item=box(scene,new T.MeshBasicMaterial(),0,0,0,.105,.048,.065)
     item.castShadow=item.visible=false
     return item
   })
-  function celebrate(x,z,time,large=false,height=0) {
+  function celebrate(x,z,time,large=false,height=0,splash=false) {
     for(const [i,item] of bursts.entries()) {
-      if(!large && i>=11) break
+      if(!large && i>=(splash?26:11)) break
       const a=i*2.4, v=(1+i%5*.39)*(large?1.45:.8)
-      item.userData={x,z,time,height,dx:Math.sin(a)*v,dz:Math.cos(a)*v,dy:large?4+i%6*.8:2+i%3}
+      item.material.color.set(splash?[0x15dcff,0xeaffff,0x69ffed][i%3]:[0xffc716,red,white,0x00b7b8][i%4])
+      item.userData={x,z,time,height,dx:Math.sin(a)*v,dz:Math.cos(a)*v,dy:large||splash?4+i%6*.8:2+i%3}
       item.visible=!reduced
     }
   }
@@ -132,7 +133,7 @@ export function createView(canvas) {
       item.position.set(x,.45,z)
       const shade=disc(scenery,.176,0x294900,.38)
       shade.position.set(x,.024+ground(h,x,z),z)
-      if(h.reefs.some(([u])=>Math.abs(u-x)<.4)||h.pools.some(([u,v])=>x>=u&&x<=v))
+      if(h.gaps.some(([u,v])=>x>=u&&x<=v))
         shade.position.y=1.02
       return {item,shade}
     })
@@ -195,11 +196,11 @@ export function createView(canvas) {
     if(!bounds || bounds.hole!==hole || bounds.yaw!==yaw || resize) {
       let dist=0
       const roomX=portrait?.86:.8, roomY=height<500?.63:.70
-      for(const [x,z] of hole.path) {
+      for(const [x,z,y=0] of hole.bounds||hole.path) {
         const front=sin*x+cos*z
         const lateral=cos*x-sin*z
-        const extent=Math.max(Math.abs(lateral)/(camera.aspect*roomX),Math.abs(front)*Math.sin(pitch)/roomY)
-        dist=Math.max(dist,extent/tan+front*Math.cos(pitch))
+        const extent=Math.max(Math.abs(lateral)/(camera.aspect*roomX),Math.abs(front*Math.sin(pitch)-y*Math.cos(pitch))/roomY)
+        dist=Math.max(dist,extent/tan+front*Math.cos(pitch)+y*Math.sin(pitch))
       }
       dist=Math.max(dist,portrait?31:21)
       bounds={dist,hole,yaw}
@@ -299,24 +300,24 @@ export function createView(canvas) {
         trail[i].material.color.copy(trail[i-1].material.color)
       }
       const fast=speed(b)>12.1
-      trail[0].visible=!!(b.flying||b.ride||fast)&&!b.wet
+      trail[0].visible=!!(b.flying||b.ride||fast||hole.bank&&b.z<hole.bank.z&&state.mode==='roll')&&!b.wet
       trail[0].position.copy(ball.position)
       trail[0].material.color.set(hole.volcano||fast?0xff8c28:b.ride?0xffec57:0xfffede)
     }
     ball.position.set(b.x,b.y+radius-Math.min(.24,sink)*1.44,b.z)
-    ball.material.depthTest=!(b.ride||b.flying)
+    ball.material.depthTest=!(b.ride||b.flying||b.plunge)
     beacon.visible=!!b.ride
     beacon.position.copy(ball.position)
     beacon.quaternion.copy(camera.quaternion)
     ball.visible=!b.wet
     ball.scale.setScalar(Math.max(0,1-sink*3.8))
     shadow.position.set(b.x+.053,ground(hole,b.x,b.z)+.03,b.z-.036)
-    shadow.visible=!sink&&!b.wet&&!b.ride
+    shadow.visible=!sink&&!b.wet&&!b.ride&&!b.plunge
     coins.forEach(({item,shade},i)=>{
       item.visible=shade.visible=!collected[i]
       item.rotation.set(-.62,yaw,.12*Math.cos(t*2+i),'YXZ')
       item.position.y=shade.position.y+.44+Math.sin(t*2.9+i)*.07
-      if(shade.position.y>1) shade.visible=false
+      if(hole.gaps.length&&shade.position.y>1) shade.visible=false
     })
     arms.forEach((a,i)=>a.rotation.y=-hole.rotors[i][3]*time)
     crabs.forEach((obj,i)=>obj.position.z=crabZ(hole.crabs[i],time))
@@ -333,7 +334,7 @@ export function createView(canvas) {
       const k=o.userData, dt=time-k.time
       o.position.set(k.x+k.dx*dt,k.height+.36+k.dy*dt-7.4*dt*dt,k.z+k.dz*dt)
       o.rotation.set(dt*8,dt*5,k.dx*dt)
-      o.visible=o.position.y>.05
+      o.visible=o.position.y>k.height-.02
     }
     renderer.render(scene,camera)
   }

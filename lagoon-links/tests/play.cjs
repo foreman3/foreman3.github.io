@@ -45,9 +45,9 @@ const shots=path.resolve(__dirname,'../screenshots')
             this.shot([...game.hole.ride.start,8])
           },
           resting(){
-            reset(2)
+            reset(7)
             game.shots=1
-            game.b=ballAt([0,1.72])
+            game.b=ballAt([-.59,.9])
             hud()
           }
         }
@@ -144,6 +144,14 @@ const shots=path.resolve(__dirname,'../screenshots')
         }
       }
       if(i) await shot('hole'+(i+1))
+      if(i===2) {
+        await page.evaluate(()=>{
+          check.rewind()
+          check.shot([...check.state().hole.stars[0],10])
+        })
+        assert(await page.evaluate(()=>check.state().mode==='aim'&&check.state().shots===1&&
+          check.state().b.x===check.state().hole.tee[0]&&!check.state().trick))
+      }
       await page.evaluate(route=>{
         check.rewind()
         route.forEach(s=>check.shot(s))

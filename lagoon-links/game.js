@@ -85,7 +85,8 @@ function hud() {
   $('award').hidden=game.trickUntil<=game.time
   if(!$('award').hidden) text('award',game.trick+'  +100')
   text('hint',game.fly?'Island flyby':game.pan?(game.pan.overview?'Tap to zoom in':'Drag to explore'):
-    mode==='sink'?'In the cup!':b.missed?'Missed! Back to the tee':b.wet?'Splash! Retrying from shore':
+    mode==='sink'?'In the cup!':b.missed?'Missed! Back to the tee':
+    b.plunge==='over'?'Over the rim! Ease off':b.plunge?'Shark pool! Hit harder':b.wet?'Splash! Retrying from shore':
     b.ride?(hole.volcano?'Volcano vault!':'Hang on tight!'):
     b.flying?'Airborne!':mode==='roll'?'On the green…':percent>100?'Power shot · Less accurate':drag?'Release to putt':
     inSand(hole,b.x,b.z)?'Sand slows the ball':hole.hint)
@@ -98,9 +99,9 @@ function reset(index=0) {
   const hole=holes[index], b=ballAt(hole.tee)
   game={hole,index,b,shots:0,collected:[false,false,false],time:0,angleCam:0,
     fly:hole.tour&&!reduced?4.6:0,pan:null,previous:{...b},splash:0,trick:'',trickUntil:0,
-    angle:direction(b,index===0?hole.cup:hole.stars[0]),power:.34,mode:'aim',sink:0}
+    angle:direction(b,index===0?hole.cup:hole.stars[0]),power:hole.bank?.65:.34,mode:'aim',sink:0}
   if(hole.tour) {
-    $('coast').setAttribute('d','M'+hole.path.join('L')+'Z')
+    $('coast').setAttribute('d',hole.greens.map(p=>'M'+p.join('L')+'Z').join(''))
     $('flag').setAttribute('transform','translate('+hole.cup.join(' ')+')')
     $('pins').replaceChildren(...hole.stars.map(([x,z])=>{
       const pin=document.createElementNS('http://www.w3.org/2000/svg','circle')
@@ -236,7 +237,7 @@ function tick() {
   }
   if(b.wet) {
     tone(455,.39,.12,0,.12)
-    view.celebrate(b.x,b.z,g.time)
+    view.celebrate(b.x,b.z,g.time,false,b.plunge?-.95:0,true)
     hud()
     return
   }
@@ -253,12 +254,13 @@ function tick() {
       view.celebrate(b.x,b.z,g.time)
       tone(470,.33,.12,0,3)
     } else if(b.event==='jump') tone(295,.26,.064,0,2)
+    else if(b.event==='fall') tone(590,.4,.081,0,.21)
     else tone(178,.13,.08,0,.5)
     hud()
   }
   if(impact>1.2) tone(245,.11,.07,0,.45)
   hole.stars.forEach((pos,i)=>{
-    if(!b.ride&&!g.collected[i] && distance(b,pos)<.57) {
+    if(!b.ride&&!b.plunge&&!g.collected[i] && distance(b,pos)<.57) {
       g.collected[i]=true
       view.celebrate(...pos,g.time,false,b.y)
       tone(885,.32)
@@ -273,7 +275,7 @@ function tick() {
     hud()
   } else if(!moving(b)) {
     g.mode='aim'
-    g.angle=direction(b,hole.cup)
+    g.angle=direction(b,hole.bank&&b.x<0?hole.stars[0]:hole.cup)
     g.power=clamp(g.power*.65,.085,.34)
     hud()
   }

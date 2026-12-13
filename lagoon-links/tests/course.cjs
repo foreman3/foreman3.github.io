@@ -5,7 +5,7 @@ const {holes,advance,ballAt,speed,moving,direction,step,distance,strike,spread}=
 const routes=[
   [[1.72,2,6.53],[4.6,-1.7,5.5]],
   [[3.5,0.68,8.6,.7],[4.8,-2.2,4]],
-  [[-1.4,-0.78,4.35,0.4],[5,-1.65,7]],
+  [[-3.98,.35,14.82],[3.04,4.22,3.5]],
   [[-6,1.54,5.95],[0,1.95,6.4],[7,0.1,10],[12,-1.9,6]],
   [[0,0,12],[5.35,-1.5,3]],
   [[-3,0,3.22],[0.25,-0.25,3.25,0.6],[3.7,0.5,3.53],[5.2,-2.4,4]],
@@ -24,7 +24,7 @@ function run(hole,shots,spread=0) {
     do {
       advance(b,hole,t+=step)
       if(b.event) events.push(b.event)
-      hole.stars.forEach((s,i)=>{ if(!b.ride&&distance(b,s)<.57) stars.add(i) })
+      hole.stars.forEach((s,i)=>{ if(!b.ride&&!b.plunge&&distance(b,s)<.57) stars.add(i) })
     } while(moving(b) && frames++<1800)
     assert(frames<1800,hole.name+' failed to settle')
     if(b.sunk||b.wet) break
@@ -54,7 +54,7 @@ if(require.main===module) {
   assert(run(holes[7],routes[7]).events.includes('warp'))
   // The stunts are optional. Exercise each bonus and the long rail exits too.
   const stunts=[
-    [rides[1]],[[0,-3,13]],[[0,-2,13]],[rides[4]],
+    [rides[1]],[[0,-3,13]],routes[2],[rides[4]],
     routes[4],[[0,-3,13]],routes[6],routes[7],[rides[9]]
   ]
   for(const [i,shots] of stunts.entries()) {
@@ -91,7 +91,20 @@ if(require.main===module) {
   assert(resting.flying && resting.vy>0)
   const bank=run(holes[3],[[-6,1.54,5.95]]).b
   assert(bank.z>2.2,'the hill should curve the putt downhill')
-  for(const [i,pos] of [[2,[0,1.72]],[5,[-1.6,1.32]]]) {
+  const bend=holes[2]
+  const soft=run(bend,[[...bend.stars[0],10]]).b
+  assert(soft.wet&&soft.plunge==='short')
+  for(const power of [.82,.9,1]) {
+    const clean=run(bend,[[...bend.stars[0],power*19]]).b
+    assert(clean.trick==='Shark carve'&&clean.x>0&&!clean.wet)
+  }
+  assert(run(bend,[[...bend.cup,15]]).b.x<0,'a direct putt cannot cross the pool')
+  const hard=ballAt(bend.tee)
+  strike(hard,direction(hard,bend.stars[0]),1.5,()=>.5)
+  for(let i=1;i<900&&moving(hard);i++) advance(hard,bend,i*step)
+  assert(hard.wet&&hard.plunge==='over')
+  assert(run(holes[4],[[0,0,9]]).b.wet)
+  for(const [i,pos] of [[7,[-.59,.9]],[5,[-1.6,1.32]]]) {
     const b=ballAt(pos)
     for(let k=1;k<=240&&!speed(b);k++) advance(b,holes[i],k*step)
     assert(speed(b)>.1,'obstacle should kick a stationary ball')

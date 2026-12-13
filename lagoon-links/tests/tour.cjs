@@ -16,6 +16,19 @@ console.log(dir)
       const source=(await response.text()).replace('function animate(now) {','function animate(now) { if(window.frozen) return;')
       await route.fulfill({response,body:source+`
         window.inspectHole=(i,fly=0)=>{reset(i-1);game.fly=fly;if(game.hole.tour&&!fly) survey()}
+        window.inspectBend=(power)=>{
+          window.frozen=true
+          reset(2)
+          game.power=power
+          putt()
+          for(let j=0;j<800;j++) {
+            tick()
+            if(j%4===0) view.draw(game)
+            if(power===.78?game.b.x>=0:game.b.wet) break
+          }
+          view.draw(game)
+          if(power===.78?game.b.y<.3:!game.b.wet) throw Error('Incorrect bank outcome')
+        }
         window.inspectJump=()=>{
           window.frozen=true
           reset(4)
@@ -62,6 +75,10 @@ console.log(dir)
         await page.click('#survey')
         await shot('tee'+i)
       }
+    }
+    for(const [power,name] of [[.55,'short'],[1.8,'over'],[.78,'bank']]) {
+      await page.evaluate(p=>inspectBend(p),power)
+      await shot(name)
     }
     await page.evaluate(()=>inspectJump())
     await shot('powerJump')
