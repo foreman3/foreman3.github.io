@@ -43,6 +43,7 @@ This repository hosts simple arcade-style video games.
 
 ## In Work
 
+- [Breakwater GP](breakwater-gp/) - Race five rivals over moving waves, time ramp jumps and earn turbo across seven 3D circuits.
 - [Summit Circuit](summit-circuit/) - Fly five events across three alpine rounds, from precision landings to a six-shot drone portfolio.
 - [Lagoon Links](lagoon-links/) - Read slopes, jump tidal pools and dodge sand crabs across nine 3D mini golf holes.
 - [Sunvault](sunvault/) - Double-vault and glide over coastal rooftops, gather sun medallions, and evade sentries through seven sunlit skies.

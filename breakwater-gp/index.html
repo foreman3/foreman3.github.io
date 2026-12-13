@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Breakwater GP · VibeCade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+<button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+<div id="flyout-panel" class="flyout-panel"></div>
+</nav>
+<main id="playfield">
+<canvas width="1440" height="900" tabindex="0" aria-label="Breakwater GP racing circuit. Left and right to steer, down to brake, Space to jump, Shift to boost."></canvas>
+<div id="hud" hidden>
+  <div id="timing"><div><small>Place</small><b id="place"></b> / 6</div><div><small>Lap</small><b id="lap"></b> / 3</div><div><small id="title"></small><output id="clock"></output></div></div>
+  <div id="gap"></div>
+  <div id="count"></div><div id="notice" role="status"></div>
+  <svg id="map" viewBox="-20 -20 440 440" aria-label="Track map"></svg>
+  <div id="dash"><span id="speed"></span> km/h
+    <div class="bar"><div id="fuel"></div></div><small id="charge"></small>
+  </div>
+  <div id="tip"></div>
+</div>
+</main>
+<aside>
+  <button id="pause" aria-label="Pause race" title="Pause (P)">Ⅱ</button>
+  <button id="sound" aria-label="Toggle sound" title="Sound (M)" aria-pressed="true">♫</button>
+  <button id="restart-button" aria-label="Restart race" title="Restart (R)">↻</button>
+  <button id="help-button" aria-label="Show instructions" title="Help (?)">?</button>
+</aside>
+<div class="touch-controls">
+<div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+<div class="actions"><button id="turbo">Turbo</button><button id="jump">Jump</button><button id="brake">Brake</button></div>
+</div>
+<dialog id="instruction-modal" aria-labelledby="brand">
+<div id="paddock">
+  <section>
+    <h1 id="brand">Breakwater <i>GP</i></h1>
+    <div id="series"></div>
+    <div id="picker">
+      <div class="row">
+        <button id="prev" aria-label="Previous circuit">‹</button>
+        <div><small id="stage"></small><h2 id="track"></h2><div id="sea"></div></div>
+        <button id="next" aria-label="Next circuit">›</button>
+      </div>
+      <div class="row">
+        <button id="left" aria-label="Previous craft">‹</button>
+        <div><small>Race craft</small><h2 id="hull"></h2><div id="type"></div></div>
+        <button id="right" aria-label="Next craft">›</button>
+      </div>
+      <div id="specs"></div>
+    </div>
+    <div id="guide">
+      <div><b>Auto throttle</b> <span class="desktop">← → or A D steer · ↓ or S brake</span><span class="mobile">Stick to steer · Brake to carve</span></div>
+      <div><b><span class="desktop">Space · </span>Jump</b> Tap at crests or ramp lips to clear striped barriers.</div>
+      <div><b><span class="desktop">Shift · </span>Turbo</b> Draft, grab bolts or jump through gold rings. Fire at 30%+.</div>
+    </div>
+    <div class="buttons"><button class="primary" id="instruction-close">Race</button><button id="guide-toggle">Controls</button><button id="garage">Garage</button><button id="audio">Sound on</button></div>
+  </section>
+  <div id="record"></div>
+</div>
+</dialog>
+<dialog id="results" aria-labelledby="headline">
+<section>
+  <small id="raced"></small><h2 id="headline"></h2>
+  <div id="result"></div><div id="laps"></div>
+  <div class="buttons"><button class="primary" id="again">Retry</button><button id="back">Garage</button></div>
+</section>
+</dialog>
+<div id="rotate">Turn your device sideways to race</div>
+<script src="../flyout.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
