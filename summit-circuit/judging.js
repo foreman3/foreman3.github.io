@@ -7,6 +7,7 @@ export function judge(world,checkVisibility=true){
   const {camera,targets,scene}=world;
   const candidates=[];
   for(const {obj,size,name,action,value} of targets){
+    if(!obj.visible)continue;
     const v=vector.copy(obj.position).applyMatrix4(camera.matrixWorldInverse);
     if(v.z>=0 || (-v.z>470&&!obj.userData.sky))continue;
     const fill=size*camera.projectionMatrix.elements[5]/(-2*v.z);
@@ -25,16 +26,23 @@ export function judge(world,checkVisibility=true){
     const composition=Math.round(30*clamp(1-Math.min(center,third+.07)*1.25-clip,0,1));
     const ideal=obj.userData.sky ? .11 : name==='Golden eagle' ? .24 : .4;
     const scale=Math.round(25*clamp(Math.min(fill/ideal,1.45-fill/ideal*.45),0,1));
-    const moment=Math.round(15*((name==='Waterfall'||obj.userData.sky) ? .74 : action));
+    const rare=!!obj.userData.rare;
+    const moment=rare?15:Math.round(15*((name==='Waterfall'||obj.userData.sky) ? .74 : action));
     const interest=Math.round(value*clamp(fill/(ideal*.4),.25,1));
-    candidates.push({name,x,y,composition,scale,moment,interest,total:composition+scale+moment+interest});
+    candidates.push({name,x,y,composition,scale,moment,interest,rare,total:composition+scale+moment+interest});
   }
-  const best=candidates.sort((a,b)=>b.total-a.total)[0];
-  if(!best)return {name:'No subject',total:0,composition:0,scale:0,moment:0,interest:0};
-  if(candidates.some(o=>o.name!==best.name&&o.total>=48)){
-    const bonus=Math.min(30-best.interest,6);
-    best.interest+=bonus;best.total+=bonus;
+  const best=candidates.sort((a,b)=>(b.total+12*b.rare)-(a.total+12*a.rare))[0];
+  if(!best)return {name:'No subject',total:0,composition:0,scale:0,moment:0,interest:0,combo:0,rarity:0,extras:[]};
+  // An additional subject must be distinct, recognizable and clear of the frame edge.
+  const extras=new Map();
+  for(const candidate of candidates){
+    if(candidate.name===best.name||candidate.total<40||candidate.scale<4)continue;
+    if(!extras.has(candidate.name))extras.set(candidate.name,candidate);
   }
+  best.extras=[...extras.keys()];
+  best.combo=Math.min(3,extras.size)*8;
+  best.rarity=best.rare||[...extras.values()].some(item=>item.rare)?12:0;
+  best.total+=best.combo+best.rarity;
   return best;
 }
 export function portfolio(photos){
@@ -44,7 +52,7 @@ export function portfolio(photos){
     counts.set(photo.name,count+1);
     return {photo,award:Math.round(photo.total*[1,.83,.55,.25][Math.min(count,3)])};
   });
-  return {ranked,points:Math.round(ranked.reduce((a,b)=>a+b.award,0)*10/6)};
+  return {ranked,points:Math.min(1000,Math.round(ranked.reduce((a,b)=>a+b.award,0)*10/6))};
 }
 export function shortlist(photos){
   const picks=[];

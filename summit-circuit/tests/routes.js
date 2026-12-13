@@ -1,29 +1,88 @@
 import {course,launch,advance,deploy,clamp} from '../flight.js';
 
-// Fly sampled keyboard inputs at 10 Hz. This also checks steering authority in gusts.
-export function testDrive(c,s){
+// These are example flights used exclusively by the test pilot. The two
+// itineraries approach several rings from opposite sides at 10 Hz.
+const lowRoutes=[
+  [0,1,2,4,5,7],
+  [0,2,4,3,5,6,7,9],
+  [0,1,4,2,5,6,7,8,10,9]
+];
+const fullRoutes=[
+  [0,1,3,'L',8,2,'R',9,4,6,5,7],
+  [0,2,4,'L',11,1,3,'R',10,6,5,8,7,9],
+  [0,2,'L',11,1,4,5,'R',12,13,3,7,6,8,10,9]
+];
+function glideTest(c,s,high){
+  const path=high?fullRoutes[c.r]:lowRoutes[c.r];
+  s.leg??=0;
+  const id=path[s.leg];
+  const thermal=typeof id==='string';
+  const g=thermal?c.thermals.find(a=>(id==='L')===(a.x<0)):c.gates[id]||{x:c.finish,d:c.end,y:0};
+  const dx=g.x-s.x,dd=g.d-s.d,range=Math.hypot(dx,dd);
+  const angle=Math.atan2(dx-s.wind*Math.min(1.7,range/21),dd)-s.heading;
+  const turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+  const x=clamp(turn*3.5-s.bank*.72,-1,1);
+  if(thermal&&range<23)s.circling=true;
+  if(thermal&&s.circling&&s.y<273)return {x:1,up:0};
+  if((thermal&&s.circling)||(!thermal&&id!==undefined&&range<15&&Math.abs(turn)>2.1)||s.collected[id]){
+    s.circling=false;s.leg++;
+    return glideTest(c,s,high);
+  }
+  if(!thermal&&s.y-g.y>range*.4+20&&Math.abs(turn)<2)s.spiral=true;
+  if(s.spiral){
+    if(s.y-g.y>range*.3+9||Math.abs(turn)>.46)return {x:1,up:1};
+    s.spiral=false;
+  }
+  const dist=range+Math.abs(turn)*19;
+  const need=(s.y-(g.y||-2.5))*23/Math.max(15,dist);
+  const up=thermal?0:clamp((need-1.4)/(need<1.4?1.4:8),-.72,1);
+  return {x,up};
+}
+export function testDrive(c,s,high=false){
+  if(c.glide)return glideTest(c,s,high);
   const g=c.gates[s.next]||{x:c.finish,d:c.end,y:0};
   const dx=g.x-s.x, dy=g.y-s.y, dd=g.d-s.d;
   if(c.dive&&!s.chute&&s.y<128)deploy(s);
   const tap=(v,pad)=>Math.abs(v)>pad?Math.sign(v):0;
+  if(c.dive){
+    const angle=Math.atan2(dx-s.wind*.55,Math.max(10,dd));
+    const x=tap(angle-s.heading-s.bank*.2,.1);
+    const up=s.chute?tap(dd-s.y*8/6.3,5):tap(dd+dy*.55-s.lean*11,4);
+    return {x,up,power:s.chute&&(s.flaring||s.y<1.7),brake:false};
+  }
   const x=tap(dx-s.vx*.38-s.bank*3-s.wind*.5,2.4);
   let up=tap(dy-s.vy*.25,2);
-  if(c.dive)up=s.chute?tap(dd-s.y*8/6.3,4):tap(dd+dy*.55,4);
-  if(c.glide)up=tap(dy+dd*.18-(s.vy+4)*.2,2);
   if(!c.dive&&s.next>=c.n){
     const rate=s.y*s.speed/Math.max(12,dd);
     up=c.r!==2||s.y<10?0:tap(-rate-s.vy,1);
   }
   const power=c.plane?!s.air:c.jet&&dd>58&&Math.abs(dx)<dd*.62;
   const brake=!c.dive&&!c.glide&&(Math.abs(dx)>dd*.71&&Math.abs(dx)>8||c.jet&&s.next===c.n&&dd<42);
-  return {x,up,power,brake};
+  return {x,up:c.plane?-up:up,power,brake};
 }
-if(typeof window==="undefined")for(const r of [0,1,2])for(const mode of [0,1,2,4]){
+if(typeof window==="undefined")for(const r of [0,1,2])for(const mode of [0,1,2,4])for(const high of mode===1?[false,true]:[false]){
   const c=course(mode,r),s=launch(c);
+  // Remove both columns to prove that the low route can qualify on its own.
+  if(c.glide&&!high)c.thermals=[];
   while(!s.result){
-    const input=testDrive(c,s);
+    const input=testDrive(c,s,high);
     for(let j=0;j<9;j++)advance(c,s,input,1/90);
   }
-  console.log(r,mode,s.result,s.hits,s.points,Math.round(s.t),[s.x-c.finish,s.d-c.end,s.y,s.vy].map(Math.round));
-  if(s.result!=='Qualified')process.exitCode=1;
+  console.log(r,mode,s.result,s.hits+' rings',s.points+' pts',Math.round(s.t)+'s');
+  if(s.result!=='Qualified'||(high&&(s.hits!==c.n||!s.landing)))process.exitCode=1;
+}
+
+if(typeof window==='undefined'){
+  const c=course(1,0),s=launch(c);
+  const step=()=>advance(c,s,{x:0,up:0},1/90);
+  // Cross a later ring backwards, revisit it, then fly through the first.
+  for(const [id,heading] of [[3,Math.PI],[3,0],[0,0]]){
+    const g=c.gates[id],forward=23*Math.cos(heading);
+    Object.assign(s,{x:g.x,d:g.d-forward,y:g.y+1,heading,speed:23,forward});
+    for(let i=0;i<120;i++)step();
+  }
+  const score=c.gates[3].value+c.gates[0].value;
+  if(s.hits!==2||s.ringPoints!==score)throw Error('Duplicate or out-of-order collection');
+  s.t=c.limit-.001;step();
+  if(s.endReason!=='Time expired'||s.points!==score)throw Error('Timeout lost ring points');
 }

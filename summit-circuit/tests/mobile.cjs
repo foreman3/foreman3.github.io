@@ -12,7 +12,7 @@ serve(async base=>{
     await page.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('Refused'))});
     page.setDefaultTimeout(6500);
     await page.goto(base+'/summit-circuit/?test');
-    const snap=async name=>page.screenshot({path:path.resolve(__dirname,'../screenshots/'+name+'.jpg'),quality:92});
+    const snap=async name=>page.screenshot({path:path.resolve(process.env.SC_SHOTS||path.join(__dirname,'../screenshots'),name+'.jpg'),quality:92});
     await page.waitForSelector('#instruction-modal.is-visible');
     await snap('brief');
     assert(!await page.isVisible('#power'));
@@ -53,6 +53,31 @@ serve(async base=>{
     await page.tap('#report-tools button');
     await page.tap('#pick');await page.tap('#close-print');
     await page.tap('#retry');
+    const flyEvent=async id=>{
+      await page.tap('#pause');await page.tap('#hangar');await page.tap('[data-event="'+id+'"]');
+      await page.tap('#instruction-close');await page.waitForSelector('#power');
+    };
+    const hold=async selector=>{
+      const box=await page.locator(selector).boundingBox();
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+    };
+    await flyEvent(1);
+    const stick=await page.locator('.virtual-joystick').boundingBox();
+    await hold('.virtual-joystick');
+    await page.mouse.move(stick.x+63,stick.y+22);
+    await page.waitForFunction(()=>flightTest.data.s.vy<-8);
+    await page.mouse.move(stick.x+63,stick.y+105);
+    await page.waitForFunction(()=>flightTest.data.s.vy>0);
+    await page.mouse.up();
+    await hold('#power');await page.waitForFunction(()=>flightTest.data.s.flaring);
+    await snap('mobileFlare');await page.mouse.up();
+    await flyEvent(2);
+    await page.tap('#power');await page.waitForFunction(()=>document.getElementById('power').textContent==='Flare');
+    await hold('#power');await page.waitForFunction(()=>flightTest.data.s.flaring);
+    await page.evaluate(()=>flightTest.tick(2.6));
+    await snap('mobileStall');
+    assert(await page.evaluate(()=>flightTest.data.s.stall));
+    await page.mouse.up();
     await page.tap('.vibecade-mobile-options');await page.tap('.vibecade-control-toggle');
     await page.tap('.vibecade-options-close');await page.waitForSelector('[data-direction="up"]');
     console.log('Mobile passed',errors);assert.deepEqual(errors,[]);

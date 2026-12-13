@@ -174,3 +174,19 @@ body:has(#instruction-modal[open]) .flyout-nav{visibility:hidden;opacity:0}
 @media(max-height:350px){
   body.touch-device .actions:has(#zoom:not([hidden])) button{min-height:36px;padding:4px 6px}
 }
+
+#flight-note {
+  position:absolute;left:50%;bottom:13%;transform:translateX(-50%);
+  background:var(--glass);border-radius:7px;padding:6px 12px;
+  font-size:13px;font-weight:800;letter-spacing:.7px;color:var(--ice);
+  text-align:center;white-space:nowrap;text-transform:uppercase;
+}
+#flight-note[data-alert="true"]{color:white;background:#982e15ed}
+#flight-note[data-flare="true"]::after{
+  content:"";display:block;margin-top:4px;height:4px;border-radius:4px;
+  background:linear-gradient(to right,currentColor var(--load),#ffffff38 var(--load))
+}
+@media(max-width:900px),(pointer:coarse){
+  #flight-note{font-size:10px;padding:3px 6px;bottom:19%;letter-spacing:.3px}
+  #feedback{font-size:10px;white-space:normal;max-width:90%}
+}

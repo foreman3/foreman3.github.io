@@ -10,7 +10,7 @@ serve(async base=>{
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
     page.setDefaultTimeout(8000);
-    const snap=async name=>page.screenshot({path:path.resolve(__dirname,'../screenshots/'+name+'.jpg'),quality:93});
+    const snap=async name=>page.screenshot({path:path.resolve(process.env.SC_SHOTS||path.join(__dirname,'../screenshots'),name+'.jpg'),quality:93});
     await page.goto(base+'/index.html');
     const card=page.locator('.game-section[data-status="work"] a[href="summit-circuit/"]');
     await card.click();

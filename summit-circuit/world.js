@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {V,add,group,mesh,box,ball,rod,craft} from './models.js';
+import {addSafari} from './safari.js';
 import {clamp,range} from './flight.js';
 const {PI,sin,cos,abs}=Math;
 const plain=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:T.DoubleSide,depthWrite:opacity===1});
@@ -33,7 +34,7 @@ function landscape(scene,c,sky,rand,small){
   const pos=land.attributes.position;
   for(let i=0;i<pos.count;i++){
     const f=(i%(2*samples+1)-samples)/samples, d=Math.floor(i/(2*samples+1))*(c.end+1050)/rows-225;
-    const x=c.center(d)+f*(185+680*f**4);
+    const x=c.center(d)+f*(c.glide?440+425*f**4:185+680*f**4);
     pos.setXYZ(i,x,c.floor(x,d),-d);
   }
   const faces=land.index.array;
@@ -65,7 +66,13 @@ function landscape(scene,c,sky,rand,small){
     float n(vec2 uv){return texture2D(tex,uv).r;}
     vec3 fog(vec3 color){
       float d=distance(wp,cameraPosition);
-      return mix(color,haze,smoothstep(0.,1120.,d)*.96);
+      vec3 distant=mix(color,haze,smoothstep(0.,1120.,d)*.96);
+      ${c.glide?`
+        vec3 dir=normalize(wp-cameraPosition);
+        vec2 view=vec2(.5+atan(dir.x,-dir.z)/3.14159,.21-.11*gold+asin(dir.y)/1.0472);
+        distant=mix(distant,texture2D(sky,view).rgb,smoothstep(730.,1110.,d)*smoothstep(70.,181.,wp.y));
+      `:''}
+      return distant;
     }`;
   const uniforms={shadows:{value:shadows},tex:{value:noise},sky:{value:skies[sky]},time,level:{value:r},gold:{value:+(sky===1)},haze:{value:new T.Vector3(...[ [.62,.79,.88],[.89,.63,.54],[.66,.64,.64] ][sky])}};
   const ground=mesh(scene,land,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragment+`
@@ -122,13 +129,14 @@ function populate(scene,c,rand,small,cast){
     for(let i=0;i<uv.count;i++)uv.setX(i,(uv.getX(i)+v)*.5);
   }
   for(let i=0;i<(small?3400:6300);i++){
-    const d=rand()*(c.end+620)-80, u=(rand()-.5)*(r===2?430:825),x=c.center(d)+u;
+    const d=rand()*(c.end+620)-80, u=(rand()-.5)*(c.glide?945:r===2?430:825),x=c.center(d)+u;
     const y=c.floor(x,d);
+    if(c.glide&&(y>76||Math.hypot(x-c.finish,d-c.end)<c.width+65))continue;
     if(abs(u)<(c.drone?36:Math.min(57,c.wall*.76))||y<1||c.glide&&d<12)continue;
     if(r===2&&rand()<.77||rand()<.13){
       const a=rand()*8+2;
       cast(x,d,a);
-      if(abs(u)<76)obstacles.push({x,d,y:y+a*.64,w:a*.54,rock:true});
+      if(c.glide||abs(u)<76)obstacles.push({x,d,y:y+a*.64,w:a*.54,rock:true});
       put('rock',r===2?0xae593a:0x777567,x,y,d,a,a*1.26,a*.95,rand()*5);
       continue;
     }
@@ -138,7 +146,7 @@ function populate(scene,c,rand,small,cast){
     const a=rand()*PI;
     for(let j=0;j<2;j++)put('fir'+j,col,x,y+h*.445,d,h*.59,h,1,a+PI/2*j);
     cast(x,d,h);
-    if(abs(u)<77)obstacles.push({x,d,y:y+h,w:h*.18});
+    if(c.glide||abs(u)<77)obstacles.push({x,d,y:y+h,w:h*.18});
   }
   if(!c.drone){
     function runway(x,d,w){
@@ -157,7 +165,14 @@ function populate(scene,c,rand,small,cast){
       const m=mesh(scene,new T.CircleGeometry(c.width*(1-j*.19),64),plain(j%2?0xfffce7:0xff4827),c.finish,.15+j*.035,-c.end);
       m.rotation.x=-PI/2;
     }
-    if(c.glide)put('cube',0x86512f,0,c.height-.1,1,15,.2,17);
+    if(c.glide){
+      for(let j=0;j<32;j++)put('cube',[0x956346,0xb3825b,0xa57455,0xad7a4f][j%4],0,c.height-.07,j*.55-7,15,.22,.53);
+      for(const side of [-1,1]){
+        put('cube',0xffe5a3,7*side,c.height+.06,1.5,.24,.04,17.6);
+        put('disc',0xeeeeee,8*side,c.height+1.7,6,.1,3.4,.1);
+        put('cube',0xff4a20,8.8*side,c.height+3.15,6,1.6,.64,.06);
+      }
+    }
     for(let s of [-1,1]){
       const x=c.finish+s*(c.width+5);
       for(let i=0;i<22+24*r;i++){
@@ -187,9 +202,7 @@ function populate(scene,c,rand,small,cast){
   }
   return obstacles;
 }
-function rings(scene,c){
-  if(c.drone)return [];
-  return c.gates.map(({x,y,d})=>{
+function ring(scene,c,{x,y,d}){
     const root=group(scene,x,y,-d);
     if(c.dive)root.rotation.x=-PI/2;
     root.scale.setScalar(c.radius);
@@ -201,7 +214,45 @@ function rings(scene,c){
       mesh(root,new T.TorusGeometry(1,.067,8,5,.125),plain(0xfffef2)).rotation.z=a-.062;
     }
     return root;
+}
+
+// Small, soft white motes drift upwards in loose strands. At a distance
+// they fade into the haze, leaving the pilot to spot them on approach.
+function thermalView(scene,lift){
+  const count=126;
+  const geo=new T.BufferGeometry();
+  const pos=new T.BufferAttribute(new Float32Array(count*3),3);
+  geo.setAttribute('position',pos);
+  const mat=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying float fade;
+      void main(){
+        vec4 v=modelViewMatrix*vec4(position,1.);
+        float dist=length(v.xyz);
+        fade=(1.-smoothstep(125.,325.,dist))*smoothstep(4.,28.,dist)
+          *smoothstep(0.,30.,position.y)*(1.-smoothstep(285.,326.,position.y));
+        gl_PointSize=clamp(420./max(1.,dist),2.2,6.);
+        gl_Position=projectionMatrix*v;
+      }`,
+    fragmentShader:`varying float fade;
+      void main(){
+        float alpha=1.-smoothstep(.11,.50,length(gl_PointCoord-.5));
+        gl_FragColor=vec4(1.,1.,1.,alpha*fade*.65);
+      }`
   });
+  const wisps=add(scene,new T.Points(geo,mat),lift.x,0,-lift.d);
+  wisps.frustumCulled=false;
+  return (s,preview)=>{
+    wisps.visible=!preview&&Math.hypot(s.x-lift.x,s.d-lift.d)<385;
+    if(!wisps.visible)return;
+    for(let i=0;i<count;i++){
+      const t=(i*23.9+s.t*(7+i%5))%lift.top;
+      const angle=2.094*(i%3)+t*.035+s.t*.18;
+      const r=lift.radius*(.34+.18*sin(t*.068+i%3));
+      pos.setXYZ(i,r*cos(angle)+5*sin(7*i),t,r*sin(angle)+6*cos(5*i));
+    }
+    pos.needsUpdate=true;
+  };
 }
 
 function wildlife(scene,c,sky,rand){
@@ -218,7 +269,7 @@ function wildlife(scene,c,sky,rand){
     sun.userData.sky=true;
   }
   for(let i=0;i<4;i++){
-    const d=174+i*327,x=c.center(d)+(i%2?1:-1)*(c.drone?26:104),y=[79,104,65,96][i];
+    const d=174+i*327,x=c.center(d)+(i%2?1:-1)*(c.drone?26:104),y=c.glide?[118,192,139,240][i]:[79,104,65,96][i];
     const b=target(['Fire balloon','Blue balloon','Sunburst','Rose balloon'][i],x,y,d,34,16,(obj,t)=>{
       obj.position.x=x+sin(t*.17+i)*15;obj.position.y=y+cos(t*.24+i)*7;
       obj.rotation.y=t*.13;return Math.max(0,sin(t*1.8));
@@ -302,7 +353,8 @@ function wildlife(scene,c,sky,rand){
       }
     }
   }
-  return {targets,animate:t=>animations.forEach(fn=>fn(t))};
+  if(c.drone)addSafari(scene,c,target,animations);
+  return {targets,animate:(t,d)=>animations.forEach(fn=>fn(t,d))};
 }
 
 export function build(c,small){
@@ -316,7 +368,9 @@ export function build(c,small){
   add(scene,new T.DirectionalLight(sky===1?0xffb880:0xfff3d0,2.42),-42,58,26);
   const {ground,time,cast,shadows}=landscape(scene,c,sky,rand,small);
   const obstacles=populate(scene,c,rand,small,cast);
-  const gates=rings(scene,c), pilot=craft(scene,c), {targets,animate}=wildlife(scene,c,sky,rand);
+  const gates=c.drone?[]:c.gates.map(g=>ring(scene,c,g));
+  const thermals=c.thermals.map(lift=>thermalView(scene,lift));
+  const pilot=craft(scene,c), {targets,animate}=wildlife(scene,c,sky,rand);
   const shadow=mesh(scene,new T.CircleGeometry(1,24),plain(0x071323,.42));
   shadow.rotation.x=-PI/2;
   const rain=group(scene);
@@ -330,9 +384,15 @@ export function build(c,small){
   }
   function pose(s,preview){
     const data=pilot.userData;
-    time.value=s.t;animate(s.t);
+    time.value=s.t;animate(s.t,s.d);
+    for(const update of thermals)update(s,preview);
     gates.forEach((g,i)=>{
-      g.visible=!preview&&i>=s.next&&i<s.next+4;
+      if(c.glide){
+        g.visible=!preview&&!s.collected[i];
+        const target=c.gates[i];
+        const dx=s.x-target.x,dz=target.d-s.d;
+        if(Math.hypot(dx,dz)>c.radius)g.rotation.y=Math.atan2(dx,dz);
+      }else g.visible=!preview&&i>=s.next&&i<s.next+4;
       g.rotation.z=s.t*.26;
     });
     const fov=56+Math.max(0,1.45-camera.aspect)*21;
@@ -357,11 +417,13 @@ export function build(c,small){
       const y=s.y+(c.plane?1.58:c.glide?1.05:1.4);
       pilot.scale.setScalar(1);
       pilot.position.set(s.x,y,-s.d);
-      pilot.rotation.set(c.dive?0:c.jet?-.17:clamp(s.vy*.024,-.33,.35),-s.vx*.014,-s.bank*(c.jet?.36:.65),'YXZ');
+      const attitude=s.stall?-.62:s.flaring?.31:c.dive?0:c.jet?-.17:clamp(s.vy*.024,-.38,.35);
+      pilot.rotation.set(attitude,c.dive||c.glide?-s.heading:-s.vx*.014,-s.bank*(c.jet?.36:.65),'YXZ');
       const dist=c.plane?21:c.glide?18:c.dive?(s.chute?21:6):6.6;
-      const pitch=c.dive?(s.chute?-.94:-1.09):clamp(-.135+s.vy*.011,-.34,.08);
-      const yaw=c.dive?0:s.vx*.012;
-      camera.fov=fov;
+      const tuck=c.dive&&!s.chute?clamp((s.lean-.55)/.45,0,1):0;
+      const pitch=c.dive?(s.chute?-.94:-1.09-.38*tuck):clamp(-.135+s.vy*.011,-.34,.08);
+      const yaw=c.dive||c.glide?s.heading:s.vx*.012;
+      camera.fov=fov+12*tuck+(c.glide?8:0);
       camera.rotation.set(pitch,-yaw,-s.bank*.085,'YXZ');
       camera.position.set(0,dist*(c.dive&&!s.chute?-.09:.18),dist).applyQuaternion(camera.quaternion).add(pilot.position);
       camera.position.y=Math.max(camera.position.y,2.5,c.floor(camera.position.x,-camera.position.z)+2);
@@ -373,7 +435,8 @@ export function build(c,small){
     if(data.rotor)data.rotor.rotation.z=s.t*49+.5;
     if(data.chute){
       data.chute.visible=preview||s.chute;
-      data.body.rotation.x=data.chute.visible?0:-1.57;
+      data.body.rotation.x=data.chute.visible?0:-PI/2-(s.lean>0?s.lean**2*PI/2:s.lean*.52);
+      data.chute.scale.y=s.stall?.55:s.flaring?.88:1;
     }
     if(data.jets)data.jets.forEach(o=>o.scale.y=(s.speed/26+.26)*(1+.1*sin(s.t*58)));
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
