@@ -1,3 +1,4 @@
+import {atmosphere} from '../outdoors.js';
 import {cycle,sample} from './conditions.js';
 import * as T from './vendor/three.module.min.js';
 import {height,locate,treesNear,clamp,random} from './mountain.js';
@@ -33,14 +34,19 @@ export function snow(scene,uniforms,mobile){
         line=carving;cover=surface;world=position;N=normal;
         gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
       }`,
-    fragmentShader:common+`
-    uniform sampler2D grain;
+    fragmentShader:common+atmosphere+`
+    uniform sampler2D grain,sky;
+    uniform float clock;
+    uniform vec4 skier;
     varying vec3 world,N;
     varying vec3 line,cover;
     void main(){
       float dist=distance(eye,world);
       vec3 n=normalize(N);
-      float key=dot(n,sun);
+      vec4 driftSnow=texture2D(field,world.xz*vec2(.037,.016));
+      vec3 facets=normalize(n+vec3(driftSnow.g-.5,0.,driftSnow.b-.5)*(.15+.27*cover.x));
+      float key=dot(facets,sun);
+      float cloud=cloudCover(world.xz,clock);
       float rut=texture2D(grain,world.xz*.013).r;
       float g=texture2D(grain,world.xz*.12).r;
       float rough=texture2D(grain,world.xz*.0017).r;
@@ -60,6 +66,12 @@ export function snow(scene,uniforms,mobile){
       col-=.058*exp(-abs(line.y)*.88);
       float sparkle=smoothstep(.87,1.,g)*pow(max(0.,dot(normalize(eye-world),reflect(-sun,n))),4.);
       col+=.44*sparkle;
+      col*=1.-cloud*vec3(.145,.117,.081);
+      col+=.073*(driftSnow.r-.5);
+      col-=vec3(.055,.04,.017)*fresh;
+      col+=vec3(.063,.019,-.022)*gold*smoothstep(.34,.91,key);
+      float grainGlint=pow(max(0.,dot(normalize(eye-world),reflect(-sun,facets))),12.);
+      col+=vec3(.21,.17,.13)*grainGlint*(.22+.78*g)*(1.-cloud);
       vec3 moon=vec3(.164,.264,.437)+detail*.7+.1*n.y;
       moon+=vec3(.44,.47,.45)*exp(-dist*.064);
       col=mix(moon,col,light);
@@ -79,8 +91,29 @@ export function snow(scene,uniforms,mobile){
       float rim=length((world.xz-vec2(123.,1719.))/vec2(154.,90.));
       if(rim<1.08){
         vec3 ice=mix(vec3(.048,.16,.29),vec3(.34,.67,.82),light);
+        vec3 refl=reflect(-view,facets);
+        vec2 uv=vec2(fract(.37+atan(refl.x,-refl.z)*.31831),.385+abs(refl.y)*.78);
+        ice=mix(ice,texture2D(sky,uv,1.).rgb,light*(.21+.46*sheen));
+        float crack=1.-smoothstep(.001,.008,abs(driftSnow.r-.474));
+        ice+=.117*crack;
         ice+=detail+rough*.056+vec3(.18)*pow(1.-max(0.,dot(normalize(eye-world),n)),5.);
         col=mix(ice,col,smoothstep(.84,1.,rim+detail*1.5));
+      }
+      // Project the moving rider onto the real piste, including pipe walls.
+      if(skier.w>.5&&dist<32.){
+        vec2 axis=-sun.xz/max(length(sun.xz),.001);
+        vec2 delta=world.xz-skier.xy;
+        float stretch=clamp(1./max(.1,sun.y),1.,3.);
+        float along=dot(delta,axis)/stretch-skier.z;
+        float side=dot(delta,vec2(axis.y,-axis.x));
+        float blur=.083+max(0.,skier.z)*.094;
+        float legs=length(vec2(abs(side)-.14,along-clamp(along,.04,.62)))-.087;
+        float body=length(vec2(side,along-clamp(along,.66,1.06)))-.23;
+        float arms=length(vec2(abs(side)-.36+.3*(along-.8),along-clamp(along,.76,1.)))-.093;
+        float head=length(vec2(side,along-1.41))-.171;
+        float shade=1.-smoothstep(-blur,blur,min(min(legs,arms),min(body,head)));
+        float contact=exp(-dot(delta,delta)*2.9-skier.z*1.4);
+        col*=1.-vec3(.44,.34,.23)*max(contact,shade*light*.76*exp(-.38*skier.z));
       }
       gl_FragColor=vec4(mix(col,haze,mist(dist)),1.-smoothstep(535.,956.,dist));
     }`

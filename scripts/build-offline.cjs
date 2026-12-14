@@ -44,7 +44,7 @@ ${menu}
 </nav>
 `;
 
-const files = new Set(['index.html', 'offline.html', 'pwa.js', 'manifest.webmanifest', 'flyout.js', 'flyout.css', 'mobile-fullscreen.js', 'sidebar.html', 'sidebar.css']);
+const files = new Set(['index.html', 'offline.html', 'pwa.js', 'manifest.webmanifest', 'flyout.js', 'flyout.css', 'mobile-fullscreen.js', 'outdoors.js', 'weather-field.png', 'sidebar.html', 'sidebar.css']);
 const runtime = /\.(?:html|js|css|svg|png|jpe?g|webp|gif|ico|json|woff2?|ttf|ogg|mp3|wav)$/i;
 function collect(directory) {
   for (const entry of fs.readdirSync(path.join(root, directory), { withFileTypes: true })) {

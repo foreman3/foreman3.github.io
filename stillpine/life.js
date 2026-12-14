@@ -1,20 +1,16 @@
 import * as T from './vendor/three.module.min.js';
-import {pieces,dark,silver,white,red,honey} from './scenery.js';
+import {pieces,dark,silver,white} from './scenery.js';
 import {clamp,ground,PI,turn} from './mountain.js';
 
-function equipment(board){
-  const b=pieces();
-  for(const x of board?[0]:[-.19,.19]){
-    const w=board ? .34:.126,len=board?1.48:1.82;
-    b.box(dark,x,.052,0,w,.062,len);
-    b.box(board?0xf99f1d:0x008296,x,.085,0,w*.92,.02,len);
-    for(const z of [-1,1]){
-      b.ball(dark,x,.104,z*len*.51,w*.5,.034,w*.53,-z*.51);
-      b.box(white,x,.094,z*len*.385,w,.017,.052);
-      b.box(red,x,.094,z*len*.336,w,.018,.03);
-    }
-  }
-  return b.mesh();
+import {unpack} from '../outdoors.js';
+import alpine from './alpine-data.js';
+
+const shell=new T.MeshPhongMaterial({vertexColors:true,shininess:54,specular:0x686a77});
+const fabric=new T.MeshPhongMaterial({vertexColors:true,shininess:12,specular:0x14191b});
+function outfit(name){
+  return Object.fromEntries(alpine[name].map(record=>[
+    record[0],new T.Mesh(unpack(T,record),record[1]==='paint'?shell:fabric)
+  ]));
 }
 
 export function rider(scene,camera){
@@ -22,56 +18,22 @@ export function rider(scene,camera){
   const pose=new T.Group(),pivot=new T.Group(),root=new T.Group();
   scene.add(pose);pose.add(pivot);pivot.add(root);
   pivot.position.y=.94;root.position.y=-.94;
-  const skis=equipment(false),board=equipment(true);
+  const skis=outfit('Carver').deck,board=outfit('Freeride').deck;
   root.add(skis,board);
-  const jacket=pieces(),navy=0x123451,zip=0xffac33;
-  jacket.ball(navy,0,.025,0,.272,.175,.208);
-  jacket.ball(0xe64916,0,.363,-.068,.305,.41,.237,-.19);
-  jacket.ball(0xff6624,0,.59,-.1,.337,.192,.24);
-  jacket.ball(dark,0,.668,-.126,.218,.108,.204);
-  jacket.ball(red,0,.605,-.03,.304,.118,.246);
-  jacket.ball(dark,0,.867,-.162,.202,.225,.226);
-  jacket.ball(white,0,.914,-.15,.207,.193,.236);
-  jacket.ball(0xff8717,0,.882,-.269,.221,.104,.148);
-  jacket.ball(0x14253a,0,.872,-.12,.215,.066,.223);
-  jacket.ball(0x244757,0,.374,.136,.228,.286,.113,-.18);
-  jacket.box(0x142f44,0,.404,.186,.331,.344,.093,-.18);
-  jacket.box(0x31787e,0,.298,.221,.326,.161,.065,-.18);
-  jacket.box(zip,0,.39,.258,.284,.017,.024);
-  jacket.box(white,0,.49,.226,.076,.07,.027);
-  for(const side of [-1,1]){
-    jacket.rod(dark,[side*.214,.64,-.2],[side*.201,.2,.047],.029);
-    jacket.box(navy,side*.131,.45,.235,.027,.34,.021,-.18);
-    jacket.ball(dark,side*.184,.814,-.139,.047,.106,.082);
-  }
-  const body=jacket.mesh();root.add(body);
+  const kit=outfit('Alpinist'),body=kit.coat;
+  body.add(kit.lid);root.add(body);
   const limbs=[];
   for(const side of [-1,1]){
-    const arm=pieces(),leg=pieces(),stick=pieces();
-    arm.rod(red,[0,0,0],[side*.139,-.248,.05],.093);
-    arm.ball(red,0,0,0,.118,.121,.129);
-    arm.rod(0xff7028,[side*.139,-.248,.05],[side*.207,-.365,-.207],.082);
-    arm.rod(zip,[side*.17,-.3,-.054],[side*.19,-.326,-.109],.089);
-    arm.ball(dark,side*.207,-.367,-.224,.092,.102,.095);
-    stick.rod(dark,[side*.207,-.29,-.256],[side*.34,-1.174,.612],.016);
-    stick.ball(silver,side*.334,-1.14,.55,.069,.018,.069);
-    leg.rod(navy,[side*.145,.877,.094],[side*.196,.576,-.152],.126);
-    leg.ball(navy,side*.196,.576,-.152,.123,.124,.127);
-    leg.rod(navy,[side*.196,.58,-.154],[side*.19,.265,.021],.107);
-    leg.ball(dark,side*.19,.18,-.031,.114,.127,.196);
-    leg.box(0x008897,side*.19,.29,.015,.224,.065,.196);
-    const a=arm.mesh(),l=leg.mesh(),pole=stick.mesh();
+    const suffix=side<0?'L':'R',a=kit['sleeve'+suffix],l=kit['leg'+suffix],pole=kit['pole'+suffix];
     a.add(pole);a.position.set(side*.256,.576,-.101);body.add(a);root.add(l);
     limbs.push({a,l,pole,side});
   }
   const chair=pieces();
   chair.rod(silver,[-1.54,-.39,-.58],[1.54,-.39,-.58],.029);
   chair.rod(dark,[-.45,-.39,-.58],[.45,-.39,-.58],.041);
-  const rail=chair.mesh(),tips=equipment(false),deck=equipment(true);
+  const rail=chair.mesh(),tips=skis.clone(),deck=board.clone();
   const footRest=new T.Group();
   footRest.add(rail,tips,deck);camera.add(footRest);scene.add(camera);
-  const blob=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x133964,transparent:true,opacity:.28,depthWrite:false}));
-  scene.add(blob);blob.scale.set(.47,1.14,1);blob.rotation.order='YXZ';
   return s=>{
     const lift=s.mode==='lift',moving=s.mode==='ski'||s.mode==='hit';
     const facing=s.yaw+s.skid;
@@ -110,9 +72,6 @@ export function rider(scene,camera){
       a.rotation.z-=side*hold*(m?.roll*side>0?1.85:.58);
       a.rotation.x=.08+turnOn*side*.21-.57*hold;
     }
-    blob.visible=pose.visible;
-    blob.position.set(s.x,ground(s)+.094,s.z);
-    blob.rotation.set(-PI/2+clamp(s.pitch,-.61,.1),-facing,0,'YXZ');
   };
 }
 

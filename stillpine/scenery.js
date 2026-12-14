@@ -1,4 +1,6 @@
 import * as T from './vendor/three.module.min.js';
+import {unpack} from '../outdoors.js';
+import alpine from './alpine-data.js';
 import {sector,PI,shore,ground,route,lifts,trails,cable,sights,direction,polar,random,wrap} from './mountain.js';
 
 const box=new T.BoxGeometry(),pebble=new T.IcosahedronGeometry(1,0),tube=new T.CylinderGeometry(1,1,1,10);
@@ -44,19 +46,7 @@ export function position(object,p,h=0,y=ground(p)){
 }
 
 function chairModel(){
-  const b=pieces();
-  b.box(dark,0,-3.44,0,2.9,.2,.74);
-  b.box(red,0,-3.32,0,2.89,.12,.74);
-  b.box(dark,0,-2.97,.35,2.92,.93,.145,-.08);
-  b.box(red,0,-2.93,.27,2.81,.76,.12,-.08);
-  b.rod(silver,[0,0,0],[0,-1.07,.25],.07);
-  b.rod(silver,[-1.54,-1.07,.25],[1.54,-1.07,.25],.056);
-  b.rod(silver,[-1.54,-2.71,-.61],[1.54,-2.71,-.61],.045);
-  for(const side of [-1,1]){
-    b.rod(silver,[1.5*side,-1.07,.25],[1.5*side,-3.57,.26],.06);
-    b.rod(silver,[1.5*side,-2.71,-.61],[1.5*side,-2.71,.25],.055);
-  }
-  return b.mesh();
+  return new T.Mesh(unpack(T,alpine.Pioneer[0]),mat);
 }
 function buildLift(f){
   const b=pieces(),lift=lifts[f],h=lift.h;
@@ -185,12 +175,26 @@ export function scenery(scene){
     if(f===1)g.add(position(falls(),spot,direction(trails[4],spot.r)));
     else if(f===4)g.add(position(lodge(true),spot,direction(trails[16],spot.r)));
     else if(f===0||f===2){
-      const b=pieces();
+      const group=new T.Group();
+      const stone=new T.IcosahedronGeometry(1,3),p=stone.attributes.position;
+      const tones=[],c=new T.Color();
+      for(let j=0;j<p.count;j++){
+        const x=p.getX(j),y=p.getY(j),z=p.getZ(j);
+        const crack=.096*Math.sin(15*x+4*z)+.048*Math.cos(26*z+9*y);
+        const cap=y+.23*x+.25*crack>.51;
+        const h=cap ? .68+y*.31:y;
+        p.setXYZ(j,x*(1+crack)+.24*y,h+.41*crack,z*(1+crack));
+        c.set(cap?white:0x695e59).multiplyScalar(1+crack*2.7);
+        tones.push(c.r,c.g,c.b);
+      }
+      stone.setAttribute('color',new T.Float32BufferAttribute(tones,3));stone.computeVertexNormals();
       for(let i=0;i<12;i++){
         const x=rand()*11-6,z=rand()*10-5,h=rand()*7+2;
-        b.rock(0x685c54,x,0,z,4,h,4,0,i);b.rock(white,x,h*.74,z,3,h*.31,3,0,i);
+        const crag=new T.Mesh(stone,mat);
+        crag.scale.set(4,h,3);crag.position.set(x,0,z);crag.rotation.y=i;
+        group.add(crag);
       }
-      g.add(position(b.mesh(),spot));
+      g.add(position(group,spot));
     }
     g.add(position(lodge(),polar(f*sector,1554,-15),f*sector));
     if(f===3){

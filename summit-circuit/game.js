@@ -1,3 +1,4 @@
+import {frameBudget} from '../outdoors.js';
 import * as T from './vendor/three.module.min.js';
 import {events,places,weather,quota,flareLimit,pass,course,launch,advance,deploy,clamp,say,range} from './flight.js';
 import {finishGlide} from './soaring.js';
@@ -9,7 +10,9 @@ const $=id=>document.getElementById(id);
 const guide=$('instruction-modal'),results=$('results'),canvas=document.querySelector('canvas');
 const rotate=$('rotate'),upright=matchMedia('(orientation:portrait) and (max-width:900px), (orientation:portrait) and (pointer:coarse)');
 const mobile=()=>document.body.classList.contains('touch-device');
-const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const small=matchMedia('(max-width:900px),(pointer:coarse)').matches;
+const budget=frameBudget(small,fit);
+const render=new T.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'});
 const icons=[
 'M22 3 Q24 0 26 3 L27 17 46 27 46 31 27 27 26 39 33 43 33 46 24 44 15 46 15 43 22 39 21 27 2 31 2 27 21 17Z',
 'M2 34 24 10 46 34 24 27Z M24 10V34 M19 35L24 27 29 35Z',
@@ -86,23 +89,24 @@ function state(next){
   // Put the rotation prompt above any launch or pause dialog.
   if(upright.matches)requestAnimationFrame(syncOrientation);
 }
-function resize(){
+function fit(){
   const {clientWidth:w,clientHeight:h}=$('playfield');
   if(!w||!h)return;
-  const scale=mobile()?Math.min(1.35,devicePixelRatio):Math.min(1.35,devicePixelRatio,1920/w);
+  const scale=small?budget.scale*Math.min(1.35,devicePixelRatio,Math.sqrt(1250000/(w*h))):Math.min(1.35,devicePixelRatio,1920/w);
   render.setSize(Math.round(w*scale),Math.round(h*scale),false);
-  draw();
 }
+function resize(){fit();draw();}
 function draw(){
   if(!world)return;
   world.camera.aspect=canvas.clientWidth/canvas.clientHeight;
   world.pose(s,phase==='board');
+  world.reflect(render);
   render.render(world.scene,world.camera);
   if(phase==='play'||phase==='ready')hud();
 }
 function select(r,m){
   world?.dispose();round=r;mode=m;
-  c=course(mode,round);s=launch(c);world=build(c,mobile());photos=[];
+  c=course(mode,round);s=launch(c);world=build(c,small);photos=[];
   text('stage','Round 0'+(r+1)+' / '+places[r]);text('event',events[m]);
   text('speed-label',c.dive?'Horizontal':'Speed');
   text('power',actions[m]);text('brake',c.drone?'Slow':'Brake');
@@ -452,7 +456,10 @@ function tick(dt){
   if(s.result){if(s.result==='review')review();else finish()}
 }
 function frame(now){
-  if(phase==='play'&&!upright.matches)tick(clamp((now-last)/1000,0,.12));
+  if(phase==='play'&&!upright.matches){
+    budget.sample((now-last)/1000);
+    tick(clamp((now-last)/1000,0,.12));
+  }
   last=now;requestAnimationFrame(frame);
 }
 select(round,mode);

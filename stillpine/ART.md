@@ -17,3 +17,15 @@ Use case: photorealistic-natural. Asset type: mountainous wilderness panorama fo
 ## ice.webp
 
 Use case: photorealistic-natural. Asset type: isolated front-facing photographic texture for the face of a frozen alpine waterfall in a 3D game. On transparent background, create a wide freestanding natural rocky crag viewed from the front at ground level. The entire cliff face and both side edges visible. Massive gorgeous pale glacial blue frozen waterfall cascades down the central 2/3 of the cliff face, intricate translucent turquoise ice curtains, dagger-like icicles, lacy white frost streaks and bulbous frozen pools with snow drifts underneath. Rugged gray brown craggy layered granite boulders on left and right flanks topped with thick pillows of powder snow. Crown with a few small snow-laden alpine firs. Soft sunshine, cool blue shadows. Landscape aspect approximately 3:2 with compact strong silhouette, slopes to the ground at the edges. No sky or surroundings, no foreground snowfield, no people, no signage.
+
+## Blender models
+
+The rider has separate limbs, poles, jacket, pack and helmet. The Carver skis and Freeride board use shaped sidecuts and turned-up tips. The Pioneer lift uses one instanced mesh for all moving chairs.
+
+From the repository root, use Blender 5.2 to rebuild `stillpine/alpine-data.js` from `stillpine/art/alpine.py`. The optional path after `--` also saves an editable scene. Use a new filename to preserve existing edits.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python stillpine/art/build.py -- stillpine.blend
+```
+
+The shared exporter in `scripts/model-shop.py` bakes ambient occlusion and packs indexed meshes. Run `node tests/outdoors.cjs` to check them. The local shader texture `weather-field.png` is rebuilt using `python scripts/weather-field.py` with NumPy and Pillow.

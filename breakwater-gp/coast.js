@@ -2,28 +2,69 @@ import * as T from './vendor/three.module.min.js';
 import {batch,decal,matte,ink,orange,white,yellow} from './models.js';
 import {surface,angle} from './race.js';
 
-function island(rand,type){
-  const b=batch(),cliff=type==='rock'||type==='lava';
-  const sand=cliff?0x554f49:0xffdd92;
-  b.rock(sand,0,-1,0,23,4,22,0,.7);
-  b.rock(sand,-5,-.8,-2,17,4,19);
-  for(let i=0;i<14;i++){
-    const x=rand()*26-13,z=rand()*20-10,h=cliff?rand()*26+5:rand()*3.6+1;
-    b.rock(cliff?(i%2?0x4a4950:0x645d58):0x856d52,x,1,z,3+rand()*3,h,5,rand()*.25,i);
-    if(type!=='lava')b.rock(i%2?0x40842d:0x659c31,x,h*.67+1.44,z,5,2,4,0,i);
+// Bent coconut palms with curved, tapered fronds. Bake the whole beach into
+// one draw, including the dune, rock outcrops and overhead canopy.
+function island(rand,type,field){
+  const b=batch(),cliff=type!=='beach';
+  const sand=cliff?0x514e4c:0xffde97;
+  const dune=new T.PlaneGeometry(1,1,22,7),p=dune.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const a=i%23*Math.PI/11,r=Math.floor(i/23)/7;
+    const radius=r*(21+1.4*Math.sin(3*a)+1.83*Math.cos(5*a));
+    const h=3.2-4.2*r*r+.31*Math.cos(5*a)*r+.28*Math.sin(a*8+r*6)*r;
+    p.setXYZ(i,Math.cos(a)*radius,h,.91*radius*Math.sin(a));
   }
+  dune.computeVertexNormals();
+  b.part(dune,sand,0,0,0,1,1,1);
+  const crag=new T.IcosahedronGeometry(1,cliff?2:1);
+  const q=crag.attributes.position;
+  for(let i=0;i<q.count;i++){
+    const x=q.getX(i),y=q.getY(i),z=q.getZ(i);
+    const jitter=.14*Math.sin(x*16+z*12+y*8);
+    const ledge=cliff?Math.min(.83,y*.95+jitter*.48):y+jitter;
+    q.setXYZ(i,x*(1+jitter)+y*.18,ledge,z*(1-jitter));
+  }
+  crag.computeVertexNormals();
+  for(let i=0;i<14;i++){
+    const x=rand()*25-12,z=rand()*19-10,h=cliff?rand()*26+5:rand()*2.7+1;
+    b.part(crag,cliff?(i%2?0x414552:0x65605a):0x9e7c59,x,1,z,3+rand()*3,h,4,rand()*.25,i);
+    if(type!=='lava')b.part(crag,i%2?0x276331:0x487a2b,x,h*.73+1.91,z,4.2,1.84,3.8,0,i);
+  }
+  const leaf=new T.PlaneGeometry(1,1,2,6),v=leaf.attributes.position;
+  for(let i=0;i<v.count;i++){
+    const f=Math.floor(i/3)/6,k=i%3-1;
+    v.setXYZ(i,k*(.026+.47*Math.sin(f*Math.PI)**.72),4.9*f-6.52*f*f-.31*Math.abs(k),4.9*f);
+  }
+  leaf.computeVertexNormals();
   if(type!=='rock')for(let j=0;j<(cliff?3:9);j++){
-    const x=rand()*24-12,z=rand()*24-12,h=rand()*7+6,dx=rand()*5-2.5;
-    b.rod(0x705336,[x,1,z],[x+dx*.25,h*.52,z],.29);
-    b.rod(0xa27542,[x+dx*.25,h*.52,z],[x+dx,h,z],.21);
+    const x=rand()*24-12,z=rand()*24-12,h=rand()*8+7,dx=rand()*6-3;
+    b.rod(0x775039,[x,1,z],[x+dx*.25,h*.52,z],.26);
+    b.rod(0x996739,[x+dx*.25,h*.52,z],[x+dx,h,z],.185);
     for(let i=0;i<11;i++){
-      const a=i*2.4,d=2+rand(),top=h+rand()*1.5;
-      const c=[0x50851d,0x1f662e,0x7ca723][i%3];
-      b.rock(c,x+dx+Math.sin(a)*d*.46,top,z+Math.cos(a)*d*.46,.8,.23,d*.76,-.45,a);
-      b.rock(c,x+dx+Math.sin(a)*d*1.42,top-.23,z+Math.cos(a)*d*1.42,.75,.22,d*.75,.56,a);
+      const a=i*2.4,d=.74+rand()*.39,tilt=rand()*.86-.54;
+      const c=[0x54972e,0x196439,0x93c138,0x328143][i%4];
+      b.part(leaf,c,x+dx,h,z,d,d,d,tilt,a);
     }
   }
-  return b.mesh(matte);
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.field=field;
+    shader.vertexShader='varying vec3 local;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nlocal=position;');
+    shader.fragmentShader='uniform sampler2D field;varying vec3 local;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float wet=smoothstep(.14,1.4,local.y);
+      vec2 st=local.xz+vec2(.36,.59)*local.y;
+      float grain=texture2D(field,st*.119).r;
+      float tone=texture2D(field,st*.021).r;
+      float stripes=fract(local.y*.39+local.x*.075+.79*tone+.18*grain);
+      float fault=1.-smoothstep(.04,.145,stripes);
+      float rock=step(abs(diffuseColor.r-diffuseColor.g),.064);
+      diffuseColor.rgb*=(.57+.43*wet)*(.39+.91*tone+.43*grain-.32*fault*rock);
+      diffuseColor.rgb+=rock*vec3(.021,.033,.005)*smoothstep(.45,.72,tone);
+    `);
+  };
+  return b.mesh(mat);
 }
 function structure(kind){
   const b=batch();
@@ -167,7 +208,7 @@ function turbine(){
   return mast;
 }
 
-export function coast(t){
+export function coast(t,field){
   const root=new T.Group(),floats=[];
   let seed=743+t.index;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -176,9 +217,10 @@ export function coast(t){
     obj.position.set(p.x,0,p.z);obj.rotation.y=-p.h+rotation;
     root.add(obj);return obj;
   }
-  const markers=batch(),spacing=t.length/Math.round(t.length/14);
+  const markers=batch(),buoys=[],spacing=t.length/Math.round(t.length/14);
   for(let j=0;j<t.length-1;j+=spacing)for(const side of [-1,1]){
     const {x,z,h}=t.at(j,side*t.width),col=side<0?orange:yellow;
+    buoys.push({x,z,side});
     const big=Math.round(j/spacing)%4===0;
     const top=big?3.65:1.72;
     markers.cyl(col,x,top/2-.65,z,big ? .89:.65,top+1.3);
@@ -215,13 +257,13 @@ export function coast(t){
     const near=q=>Math.hypot(q.x-p.x,q.z-p.z);
     if(t.pts.some(q=>near(q)<t.width+radius+1)||spots.some(q=>near(q)<radius+q.radius))continue;
     spots.push({...p,radius});
-    const obj=['boat','city','tower'].includes(kind)?structure(kind):island(rand,kind);
+    const obj=['boat','city','tower'].includes(kind)?structure(kind):island(rand,kind,field);
     place(obj,s,lane,kind==='city'?0:rand()*2);
     if(kind==='boat')floats.push({obj,kind});
     if(kind==='city')obj.scale.y=.5+rand()*1.3;
   }
   for(const o of t.items)floats.push({obj:place(feature(o),o.s,o.lane),kind:o.kind});
-  return {root,update(time){
+  return {root,spots,buoys,update(time){
     for(const rotor of wind)rotor.rotation.z=time*(t.index===6?1.48:.95);
     for(const {obj,kind} of floats){
       const p=obj.position;

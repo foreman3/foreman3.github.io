@@ -1,3 +1,4 @@
+import {atmosphere,weatherField,reflection} from '../outdoors.js';
 import * as T from './vendor/three.module.min.js';
 import {imprint,tarmac} from './airfield.js';
 import {V,add,group,mesh,ball,craft} from './models.js';
@@ -7,6 +8,7 @@ import {addSafari} from './safari.js';
 import {clamp,range} from './flight.js';
 const {PI,sin,cos,abs}=Math;
 const plain=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:T.DoubleSide,depthWrite:opacity===1});
+const field=weatherField(T,()=>window.dispatchEvent(new Event('skyloaded')));
 const skies=range(3).map(i=>{
   const map=new T.TextureLoader().load('sky'+i+'.jpg',()=>window.dispatchEvent(new Event('skyloaded')));
   map.wrapS=T.MirroredRepeatWrapping;return map;
@@ -27,17 +29,23 @@ const horizon=`
     vec2 view=vec2(skyU(ray),.21-.11*gold+asin(normalize(ray).y)/1.0472);
     return mix(color,texture2D(sky,view).rgb,fade);
   }`;
-function panorama(scene,index){
+function panorama(scene,index,{time,solar,storm}){
   const mat=new T.ShaderMaterial({
-    uniforms:{sky:{value:skies[index]}},side:T.BackSide,depthWrite:false,
+    uniforms:{sky:{value:skies[index]},field,time,solar,storm},side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 dir;
     void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform sampler2D sky; varying vec3 dir;
+    fragmentShader:atmosphere+`uniform sampler2D sky; varying vec3 dir;
+    uniform float time,storm;
+    uniform vec3 solar;
     ${skyU}
     void main(){
       vec3 n=normalize(dir);
       vec2 uv=vec2(skyU(n),${index===1?".10":".21"}+asin(n.y)/1.0472);
       vec3 rgb=texture2D(sky,uv).rgb;
+      vec3 tint=${index===1?'vec3(1.,.647,.31)':'vec3(1.,.957,.88)'};
+      rgb=clouds(rgb,n,solar,time,tint,storm);
+      float sunGlow=length(n-solar);
+      rgb+=tint*(1.-storm)*(.13*exp(-sunGlow*5.)+.34*exp(-sunGlow*22.)+1.-smoothstep(.019,.023,sunGlow));
       gl_FragColor=vec4(mix(rgb,vec3(.54,.71,.79),1.-smoothstep(-.16,.025,uv.y)),1.);
     }`
   });
@@ -54,7 +62,11 @@ function landscape(scene,c,sky,rand,small){
   for(let i=0;i<pos.count;i++){
     const f=(i%(2*samples+1)-samples)/samples, d=Math.floor(i/(2*samples+1))*length/rows+start;
     const x=c.center(d)+f*(c.glide?440+425*f**4:185+680*f**4);
-    pos.setXYZ(i,x,c.floor(x,d),-d);
+    const y=c.floor(x,d);
+    // Break up the bank and the cliff faces without touching the runway.
+    const erosion=(sin(x*.46+d*.31)+.38*cos(x*.87-d*.66))*
+      (y>18?Math.min(1.2,y*.014):y<0?Math.min(.52,-y*.31):0);
+    pos.setXYZ(i,x,y+erosion,-d);
   }
   const faces=land.index.array;
   for(let i=0;i<faces.length;i+=3){
@@ -78,10 +90,10 @@ function landscape(scene,c,sky,rand,small){
   const shadows=new T.CanvasTexture(shade);shadows.flipY=false;
   const vertexShader=`varying vec3 wp; varying vec3 norm;
     void main(){norm=normal;wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`;
-  const fragment=`
+  const fragment=atmosphere+`
     varying vec3 wp; varying vec3 norm;
     uniform sampler2D tex,sky,shadows; uniform float time,level,gold;
-    uniform vec3 haze;
+    uniform vec3 haze,solar;uniform float storm;
     ${skyU}
     ${horizon}
     float n(vec2 uv){return texture2D(tex,uv).r;}
@@ -90,7 +102,18 @@ function landscape(scene,c,sky,rand,small){
       vec3 distant=mix(color,haze,smoothstep(0.,1120.,d)*.96);
       return horizon(distant,wp);
     }`;
-  const uniforms={shadows:{value:shadows},tex:{value:noise},sky:{value:skies[sky]},time,level:{value:r},gold:{value:+(sky===1)},haze:{value:new T.Vector3(...[ [.62,.79,.88],[.89,.63,.54],[.66,.64,.64] ][sky])}};
+  // Bake a shoreline/depth field from the same height function used by the
+  // terrain and collision tests. Only the river needs high frequency detail.
+  const bank=new Uint8Array(256*768);
+  for(let j=0;j<768;j++)for(let i=0;i<256;i++){
+    const d=start+(j+.5)*length/768;
+    bank[j*256+i]=255*clamp((c.floor((i+.5)*2-256,d)+5)/6,0,1);
+  }
+  const depth=new T.DataTexture(bank,256,768,T.RedFormat);
+  depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
+  const solar=sky===1?V(.421,.167,-.905).normalize():V(-.52,.48,-.89).normalize();
+  const uniforms={field,depth:{value:depth},bounds:{value:new T.Vector2(start,length)},
+    solar:{value:solar},storm:{value:sky===2 ? .84:0},shadows:{value:shadows},tex:{value:noise},sky:{value:skies[sky]},time,level:{value:r},gold:{value:+(sky===1)},haze:{value:new T.Vector3(...[ [.62,.79,.88],[.89,.63,.54],[.66,.64,.64] ][sky])}};
   const ground=mesh(scene,land,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragment+`
     void main(){
       vec3 N=normalize(norm);
@@ -107,29 +130,58 @@ function landscape(scene,c,sky,rand,small){
       vec3 color=mix(grass,rock,cliff);
       color=mix(vec3(.52,.485,.367)*(.72+fine*.59),color,smoothstep(-1.,2.,wp.y+fine*.9));
       color*=.61+.39*smoothstep(-1.,.77,wp.y+grain*.48);
-      float light=max(0.,dot(N,normalize(vec3(-.8,.66,.39))));
+      vec4 ridge=texture2D(field,uv*vec2(.004,.0016));
+      float seam=texture2D(field,wp.xy*.008+ridge.r*.033).r;
+      float steep=smoothstep(.26,.72,1.-N.y+.32*ridge.r);
+      color*=1.+steep*(.72*(seam-.5)+.55*(ridge.r-.5));
+      float frost=smoothstep(97.,159.,wp.y+31.*ridge.r-31.*seam);
+      float cap=frost*smoothstep(.49,.86,N.y+.24*(ridge.r-.5)+.17*(fine-.5));
+      if(level<1.5)color=mix(color,vec3(.81,.9,.99),cap);
+      vec3 relief=normalize(N+vec3(ridge.g-.5,0.,ridge.b-.5)*(.11+.43*steep));
+      float light=max(0.,dot(relief,solar));
       color*=vec3(.53,.6,.7)+light*vec3(.82,.73,.54);
-      color*=.72+.47*detail+.18*n(uv*.31);
+      color*=.84+.27*detail+.115*n(uv*.31);
+      color*=1.-.21*cloudCover(wp.xz,time);
+      float bank=smoothstep(-1.3,.23,wp.y+.35*(grain-.5));
+      float stoneBand=1.-smoothstep(-.34,2.08,wp.y+.66*(ridge.r-.5));
+      color=mix(color,mix(vec3(.21,.19,.16),vec3(.52,.48,.39),bank)*(.54+seam*.9),stoneBand);
       vec2 suv=vec2((wp.x+384.)/768.,(100.-wp.z)/2048.);
       if(suv.x>0.&&suv.x<1.)color*=.43+.57*texture2D(shadows,suv).r;
       if(level>1.5)color*=.92+.15*n(wp.xy*.004)+.06*sin(wp.y*.63+fine*3.);
       color*=mix(vec3(1.),vec3(1.13,.78,.69),gold);
       gl_FragColor=vec4(fog(color),1.);
     }`}));
-  const water=mesh(scene,c.plane?new T.PlaneGeometry(6800,6800):new T.PlaneGeometry(1850,c.end+1100),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragment+`
+  const mirror=reflection(T,small,-1);
+  const water=mesh(scene,c.plane?new T.PlaneGeometry(6800,6800):new T.PlaneGeometry(1850,c.end+1100),new T.ShaderMaterial({
+    uniforms:{...uniforms,...mirror.uniforms},vertexShader,fragmentShader:fragment+mirror.glsl+`
+    uniform sampler2D depth;
+    uniform vec2 bounds;
     void main(){
       vec3 eye=normalize(wp-cameraPosition);
-      float ripple=n(wp.xz*vec2(.007,.047)+time*.003)+.35*n(wp.xz*vec2(.023,.17)-time*.006)-.675;
-      float f=pow(1.-abs(eye.y),3.);
-      vec2 uv=vec2(skyU(eye),(.21-.11*gold)+asin(-eye.y)/1.0472+ripple*.08);
-      vec3 reflection=texture2D(sky,uv).rgb;
-      vec3 water=mix(vec3(.025,.44,.49),vec3(.086,.68,.66),ripple+.24)+ripple*.13;
-      water=mix(water,reflection,.23+.65*f);
-      water+=smoothstep(.37,.58,ripple)*.47;
+      vec2 a=texture2D(field,wp.xz*vec2(.023,.073)+time*vec2(.007,.083)).gb-.5;
+      vec2 b=texture2D(field,wp.zx*vec2(.032,.019)+time*vec2(.037,-.012)).gb-.5;
+      vec2 slope=(a+b.yx)*(.31+.18*storm);
+      vec3 N=normalize(vec3(slope.x,1.,slope.y));
+      vec3 ray=reflect(eye,N);
+      float f=pow(1.-clamp(dot(-eye,N),0.,1.),3.);
+      vec2 uv=vec2(skyU(ray),(.21-.11*gold)+asin(clamp(abs(ray.y),0.,1.))*.955);
+      vec3 reflection=reflectedScene(texture2D(sky,uv).rgb,wp,slope*vec2(.053,.14));
+      vec2 coord=vec2(wp.x/512.+.5,(-wp.z-bounds.x)/bounds.y);
+      float shallows=texture2D(depth,coord).r*step(abs(wp.x),255.);
+      float foam=smoothstep(.5,.72,shallows+.25*a.y+.087*sin(time*2.+wp.z));
+      float shaft=cloudCover(wp.xz,time);
+      vec3 water=mix(vec3(.02,.274,.338),vec3(.08,.77,.692),.16+shallows+.36*a.x+.21*b.y);
+      water=mix(water,vec3(.174,.19,.24),gold*.56);
+      water=mix(water,reflection,.173+.67*f)*(1.-shaft*.18);
+      float spec=max(0.,dot(ray,solar));
+      vec3 glint=mix(vec3(1.,.98,.85),vec3(1.,.528,.131),gold);
+      water+=glint*(1.-storm*.72)*(pow(spec,390.)*2.+.43*pow(spec,39.)+.103*pow(spec,7.));
+      water*=1.-.31*shallows;
+      water+=foam*(.061+.29*smoothstep(.12,.29,abs(a.x-b.y)));
       gl_FragColor=vec4(fog(water),1.);
     }`}),0,-1,-c.end/2-200);
   water.rotation.x=-PI/2;
-  return {ground,water,time,cast,shadows};
+  return {ground,water,time,cast,shadows,mirror};
 }
 function populate(scene,c,rand,small,cast,model,uniforms){
   const noise=uniforms.tex.value;
@@ -165,6 +217,21 @@ function populate(scene,c,rand,small,cast,model,uniforms){
     for(let j=0;j<2;j++)put('fir'+j,col,x,y+h*.445,d,h*.59,h,1,a+PI/2*j);
     cast(x,d,h);
     if(c.glide||abs(u)<77)obstacles.push({x,d,y:y+h,w:h*.18});
+  }
+  // Eroded gravel bars. Use a separate repeatable sequence so decorative
+  // stones never move a gameplay obstacle or a safari encounter.
+  let state=1423;
+  const pebble=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+  for(let d=c.drone?0:192;d<c.end-(c.drone?0:126);d+=4+pebble()*11){
+    const side=pebble()>.5?1:-1;
+    const bank=c.center(d)+(c.drone?31*side:sin(.012*d)*15+16*side);
+    for(let k=0;k<(small?3:6);k++){
+      const x=bank+pebble()*3-1.5,z=d+pebble()*6;
+      const y=c.floor(x,z);
+      if(y>1.69||y<-2.8)continue;
+      const size=.37+pebble()*1.78;
+      put('rock',r===2?0x955036:k%2?0x807367:0x505054,x,y,z,size*1.74,size,size,pebble()*6);
+    }
   }
   if(!c.drone){
     function runway(x,d,w){
@@ -388,12 +455,18 @@ export function build(c,small){
   const sky=c.drone?[1,0,2][c.r]:c.r;
   let seed=87+c.r;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const shell=panorama(scene,sky);
+
   scene.fog=new T.Fog([0x9ecaeb,0xe3a18a,0xa7a3a3][sky],30,1040);
   add(scene,new T.HemisphereLight(sky===1?0xffe3e7:0xdeeeff,0xb89b85,1.66));
-  add(scene,new T.DirectionalLight(sky===1?0xffb880:0xfff3d0,2.42),-42,58,26);
-  const {ground,water,time,cast,shadows}=landscape(scene,c,sky,rand,small);
-  const noise=ground.material.uniforms.tex.value;
+
+  const {ground,water,time,cast,shadows,mirror}=landscape(scene,c,sky,rand,small);
+  const uniforms=ground.material.uniforms;
+  const shell=panorama(scene,sky,uniforms);
+  const key=new T.DirectionalLight(sky===1?0xffae65:sky===2?0xd3e7ff:0xfff1ce,sky===2?1.52:2.82);
+  key.position.copy(uniforms.solar.value);
+  scene.add(key);
+  add(scene,new T.DirectionalLight(sky===1?0xffcee0:0xb9dbff,.86),23,18,39);
+  const noise=uniforms.tex.value;
   const model=fleet(skies[sky],noise);
   const obstacles=populate(scene,c,rand,small,cast,model,ground.material.uniforms);
   const gates=c.drone?[]:c.gates.map(g=>ring(scene,c,g));
@@ -493,7 +566,8 @@ export function build(c,small){
       if(o.isInstancedMesh)o.dispose();
     });
     for(const resource of resources)resource.dispose();
-    ground.material.uniforms.tex.value.dispose();shadows.dispose();
+    mirror.dispose();uniforms.depth.value.dispose();uniforms.tex.value.dispose();shadows.dispose();
   }
-  return {scene,camera,pose,dispose,targets,ground,obstacles};
+  function reflect(renderer){mirror.draw(renderer,scene,camera,water,shell);}
+  return {scene,camera,pose,reflect,dispose,targets,ground,obstacles};
 }

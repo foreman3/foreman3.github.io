@@ -1,3 +1,4 @@
+import {frameBudget} from '../outdoors.js';
 import * as T from './vendor/three.module.min.js';
 import {clamp,ground,turn,direction,smooth} from './mountain.js';
 import {weather} from './weather.js';
@@ -15,6 +16,11 @@ function tracks(scene){
   const n=420,g=new T.BufferGeometry(),xyz=new Float32Array(n*3),v=new Float32Array(n*3),age=new Float32Array(n);
   g.setAttribute('position',new T.BufferAttribute(xyz,3));
   const dust=new T.Points(g,new T.PointsMaterial({color:0xe2f7ff,transparent:true,opacity:.67,size:.071,depthWrite:false}));
+  dust.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      diffuseColor.a*=1.-smoothstep(.055,.50,length(gl_PointCoord-.5));
+      #include <opaque_fragment>`);
+  };
   dust.frustumCulled=false;scene.add(dust);
   let head=0,last=null,dot=0;
   return (s,dt)=>{
@@ -71,7 +77,9 @@ export function world(canvas){
   const groundMesh=snow(scene,light.uniforms,mobile),forest=woods(scene,light.uniforms,mobile,render);
   const details=scenery(scene),person=rider(scene,camera),animals=wildlife(scene),powder=tracks(scene);
   let level,look,heading;
+  const budget=frameBudget(mobile,resize);
   function draw(s,dt=0){
+    budget.sample(dt);
     const ski=s.mode==='ski'||s.mode==='hit',lift=s.mode==='lift',third=ski&&!s.first;
     const {r,side,tr}=s.loc;
     const pipe=tr.kind==='Halfpipe'&&Math.abs(side)<19&&r>156&&r<1320;
@@ -109,7 +117,7 @@ export function world(canvas){
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    const ratio=Math.min(Math.sqrt(1900000/(w*h)),mobile?1.45:1.22,devicePixelRatio);
+    const ratio=budget.scale*Math.min(Math.sqrt(1900000/(w*h)),mobile?1.45:1.22,devicePixelRatio);
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
     camera.aspect=w/h;
   }

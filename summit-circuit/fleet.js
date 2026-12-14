@@ -1,27 +1,12 @@
 import * as T from './vendor/three.module.min.js';
 import models from './fleet-data.js';
 
-// Blender packs each vertex into 12 bytes followed by unsigned triangle indices.
-// Decode each part once. Meshes in one scene share geometry and materials.
+import {unpack} from '../outdoors.js';
+
 const cache=new Map();
-function geometry(encoded,count,quant){
-  if(cache.has(encoded))return cache.get(encoded);
-  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-  const coords=new Int16Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
-  const pos=new Float32Array(count*3),normal=new Float32Array(count*3),color=new Float32Array(count*3);
-  for(let i=0;i<count;i++)for(let j=0;j<3;j++){
-    const k=i*3+j;
-    pos[k]=coords[i*6+j]/quant;
-    normal[k]=normals[i*12+6+j]/127;
-    color[k]=(bytes[i*12+9+j]/255)**2.2;
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.BufferAttribute(pos,3));
-  geo.setAttribute('normal',new T.BufferAttribute(normal,3));
-  geo.setAttribute('color',new T.BufferAttribute(color,3));
-  geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes.buffer,count*12),1));
-  cache.set(encoded,geo);
-  return geo;
+function geometry(record){
+  if(!cache.has(record))cache.set(record,unpack(T,record));
+  return cache.get(record);
 }
 
 function surface(finish,sky,noise){
@@ -79,13 +64,14 @@ export function fleet(sky,noise){
   return (parent,name,tint)=>{
     const root=new T.Group();
     root.name=name;parent.add(root);
-    for(const [part,finish,origin,quant,count,data] of models[name]){
+    for(const record of models[name]){
+      const [part,finish,origin]=record;
       if(!materials.has(finish))materials.set(finish,surface(finish,sky,noise));
       let mat=materials.get(finish);
       if(tint&&finish==='fabric'){
         mat=mat.clone();mat.color.set(tint);
       }
-      const obj=new T.Mesh(geometry(data,count,quant),mat);
+      const obj=new T.Mesh(geometry(record),mat);
       obj.position.fromArray(origin);obj.name=part;
       root.add(obj);
     }

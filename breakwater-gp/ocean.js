@@ -1,3 +1,4 @@
+import {atmosphere,weatherField,reflection} from '../outdoors.js';
 import * as T from './vendor/three.module.min.js';
 import {waves, surface} from './race.js';
 
@@ -41,23 +42,51 @@ function rippleMap(){
   return t;
 }
 
+// A top-down map of the actual islands, marina and buoys supplies local
+// depth, contact foam and tinted reflections without a second scene pass.
+function coastline(){
+  const map=document.createElement('canvas');
+  map.width=map.height=768;
+  const ctx=map.getContext('2d');
+  const tex=new T.CanvasTexture(map);tex.flipY=false;
+  return {tex,paint(spots,markers){
+    ctx.fillStyle='black';ctx.fillRect(0,0,768,768);
+    const stamp=(x,z,r,c)=>{
+      const u=x+176,v=z+496;
+      const ink=ctx.createRadialGradient(u,v,0,u,v,r);
+      ink.addColorStop(0,c);ink.addColorStop(.5,c);ink.addColorStop(1,'transparent');
+      ctx.fillStyle=ink;ctx.fillRect(u-r,v-r,r*2,r*2);
+    };
+    for(const p of spots)stamp(p.x,p.z,p.radius*1.68,'#f00000');
+    for(const p of markers)stamp(p.x,p.z,2.36,p.side>0?'#0000ff':'#00ff00');
+    tex.needsUpdate=true;
+  }};
+}
+
 export function sea(scene,mobile,refresh){
-  const skies={};
+  const skies={},shore=coastline();
   for(const k of Object.keys(palettes)){
     const tex=new T.TextureLoader().load(k+'.jpg',refresh);
     tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.MirroredRepeatWrapping;
     skies[k]=tex;
   }
-  const uniforms={sky:{value:null},base:{value:0},clock:{value:0},chop:{value:0},
+  const mirror=reflection(T,mobile,0);
+  const uniforms={...mirror.uniforms,racing:{value:0},field:weatherField(T,refresh),shore:{value:shore.tex},sun:{value:new T.Vector3()},
+    tint:{value:new T.Color()},storm:{value:0},sky:{value:null},base:{value:0},clock:{value:0},chop:{value:0},
     ripple:{value:rippleMap()},deep:{value:null},shallow:{value:null},mist:{value:null},
     shadows:{value:Array.from({length:6},()=>new T.Vector3())}};
   const dome=new T.Mesh(new T.SphereGeometry(800,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
     vertexShader:`varying vec3 dir;
     void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:skyUV+`
+    fragmentShader:skyUV+atmosphere+`
+    uniform vec3 sun,tint; uniform float clock,storm;
     varying vec3 dir;
-    void main(){gl_FragColor=vec4(horizon(normalize(dir)),1.);`+output
+    void main(){vec3 ray=normalize(dir);
+      vec3 c=clouds(horizon(ray),ray,sun,clock,tint,storm);
+      float spot=length(ray-sun);
+      c+=tint*(1.-storm)*(.16*exp(-spot*5.)+.66*exp(-spot*23.)+1.-smoothstep(.018,.022,spot));
+      gl_FragColor=vec4(c,1.);`+output
   }));
   dome.renderOrder=-10;scene.add(dome);
   // Concentrate the mesh close to the rider while keeping an unbroken horizon.
@@ -83,10 +112,12 @@ export function sea(scene,mobile,refresh){
       pos.y*=chop;slope*=chop;
       gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
     }`,
-    fragmentShader:skyUV+`
+    fragmentShader:skyUV+atmosphere+mirror.glsl+`
     varying vec3 pos;
     varying vec2 slope;
-    uniform sampler2D ripple;
+    uniform sampler2D ripple,shore;uniform float racing;
+    uniform vec3 sun,tint;
+    uniform float storm;
     uniform vec3 deep,shallow,mist,shadows[6];
     uniform float clock,chop;
     void main(){
@@ -96,19 +127,38 @@ export function sea(scene,mobile,refresh){
       vec3 a=texture2D(ripple,pos.xz*.038+clock*vec2(.009,-.022)).rgb;
       vec3 b=texture2D(ripple,pos.zx*vec2(.094,.062)+clock*vec2(.016,.013)).rgb;
       vec3 c=texture2D(ripple,pos.xz*.007).rgb;
-      vec2 n=slope+(.19+.09*chop)*(a.xy+b.yx-1.);
+      vec2 wind=texture2D(field,pos.xz*vec2(.011,.024)+clock*vec2(-.014,.018)).gb-.5;
+      vec2 n=slope+(.23+.08*chop)*(a.xy+b.yx-1.)+.15*wind;
+      vec2 shoreUV=(pos.xz+vec2(176.,496.))/768.;
+      float shallows=texture2D(shore,shoreUV).r*racing;
+      vec3 shoreColor=texture2D(shore,shoreUV+(-v.xz*4.2+n*6.)/768.).rgb*racing;
       vec3 normal=normalize(vec3(-n.x,1.,-n.y));
       vec3 r=reflect(-v,normal);
       r.y=abs(r.y);
       float facing=clamp(dot(v,normal),0.,1.);
-      float fresnel=.072+.68*pow(1.-facing,3.4);
+      float fresnel=.055+.74*pow(1.-facing,3.1);
       float light=clamp(.32+.35*pos.y+.8*(c.b-.5)+.13*(a.b+b.b)-.27*dot(n,vec2(1.,1.)),0.,1.);
-      vec3 color=mix(deep,shallow,light*light);
-      color=mix(color,horizon(r),fresnel);
-      float spec=max(dot(r,normalize(vec3(.6,.61,-.58))),0.);
-      color+=vec3(1.,.94,.72)*(pow(spec,400.)*2.+.24*pow(spec,40.));
-      float white=smoothstep(.95,1.28,pos.y/(.35+chop)+.63*(a.b+b.b-.69));
-      color=mix(color,vec3(.92,.99,1.),white*.87);
+      float shoal=smoothstep(.01,.55,shallows);
+      vec3 color=mix(deep,shallow,clamp(light*light+.45*shoal+.19*c.b,0.,1.));
+      float caustic=1.-smoothstep(.0,.046,abs(a.b-b.b+.09*wind.x));
+      color+=shallow*shoal*.27*caustic*(1.-storm);
+      float shadow=cloudCover(pos.xz,clock);
+      color*=1.-shadow*.16;
+      vec3 reflected=horizon(r);
+      reflected=mix(reflected,deep*.48,.74*shoreColor.r);
+      reflected=mix(reflected,vec3(1.,.08,.012),shoreColor.g);
+      reflected=mix(reflected,vec3(1.,.625,.025),shoreColor.b);
+      reflected=reflectedScene(reflected,vec3(pos.x,0.,pos.z),n*vec2(.059,.118));
+      color=mix(color,reflected,fresnel);
+      float spec=max(dot(r,sun),0.);
+      color+=tint*(1.-storm*.86)*(pow(spec,690.)*2.72+.29*pow(spec,54.)+.067*pow(spec,9.));
+      float crest=pos.y/(.31+chop)+.56*(a.b+b.b-.64);
+      float lace=abs(a.b+b.b-.97);
+      float white=smoothstep(.88,1.25,crest)*smoothstep(.06,.29,lace+.18*c.b);
+      float curl=shallows+.085*sin(clock*1.9+pos.x*.38+pos.z*.15)+.14*(a.b-.5);
+      float foam=smoothstep(.26,.52,curl)*(1.-smoothstep(.57,.94,curl));
+      white=max(white,foam*(.3+.63*smoothstep(.02,.12,lace)));
+      color=mix(color,vec3(.87,.99,1.),white*.91);
       for(int i=0;i<6;i++){
         vec3 d=pos-shadows[i];
         color*=.43+.57*smoothstep(.1,4.,dot(d,d));
@@ -118,7 +168,14 @@ export function sea(scene,mobile,refresh){
   }));
   water.frustumCulled=false;scene.add(water);
   return {
-    set(t){
+    uniforms,
+    reflect(renderer,camera){mirror.draw(renderer,scene,camera,water,dome);},
+    set(t,land){
+      shore.paint(land.spots,land.buoys);
+      const urban=t.sky==='metro',storm=t.sky==='squall';
+      uniforms.storm.value=storm ? .88:0;
+      uniforms.sun.value.set(urban ? .46:.37,urban ? .15:.345,-1).normalize();
+      uniforms.tint.value.set(urban?0xffad6e:storm?0xb7d9ef:0xfff4d9);
       const [base,deep,shallow,mist]=palettes[t.sky];
       uniforms.sky.value=skies[t.sky];uniforms.base.value=base;
       uniforms.chop.value=t.chop;
@@ -128,7 +185,8 @@ export function sea(scene,mobile,refresh){
       uniforms.mist.value=new T.Color(mist);
       scene.fog=new T.FogExp2(mist,.0037);
     },
-    update(camera,r){
+    update(camera,r,garage){
+      uniforms.racing.value=garage?0:1;
       dome.position.copy(camera.position);
       water.position.set(camera.position.x,0,camera.position.z);
       uniforms.clock.value=r.time;

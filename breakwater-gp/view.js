@@ -1,3 +1,4 @@
+import {frameBudget} from '../outdoors.js';
 import * as T from './vendor/three.module.min.js';
 import {machine,metal,matte} from './models.js';
 import {coast} from './coast.js';
@@ -33,29 +34,39 @@ export function view(canvas){
   rain.setAttribute('position',new T.Float32BufferAttribute(lines,3));
   const shower=new T.LineSegments(rain,new T.LineBasicMaterial({color:0xc7f5ff,transparent:true,opacity:.29,depthWrite:false}));
   shower.visible=false;scene.add(shower);
-  const render=()=>renderer.render(scene,camera);
+  const render=()=>{
+    ocean.reflect(renderer,camera);
+    renderer.render(scene,camera);
+  };
   const ocean=sea(scene,mobile,render),wake=spray(scene,mobile);
   let track,land,player,machines=[],anchor=0;
   function place(r,model){
     if(track!==r.track){
       if(land)release(land.root);
-      track=r.track;land=coast(track);scene.add(land.root);ocean.set(track);
-      sun.color.set(track.sky==='metro'?0xffb177:0xffeed1);
+      track=r.track;land=coast(track,ocean.uniforms.field);scene.add(land.root);ocean.set(track,land);
+      sun.position.copy(ocean.uniforms.sun.value);
+      sun.intensity=track.sky==='squall'?1.37:2.89;
+      rim.intensity=track.sky==='metro' ? .83:1.12;
+      sun.color.set(track.sky==='metro'?0xffad6b:track.sky==='squall'?0xcde6fc:0xffefd2);
       sky.intensity=track.sky==='squall'?1.35:1.86;
     }
     if(model!==player){
-      machines.forEach(m=>release(m.body));
+      if(machines.length)release(machines[0].body);
       player=model;
       machines=r.riders.map(b=>{
-        const m=machine(b.i,b.i?b.i%4:model);scene.add(m.body);return m;
+        if(b.i&&machines[b.i])return machines[b.i];
+        const m=machine(b.i,b.i?b.i%4:model,ocean.uniforms);scene.add(m.body);return m;
       });
     }
   }
+  const budget=frameBudget(mobile,resize);
   function draw(r,garage,dt=0){
+    budget.sample(dt);
     const p=r.p,t=r.track;
     for(const b of r.riders){
       const {body,rider,glow}=machines[b.i];
       body.visible=(!garage||!b.i)&&!b.finish;
+      if(!body.visible)continue;
       body.position.set(b.x,b.y+.075,b.z);
       body.rotation.set(b.pitch,-b.h,-b.steer*.29,'YXZ');
       rider.rotation.z=-b.steer*.18;rider.rotation.x=b.air?-.095:b.boost>0?-.16:0;
@@ -67,6 +78,7 @@ export function view(canvas){
       camera.position.set(p.x+dist*.83,p.y+2.38,p.z-dist*.558);
       camera.fov=2*Math.atan((player===2?5.25:4.76)/(dist*camera.aspect))*180/Math.PI;
       camera.lookAt(p.x+.11,.98,p.z-.17);
+      machines[0].body.position.y=p.y-.055;
       // Keep the showroom clear of the starting gantry.
       land.root.visible=false;
     }else{
@@ -95,13 +107,13 @@ export function view(canvas){
     }
     camera.updateProjectionMatrix();
     if(garage)camera.projectionMatrix.elements[8]=mobile||wide?-.525:-.477;
-    ocean.update(camera,r);land.update(r.time);wake(r,dt,canvas.height);
+    ocean.update(camera,r,garage);land.update(r.time);wake(r,dt,canvas.height);
     render();
   }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    const ratio=Math.min(mobile?1.55:1.25,devicePixelRatio,Math.sqrt(2000000/(w*h)));
+    const ratio=budget.scale*Math.min(mobile?1.55:1.25,devicePixelRatio,Math.sqrt(2000000/(w*h)));
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
     camera.aspect=w/h;
   }
