@@ -1,3 +1,4 @@
+import {sunAngle} from './conditions.js';
 import * as T from './vendor/three.module.min.js';
 import {clamp,smooth,PI} from './mountain.js';
 
@@ -64,7 +65,7 @@ export function weather(scene,redraw){
     const t=(s.hour-6)/12*PI;
     const elev=Math.sin(t)*.83;
     const day=smooth(-.22,.15,elev),gold=1-smooth(.07,.56,elev);
-    const az=(s.hour-7)*PI/12-.25;
+    const az=sunAngle(s.hour);
     const sun=uniforms.sun.value;
     sun.set(Math.sin(az)*Math.cos(elev),Math.sin(elev),-Math.cos(az)*Math.cos(elev));
     uniforms.light.value=day;uniforms.gold.value=gold;uniforms.clock.value=s.time;

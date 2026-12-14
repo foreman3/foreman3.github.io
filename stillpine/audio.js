@@ -31,8 +31,9 @@ export function ambience(){
     if(!ctx)return;
     const t=ctx.currentTime;
     wind.gain.setTargetAtTime(!s?0:s.mode==='lift' ? .18:.086+s.speed*.009,t,.28);
-    hiss.gain.setTargetAtTime(s&&!s.air?s.speed*(.004+.007*Math.abs(s.steer)):0,t,.09);
-    hiss.tone.setTargetAtTime(s?.board?1670:3250,t,.12);
+    const scrape=s&&!s.air?Math.abs(s.skid)*s.snow.ice:0;
+    hiss.gain.setTargetAtTime(s&&!s.air?s.speed*(.004+.007*Math.abs(s.steer)+.011*scrape):0,t,.09);
+    if(s)hiss.tone.setTargetAtTime((s.board?1670:3250)*(1-.52*s.snow.powder)+s.snow.ice*1480+scrape*2650,t,.12);
   },toggle(){
     enabled=!enabled;if(main)main.gain.value=enabled ? .36:0;
     return enabled;

@@ -1,3 +1,4 @@
+import {cycle,sample} from './conditions.js';
 import * as T from './vendor/three.module.min.js';
 import {height,locate,treesNear,clamp,random} from './mountain.js';
 
@@ -21,19 +22,21 @@ export function snow(scene,uniforms,mobile){
   const coords=[],p=geo.attributes.position;
   const carving=new T.BufferAttribute(new Float32Array(p.count*3),3);
   geo.setAttribute('carving',carving);
+  const surface=new T.BufferAttribute(new Float32Array(p.count*3),3);
+  geo.setAttribute('surface',surface);
   for(let i=-n;i<=n;i++)coords.push(i*(mobile ? .82:.63)+Math.sign(i)*980*Math.pow(Math.abs(i)/n,9));
   const mesh=new T.Mesh(geo,new T.ShaderMaterial({
     transparent:true,depthWrite:true,
     uniforms:{...uniforms,grain:{value:noise()}},
-    vertexShader:`attribute vec3 carving;varying vec3 world,N,line;
+    vertexShader:`attribute vec3 carving,surface;varying vec3 world,N,line,cover;
       void main(){
-        line=carving;world=position;N=normal;
+        line=carving;cover=surface;world=position;N=normal;
         gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
       }`,
     fragmentShader:common+`
     uniform sampler2D grain;
     varying vec3 world,N;
-    varying vec3 line;
+    varying vec3 line,cover;
     void main(){
       float dist=distance(eye,world);
       vec3 n=normalize(N);
@@ -42,19 +45,30 @@ export function snow(scene,uniforms,mobile){
       float g=texture2D(grain,world.xz*.12).r;
       float rough=texture2D(grain,world.xz*.0017).r;
       float piste=smoothstep(-1.,2.,line.y);
-      float cord=sin(line.x*56.)*.019*piste*(1.-smoothstep(3.,13.,dist));
+      float fresh=cover.x,soft=cover.y;
+      float glaze=smoothstep(.26,1.05,cover.z+(rut-.5)*.31+(rough-.5)*.16);
+      float cord=sin(line.x*56.)*.019*piste*(1.-fresh)*(1.-glaze)*(1.-smoothstep(3.,13.,dist));
       vec3 shade=vec3(.54,.697,.895);
       vec3 white=vec3(1.,.997,.993)-gold*vec3(.0,.164,.294);
       float direct=smoothstep(-.63,1.16,key+.13*n.y);
       vec3 col=mix(shade,white,direct*.86);
       float detail=(rut-.5)*.092+(g-.5)*.075+(rough-.5)*.061+cord;
+      // Rounded, bright drifts give way to damp, coarser grains in the sun.
+      detail+=fresh*(.054+.085*(rut-.5))+soft*(.062*(g-.5)-.032);
       col+=detail+(.051*piste-.015)-.155*(1.-n.y);
+      col+=soft*vec3(.028,.008,-.045);
       col-=.058*exp(-abs(line.y)*.88);
       float sparkle=smoothstep(.87,1.,g)*pow(max(0.,dot(normalize(eye-world),reflect(-sun,n))),4.);
       col+=.44*sparkle;
       vec3 moon=vec3(.164,.264,.437)+detail*.7+.1*n.y;
       moon+=vec3(.44,.47,.45)*exp(-dist*.064);
       col=mix(moon,col,light);
+      // Polished ice catches a streak of low sun and reflects the blue sky.
+      vec3 view=normalize(eye-world);
+      float sheen=pow(1.-clamp(dot(view,n),0.,1.),3.);
+      float glint=pow(max(0.,dot(view,reflect(-sun,n))),18.)*light;
+      vec3 blue=col*vec3(.68,.83,.94)+vec3(.06,.13,.19)*sheen;
+      col=mix(col,blue+vec3(.72,.67,.52)*glint,glaze*.87);
       float edge=abs(abs(line.x)-12.28);
       float dye=(1.-smoothstep(.10,.25+fwidth(line.x),edge))*line.z;
       col*=mix(vec3(1.),vec3(.22,.65,.89),dye*(1.-smoothstep(40.,110.,dist)));
@@ -72,18 +86,24 @@ export function snow(scene,uniforms,mobile){
     }`
   }));
   mesh.frustumCulled=false;mesh.renderOrder=-3;scene.add(mesh);
-  let x0=Infinity,z0=Infinity;
-  return (x,z)=>{
-    if(Math.abs(x-x0)<5&&Math.abs(z-z0)<5)return;
+  let x0=Infinity,z0=Infinity,lastHour=-1;
+  const cover={};
+  return (x,z,hour)=>{
+    // Refresh the snow even while standing still when time passes or is set.
+    if(Math.abs(x-x0)<5&&Math.abs(z-z0)<5&&Math.abs(hour-lastHour)<.04)return;
+    lastHour=hour;
+    const day=cycle(hour);
     x0=Math.round(x/5)*5;z0=Math.round(z/5)*5;
     let k=0;
     for(const a of coords)for(const b of coords){
       const X=x0+b,Z=z0+a,l=locate(X,Z);
       p.setXYZ(k,X,height(X,Z,l),Z);
       const pipe=l.tr.kind==='Halfpipe'&&l.r>218&&l.r<1220;
+      sample(day,l,cover);
+      surface.setXYZ(k,cover.powder,cover.soft,cover.ice);
       carving.setXYZ(k++,l.side,l.w-Math.abs(l.side),pipe?1:0);
     }
-    p.needsUpdate=carving.needsUpdate=true;
+    p.needsUpdate=carving.needsUpdate=surface.needsUpdate=true;
     geo.computeVertexNormals();
   };
 }

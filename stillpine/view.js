@@ -8,7 +8,9 @@ import {rider,wildlife} from './life.js';
 function tracks(scene){
   const limit=840,strip=new T.BufferGeometry(),pos=new Float32Array(limit*18);
   strip.setAttribute('position',new T.BufferAttribute(pos,3));
-  const marks=new T.Mesh(strip,new T.MeshBasicMaterial({color:0x5384a4,transparent:true,opacity:.4,depthWrite:false,side:T.DoubleSide}));
+  const colors=new T.BufferAttribute(new Float32Array(limit*6*4),4);
+  strip.setAttribute('color',colors);
+  const marks=new T.Mesh(strip,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
   marks.frustumCulled=false;scene.add(marks);
   const n=420,g=new T.BufferGeometry(),xyz=new Float32Array(n*3),v=new Float32Array(n*3),age=new Float32Array(n);
   g.setAttribute('position',new T.BufferAttribute(xyz,3));
@@ -25,27 +27,35 @@ function tracks(scene){
     }
     dust.visible=s.mode==='ski'&&s.speed>4;
     if(dust.visible&&!s.air){
-      for(let i=0;i<Math.min(34,dt*s.speed*(4+Math.abs(s.steer)*32));i++){
-        const k=dot++%n,side=(Math.random()-.5)*4;
+      const {powder,ice}=s.snow;
+      const spray=(4+Math.abs(s.steer)*32)*(1+powder-.8*ice);
+      dust.material.size=.071+powder*.07-ice*.032;
+      for(let i=0;i<Math.min(34,dt*s.speed*spray);i++){
+        const k=dot++%n,side=(Math.random()-.5)*4-s.skid*s.speed*.31;
         xyz[k*3]=s.x-dz*.9;xyz[k*3+1]=s.y+.22;xyz[k*3+2]=s.z+dx*.9;
         age[k]=.28+Math.random()*.44;
-        v[k*3]=dx*side;v[k*3+1]=Math.random()*2.55;v[k*3+2]=dz*side;
+        v[k*3]=dx*side;v[k*3+1]=Math.random()*(2.55+powder*1.6-ice);v[k*3+2]=dz*side;
       }
     }
     g.attributes.position.needsUpdate=true;
     if(s.mode!=='ski'||s.air){last=null;return;}
     if(last&&Math.hypot(s.x-last.x,s.z-last.z)<.4)return;
-    const now={x:s.x,z:s.z,dx,dz};
+    // A sideways skid scuffs a wider, lighter strip than a clean edge.
+    const slip=Math.abs(Math.sin(s.skid));
+    const width=(s.board ? .37:.132)+slip*(s.board ? .86:.55);
+    const fade=.39+.1*s.snow.powder-.21*s.snow.ice-.1*slip;
+    const now={x:s.x,z:s.z,dx,dz,width,fade};
     if(last&&Math.hypot(now.x-last.x,now.z-last.z)<9){
       for(const offset of s.board?[0]:[-.19,.19]){
         let j=head++%limit*18;
         for(const id of [0,1,2,1,3,2]){
-          const p=id>1?now:last,d=offset+(id%2-.5)*(s.board ? .37:.132);
+          const p=id>1?now:last,d=offset+(id%2-.5)*p.width;
+          colors.setXYZW(j/3,.085,.23,.37,p.fade);
           const point={x:p.x+d*p.dx,z:p.z+d*p.dz};
           pos[j++]=point.x;pos[j++]=ground(point)+.044;pos[j++]=point.z;
         }
       }
-      strip.attributes.position.needsUpdate=true;
+      colors.needsUpdate=strip.attributes.position.needsUpdate=true;
     }
     last=now;
   };
@@ -93,7 +103,7 @@ export function world(canvas){
     camera.rotation.set(-look,-h,(!reduced&&ski)?s.roll*.095:0,'YXZ');
     camera.fov=(s.zoom?31:60)+(ski&&!reduced?s.speed*.22:0)+Math.max(0,1.47-camera.aspect)*11;
     camera.updateProjectionMatrix();
-    light.set(s,camera);groundMesh(x,z);forest(x,z,back);
+    light.set(s,camera);groundMesh(x,z,s.hour);forest(x,z,back);
     details(s);person(s);animals(s);powder(s,dt);render();
   }
   function resize(){

@@ -1,6 +1,7 @@
 import '../mobile-fullscreen.js?v=15';
 import {faces,trails,clamp,turn,foot} from './mountain.js';
 import {session,arrive,chair,skip,stop,go,note,update,step} from './ride.js';
+import {snowName} from './conditions.js';
 import {tap} from './freestyle.js';
 import {world} from './view.js';
 import {atlas,clock} from './atlas.js';
@@ -114,6 +115,7 @@ function hud(){
   text('region',faces[s.face][0]+(lift?' · Lift':base?' · Base':free?' · Off piste':' · '+(t.id+1)));
   text('trail',lift||base?faces[s.face][1]+' chair':free?'Backcountry':t.name);
   text('time',clock(s.hour));
+  text('surface',lift?'':snowName(s.snow));
   text('sun',s.hour<6||s.hour>18?'☾':'☀');
   text('height',Math.round(2345+s.y)+' m');
   text('speed',lift?Math.ceil((1-s.ride)*116)+' s':moving?Math.round(3.6*s.speed)+' km/h':s.board?'Board':'Skis');

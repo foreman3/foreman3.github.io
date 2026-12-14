@@ -74,18 +74,19 @@ export function rider(scene,camera){
   scene.add(blob);blob.scale.set(.47,1.14,1);blob.rotation.order='YXZ';
   return s=>{
     const lift=s.mode==='lift',moving=s.mode==='ski'||s.mode==='hit';
+    const facing=s.yaw+s.skid;
     const turnOn=s.steer*(s.air ? .48:1);
     pose.visible=!s.first&&!lift&&moving;
     const boots=lift||s.first&&moving;
     // Looking down or to the side should reveal equipment fixed to the chair.
     footRest.quaternion.copy(camera.quaternion).invert();
-    footRest.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(lift ? .105:-.226,-s.yaw,0,'YXZ')));
+    footRest.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(lift ? .105:-.226,-facing,0,'YXZ')));
     rail.position.y=.115;
     rail.visible=boots&&lift;tips.visible=boots&&!s.board;deck.visible=boots&&s.board;
     tips.position.set(0,lift?-.85:-1.04,-1.01);tips.rotation.x=lift ? .09:-.09;
     deck.position.set(0,-1.04,-1.25);deck.rotation.set(-.24,lift?-.88:-.2,0);
     pose.position.set(s.x,s.y+.085,s.z);
-    pose.rotation.set(s.pitch,-s.yaw,s.roll*.46,'YXZ');
+    pose.rotation.set(s.pitch,-facing,s.roll*.46,'YXZ');
     const m=s.trick;
     const t=m?clamp(m.age/m.duration,0,1):0;
     const twist=2*PI*t*t*(3-2*t);
@@ -111,7 +112,7 @@ export function rider(scene,camera){
     }
     blob.visible=pose.visible;
     blob.position.set(s.x,ground(s)+.094,s.z);
-    blob.rotation.set(-PI/2+clamp(s.pitch,-.61,.1),-s.yaw,0,'YXZ');
+    blob.rotation.set(-PI/2+clamp(s.pitch,-.61,.1),-facing,0,'YXZ');
   };
 }
 

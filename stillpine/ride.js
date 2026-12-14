@@ -1,9 +1,10 @@
+import {sample,cycle} from './conditions.js';
 import {animate,endAir} from './freestyle.js';
-import {wallPoint,trails,route,locate,height,ground,treesNear,direction,turn,clamp,wrap,cable,faceOf,foot,top,PI,sights,sector,clearing} from './mountain.js';
+import {smooth,wallPoint,trails,route,locate,height,ground,treesNear,direction,turn,clamp,wrap,cable,faceOf,foot,top,PI,sights,sector,clearing} from './mountain.js';
 export const step=1/60;
 const {sin,cos,abs}=Math;
 export function session(){
-  return {time:0,hour:8.1,clock:true,board:false,first:false,mode:'still',angle:0,tilt:0,
+  return {snow:{},time:0,hour:8.1,clock:true,board:false,first:false,mode:'still',angle:0,tilt:0,
     explored:Array(24).fill(0),tracks:[],spots:[],species:[],meters:0,vertical:0,airtime:0,
     notice:'',ttl:0,hit:0,event:0,trail:0,fall:0,stopTime:0};
 }
@@ -14,11 +15,12 @@ export function arrive(s,id,r=top){
   endAir(s);s.reentry=0;
   const tr=trails[id],p=route(tr,r,r>200?clearing(tr,r):0);
   Object.assign(s,p,{y:ground(p),loc:locate(p.x,p.z),trail:id,mode:'still',speed:0,yaw:direction(tr,r),angle:0,tilt:0,
-    steer:0,air:0,vy:0,roll:0,pitch:0,hit:0,stopTime:0,cool:0,ttl:0,trace:null,face:tr.face,ride:0});
+    steer:0,skid:0,air:0,vy:0,roll:0,pitch:0,hit:0,stopTime:0,cool:0,ttl:0,trace:null,face:tr.face,ride:0});
+  sample(cycle(s.hour),s.loc,s.snow);
 }
 export function chair(s,face=s.face){
   endAir(s);s.reentry=0;
-  s.face=face;s.mode='lift';s.ride=0;s.air=0;s.speed=0;s.hit=0;
+  s.face=face;s.mode='lift';s.skid=0;s.ride=0;s.air=0;s.speed=0;s.hit=0;
   s.angle=0;s.tilt=0;s.yaw=face*sector+PI;s.roll=s.pitch=0;
   ride(s,0);
   note(s,'On the chair','bell');
@@ -37,13 +39,13 @@ function ride(s,dt){
 export function skip(s){if(s.mode==='lift')ride(s,117)}
 export function knock(s){
   const tr=s.loc.tr;
-  s.mode='hit';s.hit=1.3;s.speed=0;s.fall++;
+  s.mode='hit';s.skid=0;s.hit=1.3;s.speed=0;s.fall++;
   endAir(s);s.y=ground(s);s.trail=tr.id;
   note(s,'Caught a tree · Catch your breath','thud',1.3);
 }
 export function stop(s){
   endAir(s);s.reentry=0;
-  s.mode='still';s.speed=0;s.steer=0;s.air=0;s.vy=0;s.stopTime=0;s.y=ground(s);
+  s.mode='still';s.speed=0;s.steer=0;s.skid=0;s.air=0;s.vy=0;s.stopTime=0;s.y=ground(s);
 }
 export function go(s){
   if(s.mode==='still'){
@@ -115,6 +117,7 @@ export function update(s,input,dt=step){
   s.angle=turn(s.angle+(input.look||0)*dt*1.7);
   s.tilt=clamp(s.tilt+(input.pitch||0)*dt,-1.08,1.12);
   if(s.mode==='lift'){ride(s,dt);return;}
+  const {powder,soft,ice}=sample(cycle(s.hour),s.loc,s.snow);
   if(s.mode==='hit'){
     s.hit=Math.max(0,s.hit-dt);
     if(!s.hit){
@@ -144,8 +147,24 @@ export function update(s,input,dt=step){
   let yaw=turn(s.yaw-h);
   const wall=pipe?clamp((abs(side)-3)/8,0,1):0;
   if(!s.air){
-    const edge=(s.board?2.85:3.35)*(input.brake?1.45:1);
-    yaw+=clamp(turn(aim-yaw)*edge,-2.35,2.35)*dt;
+    // The edges rotate first. The velocity vector catches up as they bite.
+    // The halfpipe walls redirect momentum through the transition themselves.
+    const pace=smooth(9,36,s.speed);
+    const braking=input.brake?1.45:1;
+    const edge=(s.board?2.85:3.35)*braking;
+    if(pipe){
+      yaw+=clamp(turn(aim-yaw)*edge,-2.35,2.35)*dt;
+      s.skid=0;
+    }else{
+      const bite=1+.44*powder+.09*soft;
+      const angle=yaw+s.skid;
+      const swivel=clamp(turn(aim-angle)*edge,-2.35,2.35)*bite;
+      const ski=clamp(angle+swivel*dt,-1.37,1.37);
+      const lag=(.024+.13*pace+ice*(.19+.24*pace))/(bite*braking);
+      const limit=2.55*bite*(1-.41*pace)*(1-.57*ice)*braking;
+      yaw+=clamp((ski-yaw)*(1-Math.exp(-dt/lag)),-limit*dt,limit*dt);
+      s.skid=clamp(ski-yaw,-.76,.76);
+    }
     if(wall>0)yaw-=Math.sign(side)*wall*dt*1.55;
   }else if(!s.flight)yaw+=steering*dt*.37;
   s.yaw=h+clamp(yaw,-1.37,1.37);
@@ -157,11 +176,12 @@ export function update(s,input,dt=step){
   if(s.air)s.air+=dt;
   else{
     const steep=clamp(-rise,-.7,.85);
-    const drag=(input.push ? .0034:.0095)+(onTrail?0:.006)+(s.board ? .00075:0);
+    const drag=((input.push ? .0034:.0095)+(s.board ? .00075:0))*(1+.87*powder+.34*soft-.61*ice)+(onTrail?0:.006);
     const resistance=bumps?Math.min(1.5,abs(rise+.33)*s.speed*.22):0;
-    const speedup=steep*9.81+.36+(input.push?1.38:0)-drag*s.speed*s.speed-abs(s.steer)*.61-resistance;
+    const speedup=steep*9.81+.36+(input.push?1.38:0)-drag*s.speed*s.speed-abs(s.steer)*(.61+.42*powder-.39*ice)-resistance;
     if(bumps)s.yaw+=cross*dt*1.75;
-    s.speed=clamp(s.speed+dt*(input.brake?-14:speedup),input.brake?0:3.15,s.board?33:36);
+    const brake=14+3.5*powder-6.2*ice;
+    s.speed=clamp(s.speed+dt*(input.brake?-brake:speedup),input.brake?0:3.15,(s.board?33:36)+(pipe?0:5));
     if((input.brake&&s.speed<.6)||input.stop){stop(s);return;}
     const ramp=tr.jumps.find(j=>r>j.r-1.25&&r<j.r+.2&&abs(side-j.offset)<4.5);
     const ridingUp=pipe&&!s.reentry&&side*sin(turn(s.yaw-direction(tr,r)))>0;
@@ -175,7 +195,7 @@ export function update(s,input,dt=step){
     if(lip||s.cool<=0&&(input.jump||(ramp&&s.speed>8)||bump)){
       if(lip)launch(s,input.jump);
       else s.vy=(input.jump?5.65:0)+(ramp?Math.min(6,ramp.height*1.4):bump?1.15:clamp(rise*s.speed,-4,3));
-      s.air=dt;s.event++;s.sound='jump';
+      s.skid=0;s.air=dt;s.event++;s.sound='jump';
     }
   }
   if(s.flight)flyWall(s,s.air);

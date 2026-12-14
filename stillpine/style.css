@@ -20,6 +20,8 @@ button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9
 #info{bottom:4%;left:3%;display:flex;gap:1em}
 #skyInfo{top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.55em}
 #sun{color:var(--amber)}
+#surface{border-left:1px solid #ffffff66;padding-left:.65em;color:var(--amber);font-weight:650}
+#surface:empty{display:none}
 #toast,#tips{transform:translateX(-50%);left:50%;text-align:center;border-radius:25px;background:#082430c9}
 #toast{top:17%;font-size:clamp(12px,1.27cqw,22px);padding:.51em 1.3em}
 #tips{bottom:4.4%;font-size:clamp(11px,1.06cqw,17px);padding:.6em 1.2em}
@@ -74,7 +76,8 @@ h2{font-size:2.35em;margin:.16em 0}
 #runs button b{flex:1}
 #runs small{display:block;font-size:.79em;color:#57716c;font-weight:500}
 #runs i{border-radius:50%;color:white;font-style:normal;padding:.48em;min-width:2.38em;text-align:center}
-#runs span{font-size:.84em;color:#296056}
+#runs span{font-size:.84em;color:#296056;text-align:right}
+#runs .report{display:block;color:#183d39;font-size:1.08em;font-weight:700}
 #atlas #ride{margin-top:.84em;background:#ffdf9f}
 #gear{border-top:1px solid #26474040;padding:1em 0 .5em;flex-wrap:wrap}
 #gear input{accent-color:var(--pine);width:clamp(110px,17vw,245px);touch-action:none}

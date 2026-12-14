@@ -1,4 +1,5 @@
-import {peakPitch,trails,faces,colors,grades,route,polar,sector,sights,wrap} from './mountain.js';
+import {cycle,sample,snowName} from './conditions.js';
+import {locate,peakPitch,trails,faces,colors,grades,route,polar,sector,sights,wrap} from './mountain.js';
 import {coverage} from './ride.js';
 
 export function clock(hour){
@@ -14,6 +15,19 @@ function path(tr,start,end){
 }
 const pitches=trails.map(t=>t.face===4?' · '+peakPitch(t)+'°':'');
 const lines=trails.map(t=>path(t,100,1540));
+// Report typical conditions across the trail, not a single sunny patch.
+const stations=trails.map(t=>Array.from({length:9},(_,i)=>{
+  const p=route(t,220+i*138);
+  return locate(p.x,p.z);
+}));
+function report(day,id){
+  const avg={powder:0,soft:0,ice:0};
+  for(const loc of stations[id]){
+    const snow=sample(day,loc);
+    for(const k in avg)avg[k]+=snow[k]/stations[id].length;
+  }
+  return snowName(avg);
+}
 let background='';
 for(let i=1;i<=26;i++){
   let d='';
@@ -38,7 +52,7 @@ export function atlas(s,choose,ride){
     $('faces').innerHTML=faces.map(([label],k)=>'<button aria-pressed="'+(k===f)+'" data-face="'+k+'">'+label+'</button>').join('');
     $('runs').innerHTML=trails.slice(f*4,f*4+4).map(t=>{
       const n=coverage(s,t.id);
-      return '<button data-run="'+t.id+'"><i style="background:'+colors[t.grade]+'">'+(t.id+1)+'</i><b>'+t.name+'<small>'+grades[t.grade]+' · '+t.kind+pitches[t.id]+'</small></b><span>'+(n===24?'✓ Explored':n?Math.round(n/24*100)+'%':'Trailhead')+' ›</span></button>';
+      return '<button data-run="'+t.id+'"><i style="background:'+colors[t.grade]+'">'+(t.id+1)+'</i><b>'+t.name+'<small>'+grades[t.grade]+' · '+t.kind+pitches[t.id]+'</small></b><span><strong class="report"></strong>'+(n===24?'✓ Explored':n?Math.round(n/24*100)+'%':'Trailhead')+' ›</span></button>';
     }).join('');
     $('ride').textContent='Ride '+lift+' chair  ↗';
     const zone=polar(f*sector,1550);
@@ -65,6 +79,11 @@ export function atlas(s,choose,ride){
     $('board').setAttribute('aria-pressed',s.board);
     $('hour').value=s.hour;
     $('clock').textContent=clock(s.hour);
+    const day=cycle(s.hour);
+    sample(day,s.loc,s.snow);
+    for(const row of $('runs').children){
+      row.querySelector('.report').textContent=report(day,Number(row.dataset.run));
+    }
     $('freeze').textContent=s.clock?'Hold time':'Run clock';
   }
   $('faces').onclick=e=>{if(e.target.dataset.face)show(Number(e.target.dataset.face));};
@@ -79,7 +98,7 @@ export function atlas(s,choose,ride){
   $('ride').onclick=()=>ride(focus);
   $('skis').onclick=()=>{s.board=false;refresh();};
   $('board').onclick=()=>{s.board=true;refresh();};
-  $('hour').oninput=e=>{s.hour=Number(e.target.value);$('clock').textContent=clock(s.hour);};
+  $('hour').oninput=e=>{s.hour=Number(e.target.value);refresh();};
   $('freeze').onclick=()=>{s.clock=!s.clock;refresh();};
   return {show,move:d=>show(wrap(focus+d,6))};
 }
