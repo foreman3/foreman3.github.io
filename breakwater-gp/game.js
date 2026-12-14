@@ -5,6 +5,7 @@ import {sound} from './audio.js';
 
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),menu=$('instruction-modal'),results=$('results');
+const rotate=$('rotate'),upright=matchMedia('(orientation:portrait) and (max-width:950px)');
 const world=view(canvas),audio=sound();
 let mode='garage',race,model=0,index=0,timeLeft=0,elapsed=0,joy=0,boost=false,jump=false,records={},seen=false;
 const keys=new Set(),holds=new Map();
@@ -27,8 +28,19 @@ function clear(){
   keys.clear();joy=0;jump=boost=false;holds.clear();
   document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
 }
+// Preserve the race, countdown or open menu while the phone is upright.
+function syncOrientation(){
+  clear();elapsed=0;
+  if(upright.matches){
+    audio.engine(null);
+    if(!rotate.open)rotate.showModal();
+  }else if(rotate.open)rotate.close();
+}
+rotate.oncancel=e=>e.preventDefault();
+upright.addEventListener('change',syncOrientation);
 function setMode(next){
   mode=next;elapsed=0;clear();
+  if(rotate.open)rotate.close();
   const live=mode==='race';
   document.body.classList.toggle('paused',!live);
   $('hud').hidden=!live;
@@ -45,6 +57,7 @@ function setMode(next){
   }
   if(mode==='results')results.showModal();
   if(live)canvas.focus({preventScroll:true});
+  if(upright.matches)syncOrientation();
   world.resize();
 }
 function guide(visible){
@@ -81,7 +94,8 @@ function start(reset=true){
   if(reset){
     race=grid(race.track,model);timeLeft=3;
     label('title',race.track.name);
-    setupMap(race.track);audio.fx('start');
+    setupMap(race.track);
+    if(!upright.matches)audio.fx('start');
   }
   seen=true;
   try{
@@ -164,7 +178,7 @@ function simulate(){
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.18,(now-last)/1000);last=now;
-  if(mode==='race'){
+  if(mode==='race'&&!upright.matches){
     elapsed+=dt;
     while(elapsed>=step&&mode==='race'){elapsed-=step;simulate();}
     if(mode==='race'){
@@ -191,7 +205,7 @@ $('restart-button').onclick=()=>start();
 for(const d of [menu,results])d.oncancel=e=>{e.preventDefault();if(mode==='pause')start(false);};
 window.addEventListener('keydown',e=>{
   const k=e.code;
-  if(e.metaKey||e.altKey||e.ctrlKey)return;
+  if(rotate.open||e.metaKey||e.altKey||e.ctrlKey)return;
   if(k==='KeyM'&&!e.repeat)toggle();
   if(k==='KeyR'&&mode!=='garage'&&!e.repeat){start();return;}
   if(mode==='garage'&&k.startsWith('Arrow')){

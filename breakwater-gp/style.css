@@ -112,18 +112,22 @@ body.touch-device .touch-controls{display:flex;pointer-events:none}
   #notice{top:21%}
   #tip{font-size:10px}
 }
-@media(orientation:portrait) and (max-width:950px){
-  #rotate{position:fixed;inset:0;z-index:100;background:var(--navy);display:grid;place-items:center}
-  #paddock{align-items:end;padding:4vh 5vw}
-  section{width:90vw}
-  #instruction-modal{background:linear-gradient(transparent,#031830 52%)}
-  #record{display:none}
-  h1{font-size:10vw}
-}
-/* The 3D camera fits a taller view between the mobile control rails. */
-body.touch-device.vibecade-joystick-rails:not(.paused) #playfield{
-  height:min(calc(100dvh - 8px),calc(var(--vibecade-playfield-width) * .82))!important;
-  max-height:calc(100dvh - 8px)!important
+#rotate[open]{display:grid!important;place-items:center;width:100%;height:100%;background:var(--navy)}
+body:has(#rotate[open]) .touch-controls{display:none!important}
+/* The WebGL buffer still has the old orientation during a resize.
+   Size the camera view from the current space between the controls. */
+@media(orientation:landscape){
+  body.touch-device:not(.paused) #playfield{
+    width:calc(100% - 2 * var(--vibecade-control-rail,136px))!important;
+    height:calc(100% - 8px)!important;
+    max-width:none!important;max-height:none!important;
+    flex:none;
+  }
+  /* The shared rail layout starts at 600px. */
+  body.touch-device:not(.vibecade-joystick-rails):not(.paused) .touch-controls{
+    position:fixed;inset:0;justify-content:space-between;align-items:center;padding:0 15px 0 5px
+  }
+  .touch-device:not(.vibecade-joystick-rails) .actions{display:grid;gap:8px}
 }
 @media (max-height:480px){
   #paddock{padding-left:max(3vw,env(safe-area-inset-left))}
