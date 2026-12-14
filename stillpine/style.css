@@ -88,7 +88,21 @@ h2{font-size:2.35em;margin:.16em 0}
 .touch-device #map{padding:0 .55em;font-size:12px}
 .touch-device .actions button{pointer-events:auto;width:112px;height:clamp(47px,16vh,75px);background:#1b4a54;color:#fff;font-size:15px;padding:0}
 .touch-device #action{background:var(--amber);color:var(--night)}
-body.touch-device.vibecade-joystick-rails:not(.paused) #playfield{height:min(calc(100dvh - 8px),calc(var(--vibecade-playfield-width) * .81))!important;max-height:calc(100dvh - 8px)!important}
+/* The WebGL buffer follows the layout. Never size the layout from the
+   buffer, which still has the previous orientation during a resize. */
+@media(orientation:landscape){
+  body.touch-device:not(.paused) #playfield{
+    width:calc(100% - 2 * var(--vibecade-control-rail,136px))!important;
+    height:calc(100% - 8px)!important;
+    max-width:none!important;max-height:none!important;
+    flex:none;
+  }
+  /* The shared rail layout starts at 600px. Keep smaller phones usable. */
+  body.touch-device:not(.vibecade-joystick-rails):not(.paused) .touch-controls{
+    position:fixed;inset:0;justify-content:space-between;align-items:center;padding:0 12px 0 5px
+  }
+  .touch-device:not(.vibecade-joystick-rails) .actions{display:grid;gap:8px}
+}
 @media(max-width:1140px){#tips{bottom:14%}}
 @media(max-height:610px),(max-width:900px){
   #instruction-modal{background:linear-gradient(90deg,#031e2afb,#092139c4 45%,transparent 89%)}
@@ -117,13 +131,8 @@ body.touch-device.vibecade-joystick-rails:not(.paused) #playfield{height:min(cal
   #gear button,#resume{padding:0 .8em}
   #gear{padding:.7em 0}
 }
-@media(orientation:portrait) and (max-width:900px){
-  #portrait{display:grid!important;place-items:center;position:fixed;inset:0;z-index:55;background:var(--night)}
-  .atlas-body{display:block}
-  section{width:88vw;margin:5vh auto}
-  h1{font-size:22vw}
-  #instruction-modal{background:linear-gradient(90deg,#062330fa,#0321348c)}
-}
+#portrait[open]{display:grid!important;place-items:center;width:100%;height:100%;background:var(--night);color:white}
+body:has(#portrait[open]) .touch-controls{display:none!important}
 
 /* Keep the camera and chair moving in the unobstructed landscape view. */
 body.scenic :is(#hud,#commands,aside,.flyout-nav,.touch-controls,.vibecade-mobile-options,.vibecade-mobile-restart){

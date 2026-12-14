@@ -8,6 +8,7 @@ import {ambience} from './audio.js';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const s=session(),view=world(canvas),sound=ambience(),guide=$('instruction-modal'),map=$('atlas');
+const portrait=$('portrait'),upright=matchMedia('(orientation:portrait) and (max-width:900px)');
 const saveKey='stillpine-journal-v1';
 let seen=false,paused=true,first=true,returnGuide=false,auto=0,elapsed=0,anchor=null,jx=0,jy=0,jump=false;
 const keys=new Set(),held=new Map();
@@ -28,9 +29,20 @@ function text(id,value){if($(id).textContent!==value)$(id).textContent=value;}
 function scenic(on=false){
   document.body.classList.toggle('scenic',on);
 }
+// Keep the current run or dialog intact while the phone is upright.
+function syncOrientation(){
+  clear();elapsed=0;
+  if(upright.matches){
+    sound.update(null);
+    if(!portrait.open)portrait.showModal();
+  }else if(portrait.open)portrait.close();
+}
+portrait.oncancel=e=>e.preventDefault();
+upright.addEventListener('change',syncOrientation);
 function display(panel=null){
   scenic();
   clear();elapsed=0;paused=!!panel;
+  if(portrait.open)portrait.close();
   if(guide.open)guide.close();
   if(map.open)map.close();
   document.body.classList.toggle('paused',paused);
@@ -45,6 +57,9 @@ function display(panel=null){
     canvas.focus({preventScroll:true});
     hud();
   }
+  // Let the shared returning-player dialog open before placing the
+  // rotation prompt on top of it.
+  if(upright.matches)requestAnimationFrame(syncOrientation);
   view.resize();view.draw(s);
 }
 function help(){
@@ -132,7 +147,7 @@ const bindings={KeyA:'L',ArrowLeft:'L',KeyD:'R',ArrowRight:'R',
   KeyW:'U',ArrowUp:'U',KeyS:'D',ArrowDown:'D',Space:'J'};
 window.addEventListener('keydown',e=>{
   const k=e.code;
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(portrait.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(paused){
     if(map.open&&k==='KeyT'){e.preventDefault();back();}
     return;
@@ -225,7 +240,7 @@ function simulate(){
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.15,Math.max(0,(now-last)/1000));last=now;
-  if(!paused){
+  if(!paused&&!upright.matches){
     elapsed+=dt;
     while(elapsed>=step&&!paused){elapsed-=step;simulate();}
     if(!paused){view.draw(s,dt);sound.update(s);hud();}
@@ -235,5 +250,5 @@ function frame(now){
 arrive(s,0);
 if(seen)display();else help();
 new ResizeObserver(()=>{view.resize();view.draw(s);}).observe($('playfield'));
-if(location.hostname==='127.0.0.1'&&location.search==='?test')window.snowTest={s,simulate,get paused(){return paused},visit:(id,r)=>{arrive(s,id,r);view.draw(s);}};
+if(location.hostname==='127.0.0.1'&&location.search==='?test')window.snowTest={s,simulate,get paused(){return paused||upright.matches},visit:(id,r)=>{arrive(s,id,r);view.draw(s);}};
 requestAnimationFrame(frame);
