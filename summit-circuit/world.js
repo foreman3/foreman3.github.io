@@ -10,15 +10,22 @@ const skies=range(3).map(i=>{
 });
 const firs=new T.TextureLoader().load('firs.webp',()=>window.dispatchEvent(new Event('skyloaded')));
 firs.colorSpace=T.SRGBColorSpace;
+// Fold mirrored longitude before sampling so a rear view across ±π
+// doesn't trigger a discontinuous mip level at the panorama seam.
+const skyU=`float skyU(vec3 v){
+  float u=.5+atan(v.x,-v.z)/3.14159;
+  return 1.-abs(1.-abs(u));
+}`;
 function panorama(scene,index){
   const mat=new T.ShaderMaterial({
     uniforms:{sky:{value:skies[index]}},side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 dir;
     void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform sampler2D sky; varying vec3 dir;
+    ${skyU}
     void main(){
       vec3 n=normalize(dir);
-      vec2 uv=vec2(.5+atan(n.x,-n.z)/3.14159,${index===1?".10":".21"}+asin(n.y)/1.0472);
+      vec2 uv=vec2(skyU(n),${index===1?".10":".21"}+asin(n.y)/1.0472);
       vec3 rgb=texture2D(sky,uv).rgb;
       gl_FragColor=vec4(mix(rgb,vec3(.54,.71,.79),1.-smoothstep(-.16,.025,uv.y)),1.);
     }`
@@ -29,11 +36,12 @@ function panorama(scene,index){
 function landscape(scene,c,sky,rand,small){
   const {r}=c, time={value:0};
   // Sample from the channel outwards, retaining detail at the lip of each cliff.
-  const samples=small?60:86, rows=Math.ceil((c.end+1050)/(small?8:5));
+  const start=c.plane?-425:-225, length=c.end+825-start;
+  const samples=small?60:86, rows=Math.ceil(length/(small?8:5));
   const land=new T.PlaneGeometry(1,1,2*samples,rows);
   const pos=land.attributes.position;
   for(let i=0;i<pos.count;i++){
-    const f=(i%(2*samples+1)-samples)/samples, d=Math.floor(i/(2*samples+1))*(c.end+1050)/rows-225;
+    const f=(i%(2*samples+1)-samples)/samples, d=Math.floor(i/(2*samples+1))*length/rows+start;
     const x=c.center(d)+f*(c.glide?440+425*f**4:185+680*f**4);
     pos.setXYZ(i,x,c.floor(x,d),-d);
   }
@@ -63,13 +71,14 @@ function landscape(scene,c,sky,rand,small){
     varying vec3 wp; varying vec3 norm;
     uniform sampler2D tex,sky,shadows; uniform float time,level,gold;
     uniform vec3 haze;
+    ${skyU}
     float n(vec2 uv){return texture2D(tex,uv).r;}
     vec3 fog(vec3 color){
       float d=distance(wp,cameraPosition);
       vec3 distant=mix(color,haze,smoothstep(0.,1120.,d)*.96);
       ${c.glide?`
         vec3 dir=normalize(wp-cameraPosition);
-        vec2 view=vec2(.5+atan(dir.x,-dir.z)/3.14159,.21-.11*gold+asin(dir.y)/1.0472);
+        vec2 view=vec2(skyU(dir),.21-.11*gold+asin(dir.y)/1.0472);
         distant=mix(distant,texture2D(sky,view).rgb,smoothstep(730.,1110.,d)*smoothstep(70.,181.,wp.y));
       `:''}
       return distant;
@@ -99,12 +108,12 @@ function landscape(scene,c,sky,rand,small){
       color*=mix(vec3(1.),vec3(1.13,.78,.69),gold);
       gl_FragColor=vec4(fog(color),1.);
     }`}));
-  const water=mesh(scene,new T.PlaneGeometry(1850,c.end+1100),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragment+`
+  const water=mesh(scene,c.plane?new T.PlaneGeometry(6800,6800):new T.PlaneGeometry(1850,c.end+1100),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragment+`
     void main(){
       vec3 eye=normalize(wp-cameraPosition);
       float ripple=n(wp.xz*vec2(.007,.047)+time*.003)+.35*n(wp.xz*vec2(.023,.17)-time*.006)-.675;
       float f=pow(1.-abs(eye.y),3.);
-      vec2 uv=vec2(.5+atan(eye.x,-eye.z)/3.14159,(.21-.11*gold)+asin(-eye.y)/1.0472+ripple*.08);
+      vec2 uv=vec2(skyU(eye),(.21-.11*gold)+asin(-eye.y)/1.0472+ripple*.08);
       vec3 reflection=texture2D(sky,uv).rgb;
       vec3 water=mix(vec3(.025,.44,.49),vec3(.086,.68,.66),ripple+.24)+ripple*.13;
       water=mix(water,reflection,.23+.65*f);
@@ -112,7 +121,7 @@ function landscape(scene,c,sky,rand,small){
       gl_FragColor=vec4(fog(water),1.);
     }`}),0,-1,-c.end/2-200);
   water.rotation.x=-PI/2;
-  return {ground,time,cast,shadows};
+  return {ground,water,time,cast,shadows};
 }
 function populate(scene,c,rand,small,cast){
   // Static scenery is batched by geometry, including ropeside spectators and runway markings.
@@ -366,7 +375,7 @@ export function build(c,small){
   scene.fog=new T.Fog([0x9ecaeb,0xe3a18a,0xa7a3a3][sky],30,1040);
   add(scene,new T.HemisphereLight(sky===1?0xffe3e7:0xdeeeff,0xb89b85,1.66));
   add(scene,new T.DirectionalLight(sky===1?0xffb880:0xfff3d0,2.42),-42,58,26);
-  const {ground,time,cast,shadows}=landscape(scene,c,sky,rand,small);
+  const {ground,water,time,cast,shadows}=landscape(scene,c,sky,rand,small);
   const obstacles=populate(scene,c,rand,small,cast);
   const gates=c.drone?[]:c.gates.map(g=>ring(scene,c,g));
   const thermals=c.thermals.map(lift=>thermalView(scene,lift));
@@ -386,8 +395,10 @@ export function build(c,small){
     const data=pilot.userData;
     time.value=s.t;animate(s.t,s.d);
     for(const update of thermals)update(s,preview);
+    if(c.plane)water.position.set(s.x,-1,-s.d);
     gates.forEach((g,i)=>{
-      if(c.glide){
+      if(c.plane)g.visible=!preview&&!s.collected[i];
+      else if(c.glide){
         g.visible=!preview&&!s.collected[i];
         const target=c.gates[i];
         const dx=s.x-target.x,dz=target.d-s.d;
@@ -418,11 +429,11 @@ export function build(c,small){
       pilot.scale.setScalar(1);
       pilot.position.set(s.x,y,-s.d);
       const attitude=s.stall?-.62:s.flaring?.31:c.dive?0:c.jet?-.17:clamp(s.vy*.024,-.38,.35);
-      pilot.rotation.set(attitude,c.dive||c.glide?-s.heading:-s.vx*.014,-s.bank*(c.jet?.36:.65),'YXZ');
+      pilot.rotation.set(attitude,c.jet?-s.vx*.014:-s.heading,-s.bank*(c.jet?.36:.65),'YXZ');
       const dist=c.plane?21:c.glide?18:c.dive?(s.chute?21:6):6.6;
       const tuck=c.dive&&!s.chute?clamp((s.lean-.55)/.45,0,1):0;
       const pitch=c.dive?(s.chute?-.94:-1.09-.38*tuck):clamp(-.135+s.vy*.011,-.34,.08);
-      const yaw=c.dive||c.glide?s.heading:s.vx*.012;
+      const yaw=c.jet?s.vx*.012:s.heading;
       camera.fov=fov+12*tuck+(c.glide?8:0);
       camera.rotation.set(pitch,-yaw,-s.bank*.085,'YXZ');
       camera.position.set(0,dist*(c.dive&&!s.chute?-.09:.18),dist).applyQuaternion(camera.quaternion).add(pilot.position);

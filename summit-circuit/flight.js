@@ -19,7 +19,7 @@ export function course(mode,r) {
   const end=dive?420:drone?1250:start+step*(n-1)+(plane?265:145);
   const height=dive?590:drone?48:0;
   const radius=[26,21,17][r]*(jet?.78:dive?.94:1);
-  const limit=drone?[78,69,60][r]:jet?[48,56,64][r]:plane?Math.ceil(end/24)+8:62;
+  const limit=drone?[78,69,60][r]:jet?[48,56,64][r]:plane?Infinity:62;
   const width=plane?[25,20,16][r]:[36,29,22][r];
   const xs=[
     [0,0,32,9,-24,-24],
@@ -66,14 +66,18 @@ export function course(mode,r) {
     const mass=(80+34*sin(d*.014+u*.009)+23*cos(d*.031-u*.021)+r*30);
     const horizon=clamp((end+700-d)/420,0,1);
     if(d>end+105)ground+=clamp((d-end-105)/230,0,1)*(65+43*sin(x*.018+d*.01)+8*sin(d*.09+x*.04));
-    return ground+horizon*(hill*(mass+sin(x*.14+d*.12)*7)+Math.max(0,w-edge-95)*.23);
+    const terrain=ground+horizon*(hill*(mass+sin(x*.14+d*.12)*7)+Math.max(0,w-edge-95)*.23);
+    if(!plane)return terrain;
+    // Let the valley taper into open water beyond the airfields and ridgelines.
+    const coast=Math.min(830-w,d+390,end+800-d)+22*sin(x*.023+d*.017);
+    return mix(-6,terrain,ease(clamp(coast/225,0,1)));
   }
   return {mode,thermals:[],r,plane,dive,drone,jet,n,limit,width,end,height,radius,gates,center,finish,wall,floor};
 }
 
 export function launch(c){
   return {x:0,y:c.height,d:0,forward:c.dive||c.glide?19:0,vx:0,vy:0,speed:c.plane?0:19,bank:0,t:0,wind:0,
-    heading:0,lean:0,flare:0,stall:false,flaring:false,collected:c.glide?Array(c.n).fill(false):null,ringPoints:0,landing:0,hits:0,perfect:0,next:0,air:!c.plane,chute:false,notice:'',until:0,route:[0,0,0],yaw:0,pitch:-.12,zoom:1,manual:false,drift:0,trim:0};
+    heading:0,lean:0,flare:0,stall:false,flaring:false,collected:c.glide||c.plane?Array(c.n).fill(false):null,ringPoints:0,landing:0,hits:0,perfect:0,next:0,air:!c.plane,chute:false,notice:'',until:0,route:[0,0,0],yaw:0,pitch:-.12,zoom:1,manual:false,drift:0,trim:0};
 }
 export function say(s,msg,life=1.45){s.notice=msg;s.until=s.t+life}
 export function deploy(s){
@@ -84,6 +88,20 @@ export function deploy(s){
 export function path(c,s,d){
   const v=[0,...s.route,0], u=clamp(d/c.end*4,0,3.9999), i=Math.floor(u);
   return c.center(d)+mix(v[i],v[i+1],ease(u-i));
+}
+// The plane can cross the fixed hoops from either direction, in any order.
+function planeRings(c,s,x,y,d){
+  if(s.d===d)return;
+  for(const [i,g] of c.gates.entries()){
+    if(s.collected[i])continue;
+    const t=(g.d-d)/(s.d-d);
+    if(t<0||t>1)continue;
+    const err=hypot(mix(x,s.x,t)-g.x,mix(y,s.y,t)-g.y);
+    if(err>c.radius)continue;
+    s.collected[i]=true;
+    s.hits++;
+    if(err<=c.radius*.45)s.perfect++;
+  }
 }
 // Stick input is positive forward. Positive pitch is nose up.
 export function advance(c,s,input,dt){
@@ -120,7 +138,6 @@ export function advance(c,s,input,dt){
   if(glide)return soar(c,s,x,up,dt,approach,pass[r]);
   if(s.t>c.limit){s.result='Time expired';return}
   const remain=c.end-s.d;
-  const assist=clamp((c.end-c.gates.at(-1).d-remain)/55,0,1);
   if(dive){
     approach('bank',x,6);
     s.heading+=dt*s.bank*(s.chute?1.38:1.9);
@@ -141,30 +158,39 @@ export function advance(c,s,input,dt){
   }else if(plane){
     approach('speed',brake?20:power?46:32, s.air?1.05:.65);
     if(!s.air && s.speed>=23 && (up>0||power)){
-      s.air=true;s.vy=8;s.lift=s.d+133;say(s,'Airborne');
+      s.air=true;s.vy=8;s.liftUntil=s.t+4.2;
     }
     if(!s.air && s.d>148){s.result='Runway overrun';return}
-    const climb=s.d<s.lift && up===0 ? 7:up*15;
+    // Rolling out stops the turn and keeps the new heading.
+    approach('bank',s.air?x:0,4.8);
+    s.heading+=dt*s.bank*clamp(25/s.speed,.54,1);
+    s.vx=sin(s.heading)*s.speed;
+    s.forward=cos(s.heading)*s.speed;
+    if(up!==0)s.liftUntil=0;
+    const climb=s.t<s.liftUntil?7:up*15;
     approach('vy',s.air?climb-(s.speed<21?3:0):0,3.1);
+    // Soften an intentional touchdown without steering or pulling down a flyover.
+    if(s.air&&s.y<6&&s.vy<0&&up<=0&&abs(remain)<96&&abs(s.x-c.finish)<c.width){
+      approach('vy',-3,14);
+    }
   }else{
     approach('speed',brake?5:power?36:17,2.5);
     approach('vy',s.d<59&&s.y<30&&up===0?12:up*21-(up===0?1:0),3.6);
+    const assist=clamp((s.d-c.gates.at(-1).d)/55,0,1);
+    if(assist>0&&(r<2||s.y<10)){
+      const glideSlope=-(s.y+1.4)*s.speed/Math.max(11,remain-6);
+      approach('vy',clamp(glideSlope,-13,-3.6),assist*(r===0?19:10)*(up===0?1:.06));
+    }
+    approach('bank',x,5);
+    approach('vx',s.bank*32,6);
   }
-  // Flight director eases novices onto final. In the gorge only the last flare is assisted.
-  if(!dive && assist>0 && s.air && !s.flaring && !s.stall && (r<2||s.y<10)){
-    const glideSlope=-(s.y+1.4)*s.speed/Math.max(11,remain-6);
-    approach('vy',clamp(glideSlope,-(plane?14:13),jet?-3.6:-2),assist*(r===0?19:10)*(up===0?1:.06));
-  }
-  if(!dive){
-    const lateral=jet?32:Math.min(30,s.speed*.84);
-    approach('bank',x,jet?5:3.6);
-    approach('vx',s.bank*lateral,jet?6:4.5);
-  }
-  s.d+=dt*(dive?s.forward:s.speed);
+  const oldX=s.x,oldY=s.y,oldD=s.d;
+  s.d+=dt*(jet?s.speed:s.forward);
   s.x+=dt*(s.vx+(s.air?s.wind:0));
-  s.y=clamp(s.y+dt*s.vy,-1,c.height+205);
+  s.y=clamp(s.y+dt*s.vy,-1,plane?500:c.height+205);
   const g=c.gates[s.next];
-  if(g && (dive?s.y<=g.y:s.d>=g.d)){
+  if(plane)planeRings(c,s,oldX,oldY,oldD);
+  else if(g && (dive?s.y<=g.y:s.d>=g.d)){
     const err=hypot(s.x-g.x,dive?s.d-g.d:s.y-g.y);
     s.next++;
     if(err<=c.radius){
@@ -194,5 +220,5 @@ export function advance(c,s,input,dt){
       }
       s.result=s.hits>=quota(c)&&s.points>=pass[r]?'Qualified':'Below qualifying mark';
     }
-  }else if(s.d>c.end+(plane?84:c.width))s.result='Overshot landing zone';
+  }else if(!plane&&s.d>c.end+c.width)s.result='Overshot landing zone';
 }

@@ -31,6 +31,12 @@ serve(async base=>{
       await page.mouse.move(x+29,y-28);
       const axes=()=>page.evaluate(()=>[flightTest.data.joyX,flightTest.data.joyY]);
       const [h,v]=await axes();assert(h>.34&&v<-.34);
+      if(width===667){
+        await page.mouse.move(x+36,y);
+        await page.waitForFunction(()=>flightTest.data.s.heading>.25);
+        assert.equal(await page.locator('#aim:visible,#tip:visible,#cue:visible,#feedback:visible').count(),0);
+        await snap('bank');
+      }
       await page.mouse.move(x-20,y);assert((await axes())[0]<0);
       await page.mouse.move(x,y);assert.deepEqual(await axes(),[0,0]);
       await page.mouse.up();

@@ -76,7 +76,7 @@ serve(async base=>{
         const run=await page.evaluate(async()=>{
           const {advance}=await import('./flight.js'),{testDrive}=await import('./tests/routes.js');
           const {s,c}=flightTest.data;
-          while(!s.result){
+          while(!s.result&&s.t<300){
             const input=testDrive(c,s);
             for(let i=0;i<9;i++)advance(c,s,input,1/90);
           }

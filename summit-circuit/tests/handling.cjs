@@ -23,6 +23,20 @@ serve(async base=>{
     await page.waitForFunction(()=>flightTest.data.s.vy<-4);
     await page.keyboard.up('ArrowUp');await page.keyboard.down('ArrowDown');
     await page.waitForFunction(()=>flightTest.data.s.vy>4);await page.keyboard.up('ArrowDown');
+    await snap('plane');
+    assert.equal(await page.locator('#aim:visible,#tip:visible,#cue:visible,#feedback:visible').count(),0);
+    await page.keyboard.down('ArrowRight');
+    await page.evaluate(()=>flightTest.tick(3.7));
+    await page.keyboard.up('ArrowRight');
+    const reverse=await page.evaluate(()=>{
+      const {s,world}=flightTest.data;
+      flightTest.tick(1.2);
+      const {heading,d}=s;
+      flightTest.tick(.8);
+      return s.d<d-20&&Math.abs(s.heading-heading)<.01&&Math.abs(world.camera.rotation.y+s.heading)<.001;
+    });
+    assert(reverse,'Bank, roll out and fly back with the chase camera');
+    await snap('return');
     await choose(1);
     await snap('freeflight');
     await page.keyboard.down('ArrowLeft');

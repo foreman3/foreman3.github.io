@@ -17,7 +17,7 @@ const icons=[
 'M14 9q4-9 8 0v22h-8ZM26 9q4-9 8 0v22h-8ZM14 12H9v15h5M34 12h5v15h-5M14 36l4 9 4-9M26 36l4 9 4-9M22 15h4M22 26h4'
 ];
 const descriptions=[
-  'Hold power to take off. Push forward to dive, pull back to climb. Release power to cruise and land below 40 m/s.',
+  'Hold power to take off. Bank to turn, then release to fly straight. Collect rings in any order. Follow the arrow to the runway and land below 40 m/s.',
   'Collect rings in any order before time runs out. Land on the target for a bonus.',
   'Turn left or right. Lean forward for speed, hold for a vertical dive, pull back to slow. Deploy near 125 m. Flare just before landing and release before stalling. Faster landings score more.',
   'Set three waypoints. Look for brief wildlife sightings and frame several subjects for bonuses. Shoot up to 20 photos and submit six.',
@@ -95,6 +95,7 @@ function select(r,m){
   $('brake').hidden=c.glide||c.dive;
   $('pilot-mode').hidden=$('review').hidden=$('zoom').hidden=$('finder').hidden=!c.drone;
   $('aim').hidden=true;
+  $('runway').hidden=!c.plane;$('timer').hidden=c.plane;
   brief();draw();
 }
 function brief(){
@@ -103,7 +104,7 @@ function brief(){
   $('rounds').innerHTML=places.map((name,i)=>`<button aria-pressed="${round===i}" data-round="${i}" ${i>unlocked()?'disabled':''}>Round 0${i+1}${i>unlocked()?' · Locked':cleared(i)?' ✓':''}</button>`).join('');
   $('location').innerHTML=places[round]+'<span>'+ (c.drone?['Sunset','Clear skies','Storm light'][round]:weather[round])+'</span>';
   text('objective',descriptions[mode]);
-  const steer=c.drone?'Aim':c.dive?'Turn & lean':c.glide?'← → turn · ↑ dive / ↓ climb':c.plane?'↑ dive / ↓ climb':'Steer & climb';
+  const steer=c.drone?'Aim':c.dive?'Turn & lean':c.glide||c.plane?'← → turn · ↑ dive / ↓ climb':'Steer & climb';
   const action=c.dive?'Deploy · Hold again to flare':actions[mode];
   const extras=c.drone?' · F fly/aim · Shift slow · Z zoom · E review':c.plane||c.jet?' · Shift brake':'';
   text('keys',mobile()?'Stick · '+steer.toLowerCase()+(c.dive||c.drone?' · Tap ':' · Hold ')+action+(c.drone?' · Fly/Aim swaps stick · Drag to aim':''):
@@ -258,12 +259,19 @@ const mark=new T.Vector3();
 let judgedAt=-1,focus;
 function hud(){
   const g=c.gates[s.next];
-  const remain=c.end-s.d;
   text('alt',Math.max(0,Math.round(s.y)));text('spd',Math.round(s.speed));
   text('wind',c.drone?s.zoom+'×':c.r?(s.wind<0?'← ':'→ ')+Math.abs(s.wind).toFixed(1)+' m/s':'Calm');
-  const left=Math.max(0,Math.ceil(c.limit-s.t));
-  const countdown=c.glide?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):left+'s';
-  text('timer',c.dive&&s.t<c.limit-10?s.t.toFixed(1)+' s':(c.dive?'Left ':'')+countdown);
+  if(c.plane){
+    const dx=c.finish-s.x,dd=c.end-s.d;
+    const bearing=Math.atan2(dx,dd)-s.heading;
+    $('runway').firstElementChild.style.transform='rotate('+bearing+'rad)';
+    const distance=Math.hypot(dx,dd);
+    text('distance',distance<1000?Math.round(distance)+'m':(distance/1000).toFixed(1)+'km');
+  }else{
+    const left=Math.max(0,Math.ceil(c.limit-s.t));
+    const countdown=c.glide?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):left+'s';
+    text('timer',c.dive&&s.t<c.limit-10?s.t.toFixed(1)+' s':(c.dive?'Left ':'')+countdown);
+  }
   if(c.dive)text('power',s.chute?'Flare':'Deploy');
   const note=$('flight-note');
   let message='';
@@ -283,8 +291,13 @@ function hud(){
   text('progress',c.drone?photos.length+'/20':s.hits+'/'+c.n+' rings');
   $('feedback').hidden=s.until<=s.t;
   text('feedback',s.notice);
-  $('aim').hidden=c.drone||c.glide;
-  $('tip').hidden=c.glide;
+  $('aim').hidden=c.drone||c.glide||c.plane;
+  $('tip').hidden=c.glide||c.plane;
+  $('cue').hidden=c.plane&&s.air;
+  if(c.plane){
+    text('cue',s.air?'':'Hold power to lift off');
+    return;
+  }
   if(c.glide){
     text('cue',phase==='ready'?(mobile()?'Tap to begin':'Press Space to begin'):s.ringPoints+' pts');
     return;
@@ -309,7 +322,7 @@ function hud(){
     const dx=target.x-s.x,dy=target.y-s.y,dd=target.d-s.d;
     const metric=c.dive?dd:dy;
     const steer=Math.abs(dx)<5?'':(dx<0?'← ':'→ ')+Math.round(Math.abs(dx))+'m  ';
-    const pitch=c.plane?(metric<0?'↑ Dive ':'↓ Pull '):(metric<0?'↓ ':'↑ ');
+    const pitch=metric<0?'↓ ':'↑ ';
     const lift=Math.abs(metric)<4?'':pitch+Math.round(Math.abs(metric))+'m';
     const dist=Math.round(c.dive&&g?-dy:Math.max(0,dd));
     cue=(g?'Ring '+(s.next+1):'Land')+' · '+dist+'m';
@@ -323,7 +336,6 @@ function hud(){
       tip=heading+(Math.abs(reach)<6?'On glide':reach<0?'↓ Slow':'↑ Extend');
       if(!g)cue='Pad · '+Math.round(distance)+'m';
     }
-    if(c.plane&&!s.air){cue='Hold power to lift off';tip='Hold Space · Power'}
     if(c.dive&&!s.chute&&s.y<159){cue='Deploy canopy';tip='Space · Deploy now'}
     if(!g&&!c.dive&&(c.r<2||s.y<10))tip=steer+(mobile()?'Auto flare':'Auto flare · level stick');
     mark.set(target.x,target.y,-target.d).project(world.camera);
@@ -331,7 +343,6 @@ function hud(){
     aim.style.left=clamp(50+mark.x*50,13,87)+'%';
     aim.style.top=clamp(50-mark.y*50-(g?12:7),23,78)+'%';
     text('aim',mobile()?tip:(g?'ALT '+Math.round(target.y)+' M':'Touchdown'));
-    if(!s.air)aim.hidden=true;
     if(mobile()&&c.dive&&!s.chute&&s.y<159)text('aim','Tap deploy');
   }
   text('cue',phase==='ready'?(mobile()?'Tap to begin':'Press Space to begin'):cue);
@@ -416,9 +427,9 @@ function tick(dt){
       }
     }
   }
-  if(c.glide&&s.hits>hits)beep(590+s.hits*38);
+  if(s.hits>hits)beep(590+s.hits*38);
   if(s.stall&&!stall)beep(110,.38);
-  if(s.next!==prev)beep(s.hits>hits?590+s.hits*38:185);
+  if(s.next!==prev&&s.hits===hits)beep(185);
   if(volume&&!muted){
     volume.gain.setTargetAtTime((c.plane||c.jet) ? .045 : .018,audio.currentTime,.05);
     engine.frequency.value=(c.drone?104:40)+s.speed*1.45+Math.abs(s.vy);

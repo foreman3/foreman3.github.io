@@ -40,10 +40,17 @@ function glideTest(c,s,high){
 }
 export function testDrive(c,s,high=false){
   if(c.glide)return glideTest(c,s,high);
-  const g=c.gates[s.next]||{x:c.finish,d:c.end,y:0};
+  const gate=c.plane?c.gates.find(g=>g.d>s.d):c.gates[s.next];
+  const g=gate||{x:c.finish,d:c.end,y:0};
   const dx=g.x-s.x, dy=g.y-s.y, dd=g.d-s.d;
   if(c.dive&&!s.chute&&s.y<128)deploy(s);
   const tap=(v,pad)=>Math.abs(v)>pad?Math.sign(v):0;
+  if(c.plane){
+    const angle=Math.atan2(dx-s.wind*Math.min(.65,dd/32),Math.max(9,dd));
+    const x=tap(angle-s.heading-s.bank*.16,.05);
+    const up=gate?tap(-dy+s.vy*.29,1.7):tap(s.y*32/Math.max(12,dd)+s.vy,1);
+    return {x,up,power:!s.air,brake:false};
+  }
   if(c.dive){
     const angle=Math.atan2(dx-s.wind*.55,Math.max(10,dd));
     const x=tap(angle-s.heading-s.bank*.2,.1);
@@ -52,24 +59,47 @@ export function testDrive(c,s,high=false){
   }
   const x=tap(dx-s.vx*.38-s.bank*3-s.wind*.5,2.4);
   let up=tap(dy-s.vy*.25,2);
-  if(!c.dive&&s.next>=c.n){
+  if(s.next>=c.n){
     const rate=s.y*s.speed/Math.max(12,dd);
     up=c.r!==2||s.y<10?0:tap(-rate-s.vy,1);
   }
-  const power=c.plane?!s.air:c.jet&&dd>58&&Math.abs(dx)<dd*.62;
-  const brake=!c.dive&&!c.glide&&(Math.abs(dx)>dd*.71&&Math.abs(dx)>8||c.jet&&s.next===c.n&&dd<42);
-  return {x,up:c.plane?-up:up,power,brake};
+  const power=dd>58&&Math.abs(dx)<dd*.62;
+  const brake=Math.abs(dx)>dd*.71&&Math.abs(dx)>8||s.next===c.n&&dd<42;
+  return {x,up,power,brake};
 }
 if(typeof window==="undefined")for(const r of [0,1,2])for(const mode of [0,1,2,4])for(const high of mode===1?[false,true]:[false]){
   const c=course(mode,r),s=launch(c);
   // Remove both columns to prove that the low route can qualify on its own.
   if(c.glide&&!high)c.thermals=[];
-  while(!s.result){
+  while(!s.result&&s.t<300){
     const input=testDrive(c,s,high);
     for(let j=0;j<9;j++)advance(c,s,input,1/90);
   }
   console.log(r,mode,s.result,s.hits+' rings',s.points+' pts',Math.round(s.t)+'s');
   if(s.result!=='Qualified'||(high&&(s.hits!==c.n||!s.landing)))process.exitCode=1;
+}
+
+if(typeof window==='undefined'){
+  const c=course(0,0),s=launch(c);
+  const fly=(seconds,x=0,up=0)=>{
+    for(let i=0;i<seconds*90;i++)advance(c,s,{x,up},1/90);
+  };
+  // Fly level through a full circle, well past the old deadline and runway.
+  Object.assign(s,{air:true,d:c.end-40,x:c.finish,y:175,t:110,speed:32});
+  fly(5);
+  if(s.result||s.d<c.end+100||s.y!==175)throw Error('Plane forced onto final');
+  fly(8.1,1);fly(1);
+  if(s.heading<2*Math.PI||s.forward<31||s.result)throw Error('Cannot fly a full circle');
+  // Miss the first hoop, approach a later one backwards, then retry the first.
+  for(const [i,heading,miss] of [[0,0,40],[3,Math.PI,0],[3,0,0],[0,Math.PI,0]]){
+    const g=c.gates[i];
+    Object.assign(s,{heading,bank:0,d:g.d-10*Math.cos(heading),y:g.y+miss,x:g.x});
+    fly(.6);
+  }
+  if(s.notice||s.hits!==2||s.perfect!==2||!s.collected[0]||!s.collected[3])throw Error('Plane ring collection');
+  Object.assign(s,{d:c.end+95,x:c.finish,y:18,heading:Math.PI});
+  fly(4,0,1);
+  if(!s.landing)throw Error('Reverse approach failed');
 }
 
 if(typeof window==='undefined'){
