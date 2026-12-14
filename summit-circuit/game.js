@@ -7,6 +7,7 @@ import '../mobile-fullscreen.js?v=15';
 
 const $=id=>document.getElementById(id);
 const guide=$('instruction-modal'),results=$('results'),canvas=document.querySelector('canvas');
+const rotate=$('rotate'),upright=matchMedia('(orientation:portrait) and (max-width:900px), (orientation:portrait) and (pointer:coarse)');
 const mobile=()=>document.body.classList.contains('touch-device');
 const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 const icons=[
@@ -64,13 +65,26 @@ function clearInput(){
   document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'));
   window.dispatchEvent(new Event('vibecade:reset-input'));
 }
+// Keep the active flight or dialog intact while the phone is upright.
+function syncOrientation(){
+  clearInput();last=performance.now();
+  if(upright.matches){
+    silence();
+    if(!rotate.open)rotate.showModal();
+  }else if(rotate.open)rotate.close();
+}
+rotate.oncancel=e=>e.preventDefault();
+upright.addEventListener('change',syncOrientation);
 function state(next){
+  if(rotate.open)rotate.close();
   phase=next;clearInput();last=performance.now();
   const playing=next==='play'||next==='ready';
   document.body.classList.toggle('paused',!playing);
   $('hud').hidden=!playing;
   if(!playing)silence();
   if(playing)canvas.focus({preventScroll:true});
+  // Put the rotation prompt above any launch or pause dialog.
+  if(upright.matches)requestAnimationFrame(syncOrientation);
 }
 function resize(){
   const {clientWidth:w,clientHeight:h}=$('playfield');
@@ -389,7 +403,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>drag=null;
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(rotate.open||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
   if(k==='KeyM'&&!e.repeat){$('sound').click();return}
   if(k==='KeyR'&&!e.repeat&&phase!=='board'){reset();return}
@@ -438,7 +452,7 @@ function tick(dt){
   if(s.result){if(s.result==='review')review();else finish()}
 }
 function frame(now){
-  if(phase==='play')tick(clamp((now-last)/1000,0,.12));
+  if(phase==='play'&&!upright.matches)tick(clamp((now-last)/1000,0,.12));
   last=now;requestAnimationFrame(frame);
 }
 select(round,mode);

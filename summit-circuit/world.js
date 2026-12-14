@@ -1,5 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {V,add,group,mesh,box,ball,rod,craft} from './models.js';
+import {imprint,tarmac} from './airfield.js';
+import {V,add,group,mesh,ball,craft} from './models.js';
+import {cascade} from './falls.js';
+import {fleet} from './fleet.js';
 import {addSafari} from './safari.js';
 import {clamp,range} from './flight.js';
 const {PI,sin,cos,abs}=Math;
@@ -16,6 +19,14 @@ const skyU=`float skyU(vec3 v){
   float u=.5+atan(v.x,-v.z)/3.14159;
   return 1.-abs(1.-abs(u));
 }`;
+// Blend the treeline and the terrain into the same distant range.
+const horizon=`
+  vec3 horizon(vec3 color,vec3 point){
+    vec3 ray=point-cameraPosition;
+    float fade=smoothstep(590.,1000.,length(ray))*smoothstep(12.,105.,point.y);
+    vec2 view=vec2(skyU(ray),.21-.11*gold+asin(normalize(ray).y)/1.0472);
+    return mix(color,texture2D(sky,view).rgb,fade);
+  }`;
 function panorama(scene,index){
   const mat=new T.ShaderMaterial({
     uniforms:{sky:{value:skies[index]}},side:T.BackSide,depthWrite:false,
@@ -72,16 +83,12 @@ function landscape(scene,c,sky,rand,small){
     uniform sampler2D tex,sky,shadows; uniform float time,level,gold;
     uniform vec3 haze;
     ${skyU}
+    ${horizon}
     float n(vec2 uv){return texture2D(tex,uv).r;}
     vec3 fog(vec3 color){
       float d=distance(wp,cameraPosition);
       vec3 distant=mix(color,haze,smoothstep(0.,1120.,d)*.96);
-      ${c.glide?`
-        vec3 dir=normalize(wp-cameraPosition);
-        vec2 view=vec2(skyU(dir),.21-.11*gold+asin(dir.y)/1.0472);
-        distant=mix(distant,texture2D(sky,view).rgb,smoothstep(730.,1110.,d)*smoothstep(70.,181.,wp.y));
-      `:''}
-      return distant;
+      return horizon(distant,wp);
     }`;
   const uniforms={shadows:{value:shadows},tex:{value:noise},sky:{value:skies[sky]},time,level:{value:r},gold:{value:+(sky===1)},haze:{value:new T.Vector3(...[ [.62,.79,.88],[.89,.63,.54],[.66,.64,.64] ][sky])}};
   const ground=mesh(scene,land,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragment+`
@@ -98,7 +105,8 @@ function landscape(scene,c,sky,rand,small){
       }
       float cliff=smoothstep(.12,.62,1.-N.y+grain*.16+wp.y*.001);
       vec3 color=mix(grass,rock,cliff);
-      color=mix(vec3(.78,.71,.53),color,smoothstep(-1.,2.,wp.y+fine*.9));
+      color=mix(vec3(.52,.485,.367)*(.72+fine*.59),color,smoothstep(-1.,2.,wp.y+fine*.9));
+      color*=.61+.39*smoothstep(-1.,.77,wp.y+grain*.48);
       float light=max(0.,dot(N,normalize(vec3(-.8,.66,.39))));
       color*=vec3(.53,.6,.7)+light*vec3(.82,.73,.54);
       color*=.72+.47*detail+.18*n(uv*.31);
@@ -123,7 +131,8 @@ function landscape(scene,c,sky,rand,small){
   water.rotation.x=-PI/2;
   return {ground,water,time,cast,shadows};
 }
-function populate(scene,c,rand,small,cast){
+function populate(scene,c,rand,small,cast,model,uniforms){
+  const noise=uniforms.tex.value;
   // Static scenery is batched by geometry, including ropeside spectators and runway markings.
   const batches=new Map(),dummy=new T.Object3D(), obstacles=[];
   const shapes={cube:new T.BoxGeometry(),fir0:new T.PlaneGeometry(),fir1:new T.PlaneGeometry(),rock:new T.DodecahedronGeometry(.55),disc:new T.CylinderGeometry(.5,.5,1,8)};
@@ -159,12 +168,14 @@ function populate(scene,c,rand,small,cast){
   }
   if(!c.drone){
     function runway(x,d,w){
-      put('cube',0x404856,x,.06,d,2*w,.12,175);
+      tarmac(scene,x,d,w,noise);
       for(let i=-8;i<=8;i++){
         put('cube',0xfff6dd,x,.15,d+i*10,.72,.03,5);
         for(let s of [-1,1]){
           if(abs(i)>6)for(let j=1;j<=4;j++)put('cube',0xffffff,x+s*w*j*.18,.157,d+i*10,w*.09,.04,9);
-          put('cube',0xffe569,x+s*w,.47,d+i*10,1,.88,1);
+          put('disc',0x303d49,x+s*w,.19,d+i*10,.55,.36,.55);
+          put('disc',0xffb521,x+s*w,.41,d+i*10,.36,.32,.36);
+          put('disc',0xfff6be,x+s*w,.63,d+i*10,.29,.18,.29);
         }
       }
       for(let s of [-1,1])put('cube',0xffffff,x+s*(w-1),.16,d,.4,.05,174);
@@ -194,11 +205,22 @@ function populate(scene,c,rand,small,cast){
         put('disc',0xfdf6dc,x,5,c.end+i*14,.23,10,.23);
         put('cube',0xff5414,x+s*2,9,c.end+i*14,4,2,.22);
       }
-      if(c.plane)for(let i=0;i<4;i++){
-        const d=i*38,x=s*56;
-        put('cube',0xd1d6d4,x,5,d,25,10,27);
-        put('cube',0x274458,x-s*12.5,4.25,d,.3,8.5,23);
-        put('cube',0xbc4429,x,10.4,d,26,1,29);
+      if(c.plane){
+        for(const d of [11,46,81,116]){
+          if(s>0&&d===81)continue;
+          const hangar=model(scene,'hangar');
+          hangar.position.set(s*46,0,-d);
+          hangar.rotation.y=-s*PI/2;
+          put('cube',0x767a77,s*33,.009,d,29,.022,26);
+          put('cube',0xffcc64,s*27,.029,d,19,.018,.22);
+          obstacles.push({x:s*46,d,y:11.6,w:11});
+          imprint(scene,hangar,52);
+        }
+        const tower=model(scene,'tower');
+        const d=s>0?81:c.end+26;
+        tower.position.set(s>0?41:c.finish-44,0,-d);
+        obstacles.push({x:tower.position.x,d,y:25,w:5});
+        imprint(scene,tower,56);
       }
     }
   }
@@ -206,6 +228,19 @@ function populate(scene,c,rand,small,cast){
     const instances=new T.InstancedMesh(shapes[type],type.startsWith('fir')
       ?new T.MeshBasicMaterial({map:firs,alphaTest:.34,side:T.DoubleSide})
       :new T.MeshLambertMaterial(),data.length);
+    if(type.startsWith('fir')||type==='rock'){
+      instances.material.onBeforeCompile=shader=>{
+        shader.uniforms.sky=uniforms.sky;
+        shader.uniforms.gold=uniforms.gold;
+        shader.vertexShader='varying vec3 ridgePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nridgePoint=(instanceMatrix*vec4(position,1.)).xyz;');
+        shader.fragmentShader=`varying vec3 ridgePoint;uniform sampler2D sky;uniform float gold;
+          ${skyU}
+          ${horizon}
+        `+shader.fragmentShader.replace('#include <fog_fragment>',
+          '#include <fog_fragment>\ngl_FragColor.rgb=horizon(gl_FragColor.rgb,ridgePoint);');
+      };
+    }
     data.forEach(([matrix,color],i)=>{instances.setMatrixAt(i,matrix);instances.setColorAt(i,color)});
     scene.add(instances);
   }
@@ -264,7 +299,7 @@ function thermalView(scene,lift){
   };
 }
 
-function wildlife(scene,c,sky,rand){
+function wildlife(scene,c,sky,rand,model,noise,time){
   const targets=[], animations=[];
   function target(name,x,y,d,size,value,animate){
     const obj=group(scene,x,y,-d);
@@ -284,13 +319,7 @@ function wildlife(scene,c,sky,rand){
       obj.rotation.y=t*.13;return Math.max(0,sin(t*1.8));
     });
     const fabric=[0xf63817,0x0069aa,0xffb30b,0xcd254e][i];
-    for(let k=0;k<12;k++){
-      let a=k*PI/6;
-      ball(b,k%3?fabric:0xfff0cb,7*cos(a),2,7*sin(a),4.9,13,4.9);
-    }
-    rod(b,fabric,2.4,[0,-13,0],[0,-5,0],9.3);
-    box(b,0x924723,0,-17,0,4,3,4);
-    for(let a of [-1,1])for(let z of [-1,1])rod(b,0x412f25,.088,[a*2,-16,z*2],[a*2,-12,z*2]);
+    model(b,'balloon',fabric);
     const fire=ball(b,plain(0xffdc56),0,-13.7,0,.68,1,.68);
     animations.push(t=>fire.scale.y=1+sin(t*1.8));
   }
@@ -303,66 +332,54 @@ function wildlife(scene,c,sky,rand){
         obj.position.y=49+sin(t*.54)*6;
         obj.position.z=-d+10*cos(t*.39+i);
         obj.rotation.z=.32*sin(t*.39+i);
-        obj.rotation.y=-1.57-t*.39-i;
+        obj.rotation.y=Math.atan2(-23*Math.cos(t*.39+i),10*Math.sin(t*.39+i));
+        obj.rotation.x=.12*cos(t*.54);
+        head.rotation.y=.29*sin(t*.85);
         wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.25+.63*sin(phase)));
         return (sin(phase)+1)*.5;
       });
-      ball(bird,0x4b271c,0,0,0,.45,.45,1.18);
-      ball(bird,0xfff1cd,0,.13,-1,.36,.38,.51);
-      ball(bird,0xffa500,0,.05,-1.46,.14,.14,.29);
-      for(let sign of [-1,1]){
-        const wing=group(bird);wings.push(wing);
-        ball(wing,0x633522,1.41*sign,0,0,1.48,.14,.61);
-        for(let j=0;j<6;j++)ball(wing,0x2b2020,(2.89-j*.12)*sign,0,-.29+j*.22,.84,.079,.158).rotation.y=-sign*j*.14;
-        ball(bird,0xf6ecd8,.14*sign,0,1.14,.3,.085,.68).rotation.y=sign*.23;
-      }
+      const eagle=model(bird,'eagle'),head=eagle.getObjectByName('head');
+      wings.push(eagle.getObjectByName('wing-1'),eagle.getObjectByName('wing1'));
     }
     for(let i=0;i<4;i++){
       let d=210+296*i;
       const boat=target('River racer',0,1,d,10,25,(obj,t)=>{
-        const dist=d+30*sin(t*.24);
+        // Follow the river tangent throughout the stroke, including a turn at each bend.
+        const phase=t*.24,dist=d+30*sin(phase);
         obj.position.set(c.center(dist)+9*sin(t*.5),.48,-dist);
-        obj.rotation.y=.3*cos(t*.35);
-        paddle.rotation.z=sin(t*3)*.64;
+        const dx=(c.center(dist+1)-c.center(dist-1))*3.6*cos(phase)+4.5*cos(t*.5);
+        obj.rotation.y=Math.atan2(-dx,7.2*cos(phase));
+        obj.rotation.z=.07*sin(t*3);
+        paddle.rotation.z=sin(t*3)*.58;
+        paddle.rotation.y=.42*cos(t*3);
         return abs(sin(t*3));
       });
-      ball(boat,0xff4718,0,-.64,0,1.29,.76,4.87);
-      ball(boat,0x251d29,0,-.22,0,.93,.41,1.84);
-      ball(boat,0xffc517,0,.84,0,.72,1.14,.64);
-      ball(boat,0xa65331,0,2.1,0,.52);
-      ball(boat,0xff2a15,0,2.4,0,.58,.38,.59);
-      const paddle=group(boat,0,1,-.71);
-      rod(paddle,0x1b283d,.102,[-3.5,0,0],[3.5,0,0]);
-      for(let sign of [-1,1]){
-        ball(paddle,0xffecb8,3.36*sign,0,0,.97,.42,.11);
-        rod(paddle,0xa85328,.19,[sign*.5,.45,.68],[sign*1.4,0,0]);
-        for(let j=0;j<7;j++)ball(boat,plain(0xd7fffd,.7),sign*(1+j*.25),-1.4,j,rand()*.49,.18,.79);
-      }
+      const paddle=model(boat,'kayak').getObjectByName('paddler');
+      const wake=mesh(boat,new T.PlaneGeometry(9,12),new T.ShaderMaterial({
+        transparent:true,depthWrite:false,uniforms:{time,grain:{value:noise}},
+        vertexShader:`varying vec2 v;
+          void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader:`varying vec2 v;uniform sampler2D grain;uniform float time;
+          void main(){
+            float t=1.-v.y;
+            float fleck=texture2D(grain,vec2(v.x*.21,t*.32-time*.16)).r;
+            float ripple=abs(abs(v.x-.5)-.062-t*.334+.052*(fleck-.5));
+            float line=1.-smoothstep(.002,.036+t*.102,ripple);
+            gl_FragColor=vec4(.85,1.,1.,line*fleck*(1.-t)*smoothstep(.0,.18,t));
+          }`
+      }),0,-1.37,2.89);
+      wake.rotation.x=-PI/2;
+      animations.push(()=>{wake.rotation.y=boat.rotation.z});
     }
     for(let i=0;i<3;i++){
-      const d=338+366*i,sign=i%2?-1:1,x=c.center(d)+sign*36;
+      const d=338+366*i,sign=i%2?-1:1,x=c.center(d)+sign*31;
       const casc=target('Waterfall',x,24,d,54,22);
       casc.rotation.y=sign*.91;
-      for(let k=0;k<34;k++){
-        const a=rand()*49-24;
-        const rock=mesh(casc,new T.DodecahedronGeometry(1),[0x524f42,0x756952,0x454139][k%3],sign*(12+rand()*10),-4,a);
-        rock.scale.set(9+rand()*5,26+rand()*9,6+rand()*5);rock.rotation.y=k;
-        if(k%2===0)ball(casc,0x496135,sign*(9+rand()*8),26+rand()*3,a,3.7,3.9,4);
-      }
-      for(let j=0;j<18;j++){
-        const h=51+rand()*10;
-        mesh(casc,new T.DodecahedronGeometry(1),c.r===2?0xa74f2e:0x49504a,sign*(19+rand()*9),-6,j*2.6-22).scale.set(15,h*.69,10);
-      }
-      for(let j=-11;j<=11;j++){
-        const h=46+rand()*5;
-        rod(casc,j%3?0x85e5ff:0xeaffff,1.12,[0,-25,j],[sign*5,h-25,j],1.26);
-        const foam=ball(casc,0xcfffff,0,0,j,.7,4,.65);
-        animations.push(t=>{let v=(t*.4+(j+11)*.151)%1;foam.position.set(sign*(4-v*v*6),20-v*v*44,j)});
-        ball(casc,plain(0xe0ffff,.59),-sign*rand()*8,-23,j,rand()*4+1,rand()*4,2);
-      }
+      casc.scale.x=sign;
+      cascade(casc,model,noise,time,c.r);
     }
   }
-  if(c.drone)addSafari(scene,c,target,animations);
+  if(c.drone)addSafari(scene,c,target,animations,model);
   return {targets,animate:(t,d)=>animations.forEach(fn=>fn(t,d))};
 }
 
@@ -376,11 +393,13 @@ export function build(c,small){
   add(scene,new T.HemisphereLight(sky===1?0xffe3e7:0xdeeeff,0xb89b85,1.66));
   add(scene,new T.DirectionalLight(sky===1?0xffb880:0xfff3d0,2.42),-42,58,26);
   const {ground,water,time,cast,shadows}=landscape(scene,c,sky,rand,small);
-  const obstacles=populate(scene,c,rand,small,cast);
+  const noise=ground.material.uniforms.tex.value;
+  const model=fleet(skies[sky],noise);
+  const obstacles=populate(scene,c,rand,small,cast,model,ground.material.uniforms);
   const gates=c.drone?[]:c.gates.map(g=>ring(scene,c,g));
   const thermals=c.thermals.map(lift=>thermalView(scene,lift));
-  const pilot=craft(scene,c), {targets,animate}=wildlife(scene,c,sky,rand);
-  const shadow=mesh(scene,new T.CircleGeometry(1,24),plain(0x071323,.42));
+  const pilot=craft(scene,c,model), {targets,animate}=wildlife(scene,c,sky,rand,model,noise,time);
+  const shadow=c.plane?imprint(scene,pilot.children[0],17,1.58):mesh(scene,new T.CircleGeometry(1,24),plain(0x071323,.42));
   shadow.rotation.x=-PI/2;
   const rain=group(scene);
   if(c.r===2){
@@ -411,15 +430,16 @@ export function build(c,small){
     shadow.visible=!preview&&!c.drone;
     if(preview){
       camera.fov=45;
-      const scale=[1,1,4,2.6,4][c.mode];
+      const scale=[1,.92,1.18,1.74,3.44][c.mode];
       pilot.scale.setScalar(scale);
       pilot.position.set(0,125,-54);
       pilot.rotation.set(.04,c.jet||c.dive?-.36:2.13,.32,'YXZ');
       camera.position.set(0,128,-36-Math.min(0,camera.aspect-1.45)*8);
       camera.rotation.set(-.18,0,0,'YXZ');
       pilot.position.x=4.4*camera.aspect/1.6;
-      if(c.dive){pilot.position.y=116;pilot.scale.setScalar(2.2)}
-      if(c.drone)pilot.scale.setScalar(2.1);
+      if(c.dive){pilot.position.y=121.4;pilot.rotation.set(.075,-.52,.12,'YXZ')}
+      if(c.drone)pilot.position.x+=.48;
+      if(c.jet)pilot.position.y=126;
     }else if(c.drone){
       camera.fov=fov/s.zoom;
       camera.position.set(s.x,s.y,-s.d);
@@ -440,16 +460,23 @@ export function build(c,small){
       camera.position.y=Math.max(camera.position.y,2.5,c.floor(camera.position.x,-camera.position.z)+2);
       const floor=Math.max(0,c.floor(s.x,s.d));
       shadow.position.set(s.x,floor+.29,-s.d);
-      shadow.scale.set(c.plane||c.glide?5:1,2,1);
+      if(c.plane){
+        shadow.rotation.set(-PI/2,-s.heading,0,'YXZ');
+        shadow.position.x+=s.y*.71;
+        shadow.position.z-=s.y*.44;
+      }else shadow.scale.set(c.glide?5:1,2,1);
       shadow.material.opacity=.48*clamp(1-(s.y-floor)/75,0,1);
     }
-    if(data.rotor)data.rotor.rotation.z=s.t*49+.5;
+    if(data.rotor){
+      data.rotor.rotation.z=s.t*49+.5;
+      data.ailerons.forEach((panel,i)=>panel.rotation.x=(i?1:-1)*s.bank*.38);
+    }
     if(data.chute){
       data.chute.visible=preview||s.chute;
       data.body.rotation.x=data.chute.visible?0:-PI/2-(s.lean>0?s.lean**2*PI/2:s.lean*.52);
       data.chute.scale.y=s.stall?.55:s.flaring?.88:1;
     }
-    if(data.jets)data.jets.forEach(o=>o.scale.y=(s.speed/26+.26)*(1+.1*sin(s.t*58)));
+    if(data.jets)data.jets.forEach((o,i)=>o.scale.y=(preview ? .76:s.speed/26+.26)*(1+.1*sin(s.t*58+i)));
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     shell.position.copy(camera.position);
     rain.position.copy(camera.position);rain.position.y-=s.t*23%5;
@@ -458,7 +485,14 @@ export function build(c,small){
     }
   }
   function dispose(){
-    scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()});
+    const resources=new Set();
+    scene.traverse(o=>{
+      if(o.geometry)resources.add(o.geometry);
+      if(o.material)resources.add(o.material);
+      if(o.material?.map?.isCanvasTexture)resources.add(o.material.map);
+      if(o.isInstancedMesh)o.dispose();
+    });
+    for(const resource of resources)resource.dispose();
     ground.material.uniforms.tex.value.dispose();shadows.dispose();
   }
   return {scene,camera,pose,dispose,targets,ground,obstacles};

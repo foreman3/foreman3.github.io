@@ -11,3 +11,19 @@ Use case: photorealistic-natural. An ultrawide panoramic environment background 
 The separate foliage atlas (firs.webp) uses the same built-in tool.
 
 Use case: photorealistic-natural. A photorealistic 3D game foliage asset on a fully transparent alpha background. Two isolated tall full mature alpine fir trees side by side with clear space between them, same height. Square image. Exactly one evergreen centered in left half and one centered in right half, each occupies approximately 42% the width and 94% of the height of entire image. Left is dark forest green tall Norway spruce, right is sunlit green silver fir, fine natural irregular broken edges, individually detailed feathery branches, warm sunlight from upper left, cool deep blue-green shading on right sides. Vertical trunks, visible short stem at base, extremely sharp. Full trees visible from top to root, no cropping. No shadows on ground, no ground, no rocks, no scenery, isolated trees on transparent background only.
+
+## Blender model library
+
+The sixteen original model assemblies in Summit Circuit are built with Blender 5.2. The editable geometry lives in `art/airfield.py` and `art/valley.py`. The builder sets up the scene, material slots and local pivot points, welds vertices with BMesh and bakes short-range ambient occlusion using Blender's BVH ray casts.
+
+Run the following from the repository root with Blender on PATH. The optional destination after `--` saves a separate, editable Blender scene. Use a new filename to preserve previous edits.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python summit-circuit/art/build.py -- SummitCircuit.blend
+node scripts/build-offline.cjs
+node scripts/build-offline.cjs --check
+```
+
+The script regenerates `fleet-data.js` from the Python definitions. Edits made only to a saved Blender scene stay in that scene. Each collection becomes a named model. Each moving part uses a local origin at its pivot. Positions use game metres, with positive X to the right, positive Y up and negative Z forward.
+
+Each record holds a part name, surface finish, origin, quantization factor, vertex count and base64 buffer. Vertices use three signed little-endian 16-bit coordinates, three signed normal bytes and three unsigned color bytes, followed by little-endian 16-bit triangle indices. `fleet.js` shares geometry between instances and samples the active panorama for reflections. `airfield.js` projects silhouettes onto the apron. `falls.js` animates the waterfall and mist over the Blender cliffs.
