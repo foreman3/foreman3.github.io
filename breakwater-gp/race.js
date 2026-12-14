@@ -8,14 +8,15 @@ export const fleet = [
 ];
 export const tracks = [
   // Control points are in map space. Each circuit is rescaled to its advertised lap distance.
-  ['Palm Key','atoll','Calm',.26,1260,19,3,26,[[0,0],[0,-165],[48,-254],[180,-275],[301,-213],[320,-98],[275,-5],[256,110],[172,162],[44,130]]],
-  ['Solar Marina','metro','Light chop',.46,1280,18,3,27,[[0,0],[0,-163],[51,-247],[171,-235],[264,-280],[354,-232],[371,-130],[256,-53],[251,67],[159,141],[38,109]]],
-  ['Reef Runner','atoll','Rolling',.78,1310,18,3,28,[[0,0],[0,-155],[79,-245],[211,-221],[301,-269],[376,-182],[300,-80],[359,21],[270,125],[169,77],[61,121]]],
-  ['Cape Surge','squall','Rough',1.12,1350,17,2,28.5,[[0,0],[0,-163],[70,-234],[164,-149],[239,-241],[343,-252],[392,-123],[316,-24],[292,91],[183,132],[91,64],[20,88]]],
-  ['Glass Harbor','metro','Cross chop',.9,1380,16,1,30.7,[[0,0],[0,-188],[83,-270],[175,-212],[128,-90],[207,-48],[286,-164],[381,-132],[401,3],[304,103],[195,74],[82,151],[9,105]]],
-  ['Caldera Run','atoll','Heavy swell',1.36,1430,16,1,31.7,[[0,0],[0,-151],[91,-277],[179,-222],[268,-309],[365,-279],[372,-173],[236,-98],[355,3],[300,104],[196,57],[115,152],[23,103]]],
-  ['Tempest Strait','squall','Gale',1.68,1490,15,1,32.7,[[0,0],[0,-188],[80,-273],[170,-194],[252,-289],[361,-246],[329,-130],[422,-54],[376,57],[265,37],[224,-51],[148,-17],[150,99],[45,143]]]
-].map(([name,sky,sea,chop,length,width,goal,pace,points],index)=>({name,sky,sea,chop,length,width,goal,pace,points,index}));
+  // Pace is in m/s. Chase is the distance in metres over which pursuit builds to full power (0 disables it).
+  ['Palm Key','atoll','Calm',.26,1260,19,3,26,0,[[0,0],[0,-165],[48,-254],[180,-275],[301,-213],[320,-98],[275,-5],[256,110],[172,162],[44,130]]],
+  ['Solar Marina','metro','Light chop',.46,1280,18,3,28.85,44,[[0,0],[0,-163],[51,-247],[171,-235],[264,-280],[354,-232],[371,-130],[256,-53],[251,67],[159,141],[38,109]]],
+  ['Reef Runner','atoll','Rolling',.78,1310,18,3,30.25,37,[[0,0],[0,-155],[79,-245],[211,-221],[301,-269],[376,-182],[300,-80],[359,21],[270,125],[169,77],[61,121]]],
+  ['Cape Surge','squall','Rough',1.12,1350,17,2,32.15,30,[[0,0],[0,-163],[70,-234],[164,-149],[239,-241],[343,-252],[392,-123],[316,-24],[292,91],[183,132],[91,64],[20,88]]],
+  ['Glass Harbor','metro','Cross chop',.9,1380,16,1,32.95,29,[[0,0],[0,-188],[83,-270],[175,-212],[128,-90],[207,-48],[286,-164],[381,-132],[401,3],[304,103],[195,74],[82,151],[9,105]]],
+  ['Caldera Run','atoll','Heavy swell',1.36,1430,16,1,33.3,28,[[0,0],[0,-151],[91,-277],[179,-222],[268,-309],[365,-279],[372,-173],[236,-98],[355,3],[300,104],[196,57],[115,152],[23,103]]],
+  ['Tempest Strait','squall','Gale',1.68,1490,15,1,33.6,26,[[0,0],[0,-188],[80,-273],[170,-194],[252,-289],[361,-246],[329,-130],[422,-54],[376,57],[265,37],[224,-51],[148,-17],[150,99],[45,143]]]
+].map(([name,sky,sea,chop,length,width,goal,pace,chase,points],index)=>({name,sky,sea,chop,length,width,goal,pace,chase,points,index}));
 
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const wrap=(x,len)=>((x%len)+len)%len;
@@ -75,7 +76,7 @@ export function grid(track,model){
     const s=i?6+Math.floor((i-1)/2)*7:0,lane=i?((i%2?-1:1)*(i===5?1:6)):0;
     const pos=track.at(s,lane);
     return {name,i,s,lane,...pos,speed:0,turn:0,slip:0,steer:0,y:surface(pos.x,pos.z,0,track.chop),
-      vy:0,air:0,pitch:0,boost:0,tank:100,cool:0,hit:0,crest:0,buffer:0,finish:0,
+      vy:0,air:0,pitch:0,boost:0,tank:100,cool:0,hit:0,crest:0,buffer:0,finish:0,pursuit:0,
       spec:fleet[i?(i%4):model],jumps:0,perfect:0,rings:0,bestAir:0,lapTimes:[],stamp:0};
   });
   return {track,riders,p:riders[0],time:0,place:6,note:'',ttl:0,signal:'',event:0};
@@ -83,6 +84,20 @@ export function grid(track,model){
 
 function tell(r,message,sound='good',ttl=1.15){
   r.note=message;r.ttl=ttl;r.sound=sound;r.event++;
+}
+
+function pursuitSpeed(r,b,pace){
+  // Use total race distance so the start line never reverses the gap.
+  // Each rider needs a slightly different gap to go all out.
+  const gap=r.p.s-b.s;
+  const chase=clamp((gap-4-(5-b.i)*9)/r.track.chase,0,1);
+  const ahead=clamp((-gap-14)/42,0,1);
+  const extra=chase*(maxSpeed-pace)-ahead*2.85;
+  b.pursuit+=(extra-b.pursuit)*step*1.3;
+
+  // Wind down catch-up in the last 170 m so a saved turbo can win the sprint.
+  const remaining=r.track.length*3-r.p.s;
+  return b.pursuit>0 ? b.pursuit*clamp(remaining/170,0,1) : b.pursuit;
 }
 
 function drive(r,b,input){
@@ -98,15 +113,21 @@ function drive(r,b,input){
   let target;
   if(ai){
     // Stagger passing lines and the moment each rider makes a run for the lead.
-    const line=sin(b.i*9+time*.55)*4+(b.i-3)*2.7;
+    let line=sin(b.i*9+time*.55)*4+(b.i-3)*2.7;
+    if(t.chase){
+      const corner=angle(t.at(s+30).h-t.at(s+6).h);
+      line=line*.72+clamp(corner*9,-5,5);
+    }
     const near=t.items.find(o=>o.kind==='boom'&&o.s>s&&o.s-s<39&&abs(o.lane-line)<o.w+2);
     const aim=near?near.lane+Math.sign(line-near.lane||1)*(near.w+2):line;
     b.slip=clamp((aim-b.lane)*1.55,-10,10);
     b.steer=clamp(b.slip*.075+bend,-1,1);
     b.turn=b.slip*.019;
-    target=t.pace-(5-b.i)*(.85-.04*t.index)+sin(time*.72+b.i*3)*1.4;
-    if(sin(time*.39+b.i)> .905){target+=3.3;b.boost=.06;}
-    target-=abs(bend)*3;
+    const pace=t.pace-(5-b.i)*(t.chase?1.05:.85);
+    const push=t.chase?pursuitSpeed(r,b,pace):0;
+    const surge=sin(time*.39+b.i)>.905;
+    if(surge||push>2)b.boost=.06;
+    target=pace+push+sin(time*.72+b.i*3)*1.4+(surge?3.3:0)-abs(bend)*(t.chase?2.6:3);
   }else{
     b.draft=r.riders.some(q=>q!==p&&q.s>p.s+3&&q.s<p.s+16&&abs(p.lane-q.lane)<2.5);
     if(!hot)b.tank=Math.min(100,b.tank+dt*(b.draft?10:3.2));

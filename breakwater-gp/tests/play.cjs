@@ -11,7 +11,7 @@ serve(async base=>{
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
     page.setDefaultTimeout(20000);
-    const snap=name=>page.screenshot({path:path.resolve(__dirname,'../screenshots',name+'.jpg'),quality:94});
+    const snap=name=>page.screenshot({path:path.resolve(process.env.GP_SHOTS||path.join(__dirname,'../screenshots'),name+'.jpg'),quality:94});
     await page.goto(base+'/index.html');
     await page.click('.game-section[data-status="work"] a[href="breakwater-gp/"]');
     await page.waitForSelector('#instruction-modal.is-visible');
