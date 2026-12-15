@@ -1,0 +1,186 @@
+# Small sculptures, centred on the origin, facing +Z.
+from random import Random
+rnd=Random(971)
+brass='f7b649'
+copper='dd7440'
+yellow='ffda23'
+def start(name,finish='paint'):
+    asset(name,(len(models)%7*2,0,len(models)//7*2),.22)
+    part('body',finish=finish)
+def lathe(c,profile,n=32):
+    tube(c,[(0,y,0) for y,r in profile],[r for y,r in profile],n)
+def circle(c,x,y,z,r,d):
+    loop(c,[(x+r*cos(i*pi/20),y+r*sin(i*pi/20),z) for i in range(40)],d,10)
+def cyl(c,r,b,t):
+    rod(c,(0,b,0),(0,t,0),r,n=32)
+
+start('rocket')
+lathe(ivory,[(-.49,.19),(-.27,.245),(.16,.25),(.38,.21),(.52,.145)])
+lathe(red,[(.51,.15),(.65,.085),(.77,.004)])
+lathe(slate,[(-.62,.18),(-.58,.18),(-.49,.12)])
+for s in sides:
+    tube(red,[(.41*s,-.62,0),(.34*s,-.31,0),(.18*s,-.05,0)],[.035,.109,.062])
+    rod(brass,(.19*s,-.31,0),(.29*s,-.31,0),.044)
+oval(teal,(0,.13,.225),(.144,.144,.06),24)
+circle(brass,0,.13,.235,.14,.026)
+cyl(red,.241,-.34,-.28)
+bake()
+start('ring')
+circle(ivory,0,0,0,.5,.148)
+for j in range(4):
+    a=pi/2*j
+    tube('ff4729',[(.5*cos(a+i*.05),.5*sin(a+i*.05),0) for i in range(-6,7)],.153,14)
+circle(oak,0,0,0,.69,.021)
+bake()
+start('pencil')
+rod(yellow,(0,-.54,0),(0,.46,0),.14,n=6)
+rod('f1c180',(0,.46,0),(0,.66,0),.14,.05,6)
+rod(slate,(0,.66,0),(0,.77,0),.05,.001,6)
+cyl(metal,.146,-.62,-.46)
+cyl('ff8394',.14,-.75,-.62)
+bake()
+start('flask')
+lathe('5fdafa',[(-.54,.4),(-.5,.46),(-.39,.46),(.21,.14),(.54,.14)])
+cyl(ivory,.17,.5,.57)
+for i in range(4):
+    box(ivory,(0,-.36+i*.115,.45-i*.06),(.25 if i%2 else .14,.02,.026))
+for i in range(6):
+    oval('d8fdff',(.08*sin(i),.61+i*.062,0),(.058,)*3,8)
+bake()
+start('sulfur')
+for i in range(25):
+    y=i*.05-.59
+    box(rnd.choice([yellow,'f7ac12','ffff63']),(-.34*sin(y*5),y,rnd.uniform(-.1,.1)),(.24,.17,.23),i*.35)
+bake()
+start('match')
+box('c43621',(0,-.22,0),(.91,.65,.35))
+box('f1cb9f',(0,-.22,.18),(.8,.5,.04))
+box(bark,(0,-.22,.21),(.66,.34,.04))
+for i in range(5):
+    x=(i-2)*.15
+    box('f7d18f',(x,.23,0),(.07,.55,.07))
+    oval(red,(x,.52,0),(.062,.109,.064))
+bake()
+start('balloons')
+for i,c in enumerate([red,'15b9ce',gold]):
+    x=(i-1)*.39
+    y=.44 if i==1 else .12
+    rod(ivory,(0,-.68,0),(x,y,0),.009)
+    oval(c,(x,y,0),(.28,.36,.28),20)
+    rod(c,(x,y-.31,0),(x,y-.39,0),.016,.052)
+bake()
+start('neon','glow')
+tube('ff5c27',[(-.52,-.35,0),(-.52,.37,0),(-.08,-.35,0),(-.08,.37,0)],.047)
+tube('ff5c27',[(.11,-.1,0),(.57,-.1,0)]+[(.34+.23*cos(a*.2),-.1+.24*sin(a*.2),0) for a in range(1,29)],.04)
+bake()
+start('chip')
+box(navy,(0,0,0),(.89,.9,.23))
+box(teal,(0,0,.13),(.71,.71,.04))
+box(brass,(0,0,.165),(.41,.42,.03))
+for i in range(-4,5):
+    for s in sides:
+        box(brass,(i*.092,s*.5,0),(.04,.22,.1))
+        box(brass,(s*.5,i*.092,0),(.22,.04,.1))
+bake()
+start('crown','alloy')
+lathe(brass,[(-.42,.48),(-.37,.56),(-.32,.5),(-.11,.51),(-.08,.54)])
+for i in range(9):
+    a=i*tau/9
+    x,z=cos(a),sin(a)
+    rod(gold,(x*.424,-.1,z*.424),(x*.63,.35,z*.63),.18,.01,5)
+    oval(gold,(x*.63,.36,z*.63),(.062,)*3)
+    oval(red,(x*.51,-.22,z*.51),(.084,)*3)
+bake()
+start('salt')
+lathe(ivory,[(-.55,.32),(-.52,.37),(-.4,.37),(.26,.248),(.31,.245)])
+cyl(teal,.366,-.43,-.32)
+part('lid',finish='alloy')
+lathe(metal,[(.29,.267),(.35,.29),(.48,.26),(.56,.16)])
+for i in range(7):
+    oval(navy,(.23*cos(i*tau/7),.515,.23*sin(i*tau/7)),(.031,)*3)
+bake()
+start('banana')
+for j in range(3):
+    tube(yellow,[(x*.13,.022*x*x-.31+j*.17,(j-1)*.18) for x in range(-5,6)],[.025,.092,.11,.12,.13,.13,.125,.12,.09,.067,.036],8)
+    rod(oak,(.65,.24+j*.17,(j-1)*.18),(.69,.32+j*.17,(j-1)*.18),.039)
+bake()
+start('cell')
+cyl(navy,.295,-.58,.32)
+cyl(copper,.295,.32,.56)
+cyl(metal,.133,.56,.64)
+box(ivory,(0,.09,.3),(.28,.066,.02))
+box(ivory,(0,.09,.3),(.066,.28,.02))
+bake()
+start('coin','alloy')
+rod('d1ebff',(0,0,-.065),(0,0,.06),.6,n=48)
+circle(metal,0,0,.066,.56,.035)
+for i in range(5):
+    a=i*tau/5
+    rod('ebf5ff',(0,0,.08),(.45*sin(a),.45*cos(a),.085),.14,.01,6)
+bake()
+start('pot','alloy')
+lathe(copper,[(-.46,.4),(-.37,.56),(.2,.52),(.24,.57),(.29,.54),(.33,.43),(.37,.12)])
+oval(navy,(0,.43,0),(.133,.089,.13))
+for s in sides:circle(brass,s*.54,.11,0,.149,.038)
+bake()
+start('bone')
+rod(ivory,(-.42,0,0),(.42,0,0),.115)
+for s in sides:
+    for j in sides:oval(ivory,(s*.44,j*.123,0),(.2,.175,.182),16)
+bake()
+for name,c in [('spark','f1ffff'),('flare','ff3321')]:
+    start(name,'glow')
+    for j in range(28):
+        a=tau*j/28
+        b=rnd.uniform(-.69,.69)
+        v=Vector((cos(a),sin(a),b))
+        rod(c,v*.12,v*rnd.uniform(.35,.64),.032,.002)
+        oval(c,v*.69,(.03,)*3,6)
+    oval('ffec91',(0,0,0),(.2,)*3)
+    bake()
+start('drum')
+cyl(red,.5,-.38,.38)
+for s in sides:cyl(ivory,.536,s*.37-.044,s*.37+.044)
+loop(brass,[(.535*cos(i*pi/8),(-1)**i*.35,.535*sin(i*pi/8)) for i in range(16)],.023)
+bake()
+start('bolt','alloy')
+cyl(metal,.22,-.59,.38)
+rod(metal,(0,.34,0),(0,.61,0),.46,n=6)
+tube('cfdae7',[(.223*cos(i*.4),i*.006-.57,.223*sin(i*.4)) for i in range(148)],.039)
+bake()
+start('anvil','alloy')
+box(slate,(0,-.35,0),(.83,.16,.56))
+box('758598',(0,-.09,0),(.49,.54,.4))
+box(slate,(-.13,.21,0),(.91,.31,.52))
+box(metal,(-.13,.385,0),(.96,.065,.55))
+rod(slate,(.31,.22,0),(.77,.35,0),.165,.01,16)
+bake()
+start('can','alloy')
+cyl(metal,.371,-.53,.53)
+for i in range(11):cyl('e2f3ff',.388,i*.104-.54,i*.104-.506)
+bake()
+start('weight')
+lathe(slate,[(-.51,.54),(-.43,.55),(.17,.35),(.23,.28)])
+circle(metal,0,.39,0,.211,.069)
+bake()
+start('foil','alloy')
+for i in range(3):
+    a=tau*i/3
+    box('ccdfff',(.35*cos(a),.35*sin(a),0),(.66,.22,.088),a)
+oval(metal,(0,0,0),(.18,)*3)
+bake()
+start('brush')
+lathe('20abc6',[(-.76,.068),(-.62,.113),(.09,.061),(.27,.097),(.66,.108),(.69,.054)],12)
+for i in range(6):box(ivory if i%2 else '69ffff',(.12,.29+i*.071,.04),(.32,.054,.14))
+bake()
+start('bell','alloy')
+lathe(brass,[(-.44,.56),(-.36,.55),(-.31,.479),(-.23,.4),(.18,.34),(.34,.274),(.411,.118)])
+circle(brass,0,.48,0,.12,.036)
+oval(copper,(0,-.46,0),(.14,)*3)
+bake()
+start('candle')
+cyl(ivory,.175,-.65,.32)
+rod(bark,(0,.3,0),(0,.46,0),.021)
+part('flame',finish='glow')
+lathe(gold,[(.39,.04),(.48,.11),(.58,.09),(.78,.002)])
+bake()

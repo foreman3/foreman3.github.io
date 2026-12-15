@@ -1,0 +1,106 @@
+*{box-sizing:border-box}
+:root{--gold:#ffd68a;--mint:#8ce4ce;--ink:#092631;--line:#f9eed13d;color-scheme:dark}
+body{margin:0;background:#081e27;color:#fff9e9;width:100vw;height:100dvh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font:500 16px/1.45 "Segoe UI",sans-serif}
+main,canvas,#hud{display:block;position:relative;width:100%;height:100%;outline:none}
+body canvas{touch-action:none!important;cursor:grab}
+canvas:active{cursor:grabbing}
+button{font:600 15px/1.2 "Segoe UI",sans-serif;color:inherit;border:1px solid var(--line);border-radius:13px;min-height:44px;padding:0 16px;background:#153d47;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(.76)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary,#target,#visit{background:var(--gold);border:1px solid #fff0be;color:#202826}
+button:hover{border-color:var(--gold);filter:brightness(1.13)}
+button:disabled{cursor:default;filter:none}
+[hidden],.touch,.touch-controls,.paused :is(#hud,.vibecade-mobile-options,.vibecade-mobile-restart,.touch-controls),.touch-device :is(.desk,#tools,#tips){display:none!important}
+small{text-transform:uppercase;font-size:11px;letter-spacing:.16em;font-weight:700;color:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1,h2,#floor,.symbol,h3{font-family:Georgia,serif;font-weight:400;line-height:1.12}
+#hud{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#021b2b4a,transparent 17%,transparent 84%,#051e2938)}
+#hud button{pointer-events:auto}
+#location,#tools,#target,#tips,#note{position:absolute;display:flex;align-items:center;gap:8px}
+#location,#tools button,#tips,#note{background:#041e2ad9;box-shadow:0 4px 24px #00182126;backdrop-filter:blur(16px)}
+#location{top:17px;left:80px;border:1px solid var(--line);border-radius:16px;padding:9px 18px 9px 10px;gap:13px}
+#location small,#floor{display:block}
+#floor{font-size:23px}
+#number{font:normal 27px Georgia,serif;color:var(--gold);min-width:46px;height:46px;border:1px solid;border-radius:50%;display:grid;place-items:center}
+#tools{right:18px;top:18px}
+#tools button{min-width:45px}
+#help-button{opacity:.78}
+#target,#tips,#note{bottom:24px;left:50%;transform:translateX(-50%);border-radius:30px;white-space:nowrap}
+#target{box-shadow:0 6px 25px #0023324d;padding:0 23px}
+#tips,#note{padding:10px 19px;font-size:14px;border:1px solid var(--line)}
+#note{bottom:85px;max-width:94%;white-space:normal;text-align:center}
+#target:not([hidden])+#tips{display:none}
+dialog{padding:0;border:none;color:#fff8e6;background:var(--ink);max-height:94dvh;max-width:95vw;touch-action:pan-y;overscroll-behavior:contain}
+dialog::backdrop{background:#021421aa;backdrop-filter:blur(6px)}
+#instruction-modal{width:100%;max-width:none;height:100%;max-height:none;background:linear-gradient(90deg,#041922fa,#06212be8 24%,#06212b99 41%,transparent 68%),url(court.jpg) 55% center/cover;overflow:auto}
+#instruction-modal[open]{display:grid;align-items:safe center}
+#instruction-modal section{width:min(540px,96vw);padding:40px 14px 40px clamp(30px,6vw,128px);text-shadow:0 2px 6px #021d28}
+h1{font-size:clamp(46px,5.3vw,90px);margin:18px 0 14px;letter-spacing:-.04em}
+#instruction-modal p{font-size:19px;max-width:355px;margin-bottom:27px}
+.rule{display:flex;gap:14px;align-items:center;margin:8px 0}
+.rule b{font:23px Georgia;color:var(--gold);width:35px;height:35px;display:grid;place-items:center;border:1px solid #fff5cd80;border-radius:100%}
+#instruction-modal .directions{font-size:15px;margin:26px 0;color:#f1f7f3}
+#instruction-close{min-height:54px;padding:0 26px;font-size:17px;border-radius:30px}
+#panel{width:min(790px,95vw);border-radius:24px;border:1px solid var(--line);box-shadow:0 24px 90px #0117218a}
+#panel header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:21px 28px;background:#092631;border-bottom:1px solid var(--line)}
+#heading{font-size:33px;margin-top:5px}
+#close{font-size:25px;border-radius:50%;width:44px;padding:0;flex-shrink:0}
+#content{padding:20px 28px 24px}
+#panel.card{width:min(490px,94vw);margin:auto 5vw auto auto}
+.symbol{font-size:clamp(42px,6vw,76px);color:var(--gold)}
+.prompt{font-size:clamp(30px,4vw,48px);color:var(--gold);overflow-wrap:anywhere}
+.compare{margin-bottom:14px}
+.compare button{padding:0 9px;min-height:40px;font-size:17px}
+#content p{margin:10px 0 18px;color:#e0eee9;font-size:17px}
+#content .fine{font-size:14px;color:#b1d4d2}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.levels{display:grid;gap:6px;margin:12px 0}
+.levels button{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:12px;text-align:left;padding:4px 12px;background:linear-gradient(90deg,#0c252edb,#0b2027b0),var(--image) center/cover}
+.levels b{font:24px Georgia;color:var(--gold)}
+.levels button.current{border:1px solid var(--gold)}
+.levels span{font-size:13px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.choices button{font-size:18px;padding:14px 10px}
+.choices .ok{border-color:var(--mint);color:var(--mint);background:#164c46}
+.choices .miss{border-color:#ff9c7e;color:#ffc2af}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:7px;margin:18px 0}
+.tiles button{font-size:14px;padding:10px 4px}
+.tiles strong{display:block;color:var(--gold);font-size:25px;font-family:Georgia}
+#panel .beads{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.beads b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#092631;font-size:13px;box-shadow:inset 0 -4px 5px #0002}
+.touch-device .touch{display:inline!important}
+#panel.card::backdrop{backdrop-filter:none;background:linear-gradient(90deg,#0214210a,#02142133 46%,#02142194)}
+#tour{color:var(--gold)}
+.touch-device #tour{display:none}
+@media(min-width:1100px){#instruction-modal section{width: min(660px,55vw)}}
+@media(max-width:900px){
+ #panel.card::backdrop{background:#021421bb}
+ #panel.card{width:min(620px,95vw)}
+}
+.touch-device .touch-controls{display:flex;pointer-events:none}
+.actions button{width:108px;min-height:45px;height:clamp(45px,14vh,68px);pointer-events:auto}
+.touch-device #location{left:7px;top:7px;padding:5px 10px 5px 6px;gap:8px}
+.touch-device #number{font-size:20px;min-width:36px;height:36px}
+.touch-device #floor{font-size:17px}
+.touch-device #location small{font-size:9px}
+.touch-device #target{bottom:8px;font-size:13px;max-width:98%;white-space:normal}
+.touch-device #note{bottom:56px;font-size:12px;padding:5px 12px}
+.touch-device.paused main{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important}
+#portrait{background:var(--ink);padding:30px;text-align:center}
+@media(orientation:landscape){
+ body.touch-device:not(.paused) main#playfield{width:calc(100% - 2 * var(--vibecade-control-rail,136px))!important;height:calc(100% - 8px)!important;max-width:none!important;max-height:none!important;flex:none}
+ body.touch-device:not(.vibecade-joystick-rails):not(.paused) .touch-controls{position:fixed;inset:0;justify-content:space-between;align-items:center;padding:0 12px 0 5px}
+ .touch-device:not(.vibecade-joystick-rails) .actions{display:grid;gap:6px}
+}
+@media(max-height:640px),(max-width:900px){
+ #instruction-modal section{padding:14px 24px;width:min(455px,100vw)}
+ #instruction-modal{background-image:linear-gradient(90deg,#041922fc,#06212bdd 40%,transparent 99%),url(court.jpg)}
+ #instruction-modal p,#instruction-modal .directions{font-size:14px;margin:6px 0 12px}
+ .rule{font-size:14px;margin:3px 0}.rule b{font-size:17px;width:24px;height:24px}
+ h1{font-size:38px;margin:6px 0}#instruction-close{min-height:43px;font-size:15px}
+ #panel header{padding:9px 16px}#heading{font-size:24px}#content{padding:12px 16px}
+ #content p{font-size:15px;margin:5px 0 10px}.choices button{padding:6px 4px;font-size:16px}
+ #panel.card{margin:auto}#panel small{font-size:10px}
+}
+@media(max-width:780px){#tools button{min-width:36px;padding:0 9px}#tools{gap:4px;right:8px}#floor{font-size:17px}#tips{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

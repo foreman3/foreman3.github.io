@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Palace of Tides · VibeCade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+  <button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+  <div id="flyout-panel" class="flyout-panel"></div>
+</nav>
+<main id="playfield">
+  <canvas tabindex="0" aria-label="First-person chemistry walk. Use WASD to walk and arrow keys to look. E inspects a stop, L opens the lift."></canvas>
+  <div id="hud">
+    <div id="location"><b id="number"></b><div><small id="kind"></small><strong id="floor"></strong></div></div>
+    <div id="tools">
+      <button id="tour" title="Take a guided walk (G)">Tour</button>
+      <button id="lift" title="Palace lift (L)">⇅ &nbsp;Lift</button>
+      <button id="review" title="Recall practice (P)">Practice</button>
+      <button id="sound" title="Sound (M)" aria-label="Toggle sound">♫</button>
+      <button id="restart-button" title="Return to lake (R)" aria-label="Return to lake">↻</button>
+      <button id="help-button" title="Walking guide" aria-label="Show instructions">?</button>
+    </div>
+    <button id="target"></button>
+    <div id="tips">WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; Select a sculpture to visit</div>
+    <div id="note" role="status" hidden></div>
+  </div>
+</main>
+<div class="touch-controls">
+  <div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+  <div class="actions"><button id="visit">Visit</button><button id="touch-lift">⇅ Lift</button><button id="touch-quiz">Practice</button></div>
+</div>
+<dialog id="instruction-modal" aria-labelledby="name">
+  <section>
+    <small>VibeCade &nbsp; / &nbsp; Chemistry memory palace</small>
+    <h1 id="name">Palace of Tides</h1>
+    <p>Find 60 symbols across nine worlds. The floor tells you the charge.</p>
+    <div class="rule"><b>↑</b> Positive ions rise into sunlight.</div>
+    <div class="rule"><b>0</b> Neutral atoms stay by the lake.</div>
+    <div class="rule"><b>↓</b> Negative ions dive below.</div>
+    <p class="directions"><span class="desk">Walk with WASD. Drag or use arrows to look. Click a sculpture or press E to visit. L opens the lift.</span><span class="touch">Walk with the stick. Drag the view to look around. Tap a sculpture or Visit. Use Lift to change floors.</span></p>
+    <button class="primary" id="instruction-close" autofocus>Enter the palace &nbsp; →</button>
+  </section>
+</dialog>
+<dialog id="panel" aria-labelledby="heading">
+  <header><div><small id="eyebrow"></small><h2 id="heading"></h2></div><button id="close" aria-label="Return to the walk">×</button></header>
+  <section id="content"></section>
+</dialog>
+<dialog id="portrait" aria-label="Rotate device">Turn your device sideways to explore the palace.</dialog>
+<script src="../flyout.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
