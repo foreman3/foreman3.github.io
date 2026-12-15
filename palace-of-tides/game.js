@@ -1,5 +1,5 @@
 import '../mobile-fullscreen.js?v=15';
-import {floors,level,sign,stops,beads,atomColors} from './chemistry.js';
+import {floors,level,sign,stops,related,atomColors} from './chemistry.js';
 import {world,spot,clamp} from './world.js';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -11,6 +11,7 @@ const saveKey='tides-notebook-1',sessionKey='tides-visit';
 let data={},seen=false;
 try{data=JSON.parse(localStorage.getItem(saveKey))||{};seen=!!sessionStorage.getItem(sessionKey)}catch{}
 const visited=new Set(data.visited||[]),known=new Set(data.known||[]);
+let hiddenSigns=false;
 let muted=!!data.muted,q=0,elapsed=0,last=0,drag,jx=0,jy=0,near,gate,timeout,ctx,mix,filter,walk;
 function save(){
   try{localStorage.setItem(saveKey,JSON.stringify({visited:[...visited],known:[...known],muted}))}catch{}
@@ -101,7 +102,7 @@ function travel(n,entry){
     const p=spot(entry);
     Object.assign(player,{x:p.x*.25,z:p.z+2.72,yaw:Math.sign(p.x)*.75,pitch:-.102});
   }
-  view.build(q);view.mark(visited);syncFloor();
+  view.build(q);view.mark(visited);view.hideSigns(hiddenSigns);syncFloor();
   $('target').hidden=true;$('note').hidden=true;
   if(!paused()){audio();chime(392*2**(q/12));if(!entry)note(level(q).cue)}
 }
@@ -125,12 +126,6 @@ function show(title,eyebrow,compact=false){
   if(!panel.open)panel.showModal();
   panel.scrollTop=0;$('close').focus({preventScroll:true});status();
 }
-// The spatial route stays fixed. Related stops can also be compared across
-// floors, including ions whose spelling changes when oxygen is added.
-const families=[
-  ['NO₂','NO₃','N'],['S','SO₃','SO₄','HSO₄'],['P','PO₄','H₂PO₄'],
-  ['Cl','ClO','ClO₂','ClO₃','ClO₄'],['O','O₂'],['CO₃','HCO₃'],['CrO₄','Cr₂O₇']
-];
 function node(tag,text,cls='',parent=body){
   const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el;
 }
@@ -138,9 +133,10 @@ function button(label,fn,parent=body,cls=''){
   const b=node('button',label,cls,parent);b.onclick=fn;return b;
 }
 function lift(){
-  show('Palace lift',visited.size+' of 60 visited   ·   '+known.size+' recalled');
+  show('Palace lift',visited.size+' of '+stops.length+' visited   ·   '+known.size+' recalled');
   const row=node('div','','row');
   button('Guided walk',tour,row,'primary');
+  button(hiddenSigns?'Show signs':'Hide signs',toggleSigns,row);
   button('Practice',()=>practice(),row,'primary');
   button('Guide',()=>{resume();openGuide()},row);
   const sound=button(muted?'Sound off':'Sound on',()=>{mute();sound.textContent=muted?'Sound off':'Sound on'},row);
@@ -151,10 +147,13 @@ function lift(){
     node('b',sign(f.q),'',b);node('strong',f.name,'',b);
     node('span',f.stops.filter(s=>visited.has(s.id)).length+' / '+f.stops.length+'   ›','',b);
   }
-  node('p','Above the lake are positive ions (cations). Below are negative ions (anions). Each floor shows net charge. An element can form more than one ion.','fine');
+  node('p','Positive ions rise. Negative ions dive. A white H hat stands for hydrogen and a red O ring for oxygen. The floor always gives the charge on the whole ion.','fine');
 }
-// A short guided route curves around the central fountain and stops at
-// each sculpture. Steering by hand always returns control immediately.
+function toggleSigns(){
+  hiddenSigns=!hiddenSigns;view.hideSigns(hiddenSigns);resume();
+  note(hiddenSigns?'Name each picture, then visit to reveal the answer.':'Signs restored.');
+}
+// Steering by hand immediately returns control during a guided walk.
 function tour(){
   resume();travel(q);guideTo(level(q).stops[0]);
 }
@@ -201,31 +200,38 @@ function directory(f){
   const list=node('div','','tiles');
   for(const s of f.stops){
     const b=button('',()=>{resume();travel(f.q,s)},list);
-    node('strong',s.formula,'',b);node('span',(visited.has(s.id)?'✓ ':'')+s.name,'',b);
+    node('strong',hiddenSigns?'Stop '+(s.index+1):s.formula,'',b);
+    node('span',(visited.has(s.id)?'✓ ':'')+(hiddenSigns?'Visit':s.name),'',b);
   }
   node('p','Choose a stop to stand beside it. A check marks a stop you’ve opened.','fine');
 }
 function detail(s){
   if(!s)return;
-  const f=level(s.q);visited.add(s.id);save();view.mark(visited);syncFloor();
+  const f=level(s.q);visited.add(s.id);save();view.mark(visited);view.hideSigns(hiddenSigns);syncFloor();
   show(s.name,f.name+'   /   '+(s.index+1)+' of '+f.stops.length,true);
-  node('div',s.formula,'symbol');node('p',s.hint);
-  if(!s.model){
+  const story=node('div','','story');
+  story.append(view.portrait(s));
+  const text=node('div','','',story);
+  node('div',s.formula,'symbol',text);
+  node('h3',s.cue,'cue',text);
+  node('p',s.hint);
+  if(s.atoms.length>1){
     const line=node('div','','beads');
-    for(const a of beads(s)){
+    for(const a of s.atoms){
       const bead=node('b',a,'',line);bead.style.background='#'+atomColors[a].toString(16).padStart(6,'0');
       if(['C','N'].includes(a))bead.style.color='white';
     }
-    node('p','Beads count atoms. The raised sign and number give the charge of the whole group.','fine');
   }
-  const related=stops.filter(a=>a!==s&&(a.base===s.base||families.some(group=>group.includes(a.base)&&group.includes(s.base))));
-  node('p',s.q?'Net charge '+sign(s.q):'Neutral atom · charge 0','fine');
-  if(related.length){
+  node('p',(s.q?'Net charge '+sign(s.q):'Neutral atom · charge 0')+(s.atoms.length>1?'   ·   '+s.atoms.length+' atoms in this ion':''),'fine');
+  const others=related(s);
+  if(others.length){
     const compare=node('div','','row compare');
     node('small','Compare','',compare);
-    for(const other of related){
+    for(const other of others){
       const b=button(other.formula,()=>{resume();travel(other.q,other);inspect(other)},compare);
       b.title=other.name+' · Floor '+sign(other.q);
+      b.setAttribute('aria-label',other.name+' '+other.formula);
+      b.prepend(view.portrait(other));
     }
   }
   const row=node('div','','row');
@@ -233,7 +239,7 @@ function detail(s){
   const next=f.stops[s.index+1];
   button(next?'Next stop →':'Palace lift',next?()=>{resume();travel(q,s);guideTo(next)}:lift,row);
   chime(523);
-  if(visited.size===60)node('p','All 60 stops visited. Try recalling the symbols away from their landmarks.','fine');
+  if(visited.size===stops.length)node('p','All '+stops.length+' stops visited. Try recalling the symbols away from their landmarks.','fine');
 }
 // Each short round alternates recall directions. Nothing is locked by a score.
 const shuffle=a=>{
@@ -242,15 +248,17 @@ const shuffle=a=>{
   return a;
 };
 function practice(pool=stops){
-  show('Recall practice','Untimed   /   '+known.size+' of 60 recalled');
-  node('p','Picture the landmark before choosing. A missed stop comes back at the end.');
+  show('Recall practice','Untimed   /   '+known.size+' of '+stops.length+' recalled');
+  node('p','Try the picture round to recall a formula from the sculpture and its floor. Missed stops return at the end.');
   const choices=node('div','','choices');
   for(const [i,label] of ['Find the charge','Name the symbol','Find the formula','Mixed review','Recall, then reveal'].entries()){
     button((i+1)+'  ·  '+label,()=>round(pool,i),choices);
   }
+  button('Picture round',()=>round(pool,5),choices,'primary');
   const seenStops=stops.filter(s=>visited.has(s.id));
   if(seenStops.length)button('Visited stops only',()=>round(seenStops,3),choices);
   button('Palace lift',lift);
+  button(hiddenSigns?'Show signs on the walk':'Walk with signs hidden',toggleSigns);
   node('p',pool===stops?'Five stops per round. Try these again tomorrow without looking at the floor guide.':'Reviewing '+level(pool[0].q).name+'.','fine');
 }
 function round(pool,mode){
@@ -261,23 +269,31 @@ function round(pool,mode){
     const s=i<list.length?list[i]:retry[i-list.length];
     if(!s){
       show(total+' of '+list.length+' on the first try','Round complete');
-      node('p','You’ve recalled '+known.size+' of 60 stops. Return later to see what stuck.');
+      node('p','You’ve recalled '+known.size+' of '+stops.length+' stops. Return later to see what stuck.');
       const row=node('div','','row');
       button('Another round',()=>round(pool,mode),row,'primary');button('Practice menu',()=>practice(pool),row);button('Walk',resume,row);return;
     }
-    const kind=mode>=3?i%3:mode;
+    const kind=mode===5?(s.base==='Ne'?1:2):mode>=3?i%3:mode;
     const label=a=>a.q===0?a.name+' atom':a.name.endsWith(' ion')?a.name:a.name+' ion';
     const answer=a=>[sign(a.q),label(a),a.formula][kind];
-    show(['What is the net charge?','What is the name?',s.q?'Which ion?':'Which element symbol?'][kind],i<list.length?'Stop '+(i+1)+' of '+list.length:'Second look');
-    node('h3',kind===1?s.formula:label(s),kind===1?'symbol':'prompt');
-    const choices=node('div','','choices');
-    const similar=shuffle(stops.filter(a=>a.base===s.base||a.name.slice(0,4)===s.name.slice(0,4)));
+    show(mode===5?(kind===1?'Which element lights up?':'Which formula fits the picture?'):['What is the net charge?','What is the name?',s.q?'Which ion?':'Which element symbol?'][kind],i<list.length?'Stop '+(i+1)+' of '+list.length:'Second look');
+    const question=node('div','',mode===5?'picture-question':'');
+    if(mode===5){
+      const clue=node('div','','clue',question);
+      clue.append(view.portrait(s));
+      node('strong','Floor '+sign(s.q)+' · '+level(s.q).name,'',clue);
+      const hint=button('Give me a clue',()=>{hint.remove();node('p',s.cue,'cue',clue)},clue);
+    }else node('h3',kind===1?s.formula:label(s),kind===1?'symbol':'prompt',question);
+    const choices=node('div','','choices',question);
+    const similar=mode===5?[...shuffle(related(s).filter(a=>a.q===s.q)),...shuffle(level(s.q).stops),...shuffle(related(s))]:
+      shuffle(related(s));
     const alternatives=[...new Set([...similar,...shuffle(stops)].map(answer))].filter(x=>x!==answer(s));
     const options=shuffle([answer(s),...alternatives.slice(0,mode===0?2:3)]);
     function respond(right){
       if(right){known.add(s.id);if(i<list.length)total++;chime(587)}
       else {known.delete(s.id);if(i<list.length)retry.push(s)}
       save();
+      if(mode!==5)body.append(view.portrait(s));
       node('p',(right?'Correct. ':'Remember ')+s.name+' · '+s.formula+' · '+sign(s.q)+' in '+level(s.q).name+'. '+s.hint);
       const next=button('Continue →',()=>{i++;ask()},body,'primary');next.focus();
     }
@@ -348,7 +364,7 @@ function move(dt){
   if(!stairs)p.z=Math.max(p.z,view.end+.15);
   p.height=dir*Math.max(0,view.end-p.z)*.4167;
   if(p.z<=view.end-3.15){travel(q+dir);return}
-  const label=gate!==null?'Go to '+sign(gate)+' · '+level(gate).name:near?'Visit '+near.name:'';
+  const label=gate!==null?'Go to '+sign(gate)+' · '+level(gate).name:near?(hiddenSigns?'Reveal stop '+(near.index+1):'Visit '+near.name):'';
   const target=$('target');
   if(target.textContent!==label)target.textContent=label;
   target.hidden=!label;$('tips').hidden=elapsed>12;
@@ -370,7 +386,7 @@ $('lift').onclick=$('touch-lift').onclick=lift;
 $('visit').onclick=$('target').onclick=interact;
 window.addEventListener('keydown',e=>{
   if(paused()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('.flyout-nav'))return;
-  const action={KeyL:lift,KeyG:tour,KeyP:()=>practice(),KeyM:mute,KeyR:()=>travel(0),KeyE:interact,Slash:openGuide}[e.code];
+  const action={KeyL:lift,KeyB:toggleSigns,KeyG:tour,KeyP:()=>practice(),KeyM:mute,KeyR:()=>travel(0),KeyE:interact,Slash:openGuide}[e.code];
   if(action){e.preventDefault();if(!e.repeat)action();return}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','PageUp','PageDown','ShiftLeft'].includes(e.code)){
     e.preventDefault();keys.add(e.code);

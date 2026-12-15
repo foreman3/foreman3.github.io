@@ -4,11 +4,19 @@ The palace uses mental associations and an optional guided route. The floor numb
 
 ## Chemistry
 
-The 60 entries are a selection for introductory study, not a measured frequency ranking. Ten neutral symbols sit at the entrance. Twenty positive ions and thirty negative ions occupy the eight other floors. The uppermost and lowest floors include extensions such as lead(IV) and ferrocyanide. Some ions are formal constituents of compounds. The display does not imply that they all occur as isolated particles in water.
+The 100 entries cover introductory chemistry and some extensions. They are a study selection, not a frequency ranking. Ten neutral symbols sit at the entrance. Thirty-eight positive ions and fifty-two negative ions occupy the eight other floors. The uppermost and lowest floors include extensions such as lead(IV) and ferrocyanide. Some ions are formal constituents of compounds. The display does not imply that they all occur as isolated particles in water.
 
 The content in `chemistry.js` was checked against the [University of Wisconsin common charges](https://www2.chem.wisc.edu/deptfiles/genchem/netorial/rottosen/tutorial/modules/chemical_reactions/module4_2/charges2.htm), [University of Texas ion tables](https://ch301.cm.utexas.edu/data/ions.php) and [Eastern Illinois University chemistry tutorial](https://www.eiu.edu/eiuchem/forms/tutorial2.pdf). The [Open University discussion of ions](https://www.open.edu/openlearn/mod/oucontent/view.php?id=72184&section=3.3) explains the distinction between valency and charge.
 
-The app stores visited and recalled stop IDs in local storage. Keep array order stable when editing these entries. The first-visit flag is session scoped. Practice offers multiple choice in both directions and a final self-assessed recall option. A check on a sign means the learner opened that stop.
+Additional references include [Texas State](https://gato-docs.its.txst.edu/jcr%3A58ec13cc-29e4-40e0-8a5c-2ef3ec5e673b/Learning%20the%20Common%20Ions.pdf), [Chandler-Gilbert Community College](https://www.cgc.edu/sites/default/files/inline-files/names-and-formulas-of-common-lons.pdf), [Cerritos College](https://www.cerritos.edu/academics/divisions/sem/chemistry/chem_100/Handouts/Polyatomic%20Ions.pdf), [McLean High School](https://mcleanhs.fcps.edu/sites/default/files/media/inline-files/Ion%20list%20and%20practice.pdf) and [New Mexico Tech](https://nmt.edu/academics/chemistry/people/jaltig/docs/CommonIons.pdf).
+
+## Using the pictures
+
+Try the knight in Coral Passage. Two glowing rings give “knight light” for nitrite. A fork and three rings give “knight ate” for nitrate. Both live on the same floor. Tap a comparison picture to travel to its partner. On the pirate pea, four red oxygen rings stay put as each white hydrogen hat lifts phosphate up a floor. The props are specific to the story. On the metal floors, repeated objects often cue the charge on a single ion. Check the formula and atom counts on the card to tell these apart.
+
+Choose **Hide signs** in the lift or press **B** to name a sculpture before opening the card. **Practice → Picture round** shows the sculpture and floor, with an optional spoken-style clue. Other modes test the charge, name or formula and allow self-assessment. A [picture guide](screenshots/memory-guide.jpg) shows all 100 stops from the highest floor down.
+
+The app stores visited and recalled stop IDs in local storage. Keep array order stable when editing these entries. The first-visit flag is session scoped. A check on a sign means the learner opened that stop.
 
 ## Building the art
 
@@ -18,7 +26,7 @@ From the repository root with Blender 5.2 on PATH, run
 blender --background --factory-startup --python-exit-code 1 --python palace-of-tides/art/build.py
 ```
 
-An optional `-- <new-file.blend>` saves the editable scene. The shared model-shop exporter packs 35 assemblies with per-vertex occlusion into `models.js`. The sources in `art/` use meters, +Y up and +Z facing the visitor. The runtime uses the arcade's Three.js build and license in the local vendor folder.
+An optional `-- <new-file.blend>` saves the editable scene. The shared model-shop exporter packs 80 assemblies with per-vertex occlusion into `models.js`. The characters and props in `art/characters.py` combine with the older keepsakes in `sculpture.js`. Both the walk and the portrait renderer use the same scene for each stop. The sources in `art/` use meters, +Y up and +Z facing the visitor. The runtime uses the arcade's Three.js build and license in the local vendor folder.
 
 The built-in ImageGen tool made the following images. All assets load locally.
 
@@ -29,4 +37,4 @@ The built-in ImageGen tool made the following images. All assets load locally.
 
 ## Verification
 
-From the repository root run `node palace-of-tides/tests/catalog.cjs`. For browser checks install Playwright for Python and use Chrome with `python palace-of-tides/tests/walk.py 1 2 3 4 -1 -2 -3 -4 stairs check`. The test starts its own temporary loopback server and saves views in the system temporary directory under `tides-check`. The palace is available directly at `/palace-of-tides/` and is intentionally omitted from the arcade menus and offline inventory.
+From the repository root run `node palace-of-tides/tests/catalog.cjs`. For browser checks install Playwright for Python and use Chrome with `python palace-of-tides/tests/walk.py 1 2 3 4 -1 -2 -3 -4 portraits stairs check`. The test starts its own temporary loopback server and saves views in the system temporary directory under `tides-check`. The optional `portraits` argument renders the full picture guide, a numbered contact sheet and selected study cards. The palace is available directly at `/palace-of-tides/` and is intentionally omitted from the arcade menus and offline inventory.

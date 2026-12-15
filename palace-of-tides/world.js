@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {frameBudget,unpack} from '../outdoors.js';
-import models from './models.js';
-import {atomColors,beads,level,sign} from './chemistry.js';
+import {model,sculpture} from './sculpture.js';
+import {level,sign} from './chemistry.js';
 
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const tau=2*Math.PI;
@@ -28,26 +28,10 @@ const halo=painted(128,128,c=>{
   g.addColorStop(0,'white');g.addColorStop(.22,'#ffffff80');g.addColorStop(1,'#ffffff00');
   c.fillStyle=g;c.fillRect(0,0,128,128);
 });
-const modelParts=new Map();
+
 const marble=image('marble.jpg'),plants=image('plants.png');
 marble.wrapT=marble.wrapS=T.RepeatWrapping;marble.anisotropy=8;
 const stone=0xf2dfc6,brass=0xe7ac57,blue=0x123b47;
-function model(name){
-  if(!modelParts.has(name)){
-    const g=new T.Group();
-    for(const record of models[name]){
-      const [,finish,offset]=record;
-      const m=finish==='glow'?new T.MeshBasicMaterial({vertexColors:true}):
-        new T.MeshStandardMaterial({vertexColors:true,metalness:finish==='alloy'?.64:.04,
-          roughness:finish==='glass'?.09:finish==='alloy'?.29:finish==='paint'?.36:.74,
-          ...(finish==='glass'?{transparent:true,opacity:.79,emissive:0x614931}:{} )});
-      const o=new T.Mesh(unpack(T,record),m);o.position.set(...offset);
-      o.castShadow=o.receiveShadow=true;g.add(o);
-    }
-    modelParts.set(name,g);
-  }
-  return modelParts.get(name).clone();
-}
 export function spot(s){
   const row=Math.floor(s.index/2);
   return {x:s.index%2?3.35:-3.35,z:row?-17.5-6*(row-1):-5.5};
@@ -59,6 +43,41 @@ export function world(canvas){
   renderer.shadowMap.autoUpdate=false;
   const camera=new T.PerspectiveCamera(63,1,.055,185);
   const budget=frameBudget(mobile,resize);
+  // Reuse the 3D objects for picture quizzes. The tiny offscreen stage
+  // leaves out all of the answer signs and never moves the walk camera.
+  const studio=new T.Scene(),lens=new T.OrthographicCamera(-1.05,1.05,1.05,-1.05,.1,12);
+  const size=320;
+  const target=new T.WebGLRenderTarget(size,size,{colorSpace:T.SRGBColorSpace,samples:mobile?0:4});
+  const pixels=new Uint8Array(size*size*4);
+  const key=new T.DirectionalLight(0xffeed7,2.26),rim=new T.DirectionalLight(0x81deff,2.62);
+  key.position.set(-3,5,6);rim.position.set(3,3,-3);lens.position.z=5;
+  studio.add(key,rim,new T.HemisphereLight(0xfff9f1,0xb4d7fe,1.87));
+  const portraits=new Map();
+  function portrait(s){
+    const card=document.createElement('canvas');
+    card.width=card.height=size;card.className='portrait-art';
+    card.setAttribute('role','img');card.setAttribute('aria-label',s.cue);
+    if(portraits.has(s.id)){
+      card.getContext('2d').drawImage(portraits.get(s.id),0,0);
+      return card;
+    }
+    const {group}=sculpture(s);
+    studio.add(group);
+    const old=renderer.getRenderTarget(),alpha=renderer.getClearAlpha();
+    renderer.setRenderTarget(target);renderer.setClearAlpha(0);
+    renderer.render(studio,lens);
+    renderer.readRenderTargetPixels(target,0,0,size,size,pixels);
+    renderer.setRenderTarget(old);renderer.setClearAlpha(alpha);
+    studio.remove(group);
+    const ctx=card.getContext('2d'),image=ctx.createImageData(size,size);
+    const stride=size*4;
+    for(let j=0;j<size;j++)image.data.set(pixels.subarray(j*stride,(j+1)*stride),(size-1-j)*stride);
+    ctx.putImageData(image,0,0);
+    // Bound the thumbnail cache even if every stop is visited.
+    if(portraits.size>=12)portraits.delete(portraits.keys().next().value);
+    portraits.set(s.id,card);
+    return card;
+  }
   let scene,animations,signs,resources,end,q,sky;
   const clock={value:0};
   function resize(){
@@ -399,37 +418,29 @@ export function world(canvas){
         }
       });
     }
-    // A fixed landmark at each stop. The beads encode composition only.
+    // Only pose the miniatures near the walker in longer galleries.
     for(const s of f.stops){
       const {x,z}=spot(s);
       shadow(x,z,3.7);
       const base=place(new T.Group(),x,0,z);
       base.rotation.y=-Math.sign(x)*.78;
       object('plinth',0,0,0,1,base);
-      const sculpture=place(new T.Group(),0,1.98,0,base);
-      if(s.model){
-        const count=['anvil','pot','can','weight'].includes(s.model)?s.q:1;
-        for(let i=0;i<count;i++){
-          const a=i*tau/count;
-          const o=object(s.model,count===1?0:count===2?(i-.5)*.99:.56*Math.sin(a),count<3?0:.54*Math.cos(a),0,count===1?1.12:count===2?.69:.57,sculpture);
-          if(['rocket','pencil','bone','bolt','brush'].includes(s.model))o.rotation.z=-.41;
-        }
-      }else{
-        const list=beads(s),n=list.length-1;
-        const bead=(sym,x,y,r)=>ball(x,y,0,r,atomColors[sym],sculpture);
-        bead(list[0],0,0,.34);
-        for(let i=0;i<n;i++){
-          const a=tau*i/n;
-          bead(list[i+1],.69*Math.sin(a),.69*Math.cos(a),Math.min(.252,1.88/n));
-        }
-      }
+      const stage=place(new T.Group(),0,2.06,0,base,1.07);
+      const {group,pose}=sculpture(s);
+      stage.add(group);
       animations.push(t=>{
-        base.rotation.y=Math.atan2(camera.position.x-x,camera.position.z-z);
-        sculpture.rotation.y=.39*Math.sin(t*.8+s.id);
-        sculpture.position.y=1.98+.077*Math.sin(t*1.4+s.id);
+        const dz=camera.position.z-z;
+        base.visible=Math.abs(dz)<(mobile?32:49);
+        if(!base.visible)return;
+        base.rotation.y=Math.atan2(camera.position.x-x,dz);
+        if(Math.abs(dz)<19){
+          pose(t+s.id);
+          stage.rotation.y=.196*Math.sin(t*.8+s.id);
+          stage.position.y=2.06+.046*Math.sin(t*1.4+s.id);
+        }
       });
       const panel=plaque(base,s.formula,s.name,false);
-      signs.push({s,base,panel,sculpture,visited:false,paint:plaque});
+      signs.push({s,base,panel,visited:false,paint:plaque});
     }
     for(const dir of sides){
       const next=q+dir;
@@ -483,6 +494,9 @@ export function world(canvas){
       entry.panel=entry.paint(entry.base,entry.s.formula,entry.s.name,true);
     }
   }
+  function hideSigns(hidden){
+    for(const entry of signs)entry.panel.visible=!hidden;
+  }
   function draw(p,dt,time){
     budget.sample(dt);clock.value=time;
     camera.position.set(p.x,1.68+p.height,p.z);
@@ -502,5 +516,5 @@ export function world(canvas){
     }
   }
   resize();new ResizeObserver(resize).observe(canvas);
-  return {build,draw,pick,resize,mark,get end(){return end}};
+  return {build,draw,pick,resize,mark,portrait,hideSigns,get end(){return end}};
 }

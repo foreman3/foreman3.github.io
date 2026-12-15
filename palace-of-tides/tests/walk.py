@@ -44,9 +44,73 @@ with sync_playwright() as pw:
         p.locator('#instruction-close').click(timeout=5000)
         p.wait_for_load_state('networkidle')
         snap('lake')
-        for q in map(int,(arg for arg in sys.argv[1:] if arg not in ['check','stairs'])):
+        for q in map(int,(arg for arg in sys.argv[1:] if arg not in ['check','stairs','portraits'])):
             go(q)
             snap(q)
+        if 'portraits' in sys.argv:
+            p.keyboard.press('l')
+            p.locator('.levels button').nth(4).click()
+            p.locator('.tiles button').nth(7).click()
+            p.wait_for_selector('#target:visible')
+            p.keyboard.press('e')
+            snap('neon')
+            p.keyboard.press('Escape')
+            p.keyboard.press('p')
+            p.get_by_text('Picture round',exact=True).click()
+            snap('picture')
+            p.get_by_text('Give me a clue',exact=True).click()
+            p.locator('.choices button').first.click()
+            assert p.locator('.choices .ok').count()==1
+            p.keyboard.press('Escape')
+            p.keyboard.press('l')
+            p.locator('.levels button').nth(5).click()
+            p.locator('.tiles button').nth(7).click()
+            p.wait_for_selector('#target:visible')
+            for prefix in ['Reveal stop','Visit Nitrate']:
+                p.keyboard.press('b')
+                p.wait_for_function("prefix=>document.querySelector('#target').textContent.startsWith(prefix)",arg=prefix)
+            p.keyboard.press('e')
+            snap('nitrate-card')
+            p.keyboard.press('Escape')
+            # Contact sheet made from the same studio renderer as practice.
+            p.keyboard.press('p')
+            p.evaluate("""async () => {
+                const {stops}=await import('./chemistry.js');
+                const {world}=await import('./world.js');
+                const studio=world(document.createElement('canvas'));
+                const sheet=document.createElement('canvas');
+                sheet.width=1600;sheet.height=1800;
+                const c=sheet.getContext('2d');
+                c.fillStyle='#153d47';c.fillRect(0,0,1600,1800);
+                c.textAlign='center';c.fillStyle='white';c.font='18px sans-serif';
+                for(const s of stops){
+                    let x=s.id%10*160,y=Math.floor(s.id/10)*180;
+                    c.drawImage(studio.portrait(s),x,y,160,160);
+                    c.fillText(s.id+'  '+s.formula,x+80,y+170);
+                }
+                window.sheet=sheet.toDataURL('image/jpeg',.93).split(',')[1];
+                sheet.width=3040;sheet.height=3550;
+                c.fillStyle='#061c28';c.fillRect(0,0,sheet.width,sheet.height);
+                c.fillStyle='#fff7dc';c.font='bold 60px Georgia';c.fillText('Palace of Tides',32,81);
+                c.font='34px Arial';c.textAlign='right';
+                c.fillText('100 memory pictures    /    Read the floor from the charge. Cover the words and try again.',3008,78);
+                c.textAlign='center';
+                [...stops].sort((a,b)=>b.q-a.q).forEach((s,i)=>{
+                    const x=i%10*300+170,y=Math.floor(i/10)*340+120;
+                    c.fillStyle=s.q>0?'#433735':s.q<0?'#103947':'#193e38';
+                    c.beginPath();c.roundRect(x-145,y,290,330,18);c.fill();
+                    c.drawImage(studio.portrait(s),x-106,y,212,212);
+                    c.fillStyle=s.q>0?'#ffc977':s.q<0?'#8aeaff':'#aff2c9';
+                    c.font='bold 39px Arial';c.fillText(s.formula,x,y+237,264);
+                    c.font='bold 27px Arial';c.fillStyle='#fff9ed';c.fillText(s.name,x,y+273,264);
+                    c.font='22px Arial';c.fillStyle='#cddfe5';c.fillText(s.cue,x,y+308,266);
+                });
+                window.guideData=sheet.toDataURL('image/jpeg',.93).split(',')[1];
+            }""")
+            import base64
+            (out/'memory-guide.jpg').write_bytes(base64.b64decode(p.evaluate('window.guideData')))
+            (out/'cast.jpg').write_bytes(base64.b64decode(p.evaluate('window.sheet')))
+            p.keyboard.press('Escape')
         if 'stairs' in sys.argv:
             # The last stop in this gallery faces left. Use the view drag
             # to look down the hall, then head to the up and down portals.
@@ -99,8 +163,9 @@ with sync_playwright() as pw:
             snap('nitrate')
             p.keyboard.press('e')
             snap('ion')
+            assert p.locator('.compare button canvas').count()==4
             p.locator('.compare button').first.click()
-            assert p.locator('#heading').text_content().startswith('Nitr')
+            assert p.locator('#heading').text_content()=='Nitrite'
             p.keyboard.press('Escape')
             for i in range(5):
                 p.keyboard.press('p')
@@ -120,6 +185,8 @@ with sync_playwright() as pw:
                     p.get_by_text('Continue →',exact=True).click()
                     assert '5 of 5' in p.locator('#heading').text_content()
                 p.keyboard.press('Escape')
+            saved=p.evaluate("JSON.parse(localStorage.getItem('tides-notebook-1')).visited")
+            assert 37 in saved and 36 in saved
             p.reload()
             p.wait_for_selector('#lift:visible')
             assert not p.locator('#instruction-modal').is_visible()
@@ -162,6 +229,12 @@ with sync_playwright() as pw:
             p.wait_for_selector('#target:visible')
             p.locator('#visit').tap()
             snap('mobile-detail')
+            p.locator('#close').tap()
+            p.locator('#touch-quiz').tap()
+            p.get_by_text('Picture round',exact=True).tap()
+            snap('picture-mobile')
+            p.locator('.choices button').first.tap()
+            p.get_by_text('Continue →',exact=True).tap()
             p.locator('#close').tap()
             p.set_viewport_size({'width':390,'height':844})
             p.wait_for_selector('#portrait:visible')

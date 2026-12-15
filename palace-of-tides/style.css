@@ -50,7 +50,13 @@ h1{font-size:clamp(46px,5.3vw,90px);margin:18px 0 14px;letter-spacing:-.04em}
 .symbol{font-size:clamp(42px,6vw,76px);color:var(--gold)}
 .prompt{font-size:clamp(30px,4vw,48px);color:var(--gold);overflow-wrap:anywhere}
 .compare{margin-bottom:14px}
-.compare button{padding:0 9px;min-height:40px;font-size:17px}
+.compare button{padding:3px 6px 6px;min-width:61px;font-size:16px}
+#panel .compare canvas{width:54px;height:54px;border-radius:9px;margin:auto auto 3px}
+#panel canvas.portrait-art{cursor:inherit;touch-action:pan-y!important}
+@media(max-height:640px){
+ #panel .compare canvas{width:42px;height:42px}
+ .compare button{min-width:52px;font-size:14px}
+}
 #content p{margin:10px 0 18px;color:#e0eee9;font-size:17px}
 #content .fine{font-size:14px;color:#b1d4d2}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
@@ -104,3 +110,22 @@ h1{font-size:clamp(46px,5.3vw,90px);margin:18px 0 14px;letter-spacing:-.04em}
 }
 @media(max-width:780px){#tools button{min-width:36px;padding:0 9px}#tools{gap:4px;right:8px}#floor{font-size:17px}#tips{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#panel .portrait-art{width:122px;height:122px;border-radius:20px;background:radial-gradient(ellipse at center,#38757c,#123747 83%);flex:none;margin:0}
+.story,.picture-question{display:flex;align-items:center;gap:15px}
+.story>div{min-width:0}
+.story .symbol{font-size:clamp(36px,4.2vw,52px);overflow-wrap:anywhere}
+.story .cue{font-size:23px;margin-top:7px}
+.picture-question .clue{text-align:center;flex:1;display:grid;justify-items:center;gap:10px}
+#panel .clue canvas{width:min(265px,31vw);height:auto}
+.picture-question .choices{flex:1}
+#panel #content>.portrait-art{float:left;margin:0 16px 12px 0;width:86px;height:86px}
+#panel .beads b{width:23px;height:23px}
+@media(max-height:640px),(max-width:900px){
+ #panel .story canvas{width:97px;height:97px}
+ .story .symbol{font-size:35px}
+ .story .cue{font-size:20px}
+ #panel .clue canvas{width:132px}
+ .picture-question .clue{gap:5px}
+ .picture-question .choices{flex:1.5}
+}
