@@ -354,3 +354,12 @@ for s in sides:
     egg(ink,.592*s,-.188,0,.124,.202,.274)
 box(brass,(0,-.158,.361),(1.793,.063,.064))
 bake()
+
+# Retain the original editable props in Blender, without making visitors
+# download scenery that has been retired from the walk and its pictures.
+for unused in """flask sulfur match chip salt bolt weight foil brush candle
+marquee speaker keyboard poppy honeycomb snow ice tentacle trident planet
+clock horn boot magnifier mushroom spotlight star drumstick scroll pine
+frond bank parcel magnet mirrorball cactus cauldron mountain fan hoof
+donutStand fork lamp bowl deck""".split():
+    models.pop(unused)

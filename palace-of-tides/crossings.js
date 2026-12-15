@@ -1,142 +1,186 @@
-// Landmarks stand between rows, leaving the centre of the path walkable.
-// Each district begins at the given stop index on its own floor.
 import * as T from './vendor/three.module.min.js';
+import {pathX} from './route.js';
 
-export const districts={
-  4:[[0,'Solar Pantry'],[2,'Sky Ballroom','disco']],
-  3:[[0,'Bell Foundry'],[2,'Alpine Pass','alps'],[6,'Golden Roost','castle']],
-  2:[[0,'Magic Falls'],[4,'Clockwork Forge','clock'],[8,'Honey Market','hive'],
-     [12,'High Pastures','alps'],[14,'Magnet Club','disco']],
-  1:[[0,'Canopy Stage'],[4,'Silver Quay','harbour'],[8,'Crown Bay','castle']],
-  0:[[0,'Launch Bay'],[4,'Pirate Cove','ship'],[6,'Festival Pier','carnival']],
-  '-1':[[0,'Shark Parade'],[2,'Ice Floe','ice'],[6,'Midnight Keep','castle'],
-        [8,'Clown Circus','carnival'],[12,'Hat Harbour','ship'],[16,'Polar Pier','ice'],
-        [22,'Catnap Quay','clock'],[26,'Supper Reef','kelp']],
-  '-2':[[0,'Whale Arch'],[2,'Surf Break','wave'],[6,'The Crow Café','bakery'],
-        [8,'Pirate Straits','ship'],[12,'Green Lagoon','kelp']],
-  '-3':[[0,'Moonlit Cove'],[2,'Planet Pier','orbit'],[6,'Sunset Wheel','fair']],
-  '-4':[[0,'Treasure Reef']]
-};
-export function district(s){
-  return districts[s.q].findLast(([i])=>i<=s.index)[1];
+// Follow the same curve as the tour. Use a single strip per inlay instead
+// of hundreds of little objects on the long aquarium floor.
+function inlay(floor,offset,width){
+  const geometry=new T.BufferGeometry(),vertices=[],triangles=[];
+  const n=Math.ceil((2-floor.end)*8);
+  for(let i=0;i<=n;i++){
+    const z=2-(2-floor.end)*i/n,x=pathX(floor,z);
+    for(const sign of [-1,1])vertices.push(x+offset+sign*width/2,.014,z);
+    const k=i*2;
+    if(i)triangles.push(k-2,k-1,k,k,k-1,k+1);
+  }
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(triangles);geometry.computeVertexNormals();
+  return geometry;
 }
 
-export function crossings({q,f,scene,animations,camera,place,box,object,glow,billboard,spot,brass,obstacles}){
+export function crossings({q,f,scene,animations,camera,place,box,object,glow,billboard,brass,
+                           disk,hoop,mesh,own,shadow}){
   const sides=[-1,1];
-  for(const [i,name,type] of districts[q]){
-    if(!type)continue;
-    const z=i===2&&q>=0?-14.7:(spot(f.stops[i]).z+spot(f.stops[i-2]).z)/2;
-    const entry=place(new T.Group(),0,0,z);
-    // Keep the visitor inside the arch, away from its legs and scenery.
-    const clearance=type==='fair'||type==='kelp'?1.85:1.43;
-    for(const side of sides)obstacles.push({x:side*5.17,z,r:clearance});
-    const motions=[];
+  const light=color=>own(new T.MeshBasicMaterial({color}));
+  const trail=light(q<0?0x8ff9ff:0xffe19a);
+  for(const k of sides){
+    const strip=mesh(own(inlay(f,k*.52,.061)),brass,0,0,0);
+    strip.castShadow=false;
+  }
+  mesh(own(inlay(f,0,.09)),trail,0,0,0).castShadow=false;
+
+  for(const section of f.sections.slice(1)){
+    const {x,z,name,type}=section;
+    const entry=place(new T.Group(),x,0,z),motions=[];
     const prop=(n,x,y,size,depth=0,rot=0)=>{
       const o=object(n,x,y,depth,size,entry);o.rotation.z=rot;return o;
     };
-    function towers(n,size,x=5.13){
-      for(const k of sides)prop(n,k*x,0,size);
-    }
-    // A strip of light and an inlaid brass threshold mark the crossing.
-    const accent=({ship:0x1fbdcb,ice:0xb1efff,orbit:0xbe9aff,castle:0x647cdc,carnival:0xe63a6e,
-      hive:0xffc440,kelp:0x29b587,clock:0xbb89f7,alps:0x8acdd4,disco:0xf6548e})[type]||0x459aba;
-    box(0,.012,0,11.43,.015,.49,accent,entry);
-    for(const k of sides)box(0,.016,k*.277,11.43,.016,.064,brass,entry);
-    const h=4.94;
-    const y=h+.54;
-    if(type==='castle'){
-      towers('turret',2.125);
-      box(0,h+.049,0,10.53,.641,.95,0x6285a4,entry);
-      for(let j=-5;j<=5;j++)box(j*.836,y,.034,.393,.417,.912,0xaedbf2,entry);
-    }else if(type==='ice'||type==='alps'){
-      towers(type==='ice'?'ice':'pine',2.31);
-      for(const k of sides){
-        prop('mountain',k*7.65,-.51,3.971,-2.441);
-        const flake=prop('snow',k*3.263,h+.51,.986);
-        motions.push(t=>flake.rotation.z=k*t*.457);
-      }
-    }else if(type==='carnival'||type==='bakery'){
-      if(type==='carnival'){
-        for(const k of sides)prop('speaker',k*5.11,1.57,1.741);
-        for(const k of sides)prop('marquee',k*4.263,h+.13,1.48);
-        for(let a=-4;a<=4;a++){
-          const lamp=glow(a*.956,h+.037*a*a,.113,1.196,a%2?0xff268c:0xfbc638,entry);
-          motions.push(t=>lamp.material.opacity=.53+.35*Math.sin(t*2.86+a));
-        }
-      }else{
-        for(const k of sides)prop('fork',k*4.895,2.63,3.13);
-        prop('donutStand',0,h+.64,1.889);
-      }
-    }else if(type==='harbour'||type==='ship'||type==='wave'){
-      towers(type==='ship'?'tentacle':type==='wave'?'trident':'beacon',type==='ship'?1.668:2.02);
-      if(type!=='wave'){
-        const ship=prop('ship',0,y+.5,1.754);
-        motions.push(t=>{ship.rotation.z=Math.sin(t*1.45)*.105;ship.position.x=.445*Math.sin(t*.82)});
-      }
-      for(const k of sides){
-        const wave=prop('swell',2.663*k,y-.066,1.55,.115);
-        motions.push(t=>wave.position.y=y+.136*Math.sin(t*1.423+k));
-      }
-    }else if(type==='clock'){
-      towers('lamp',1.827);
-      const clock=prop('clock',0,y+1.152,2.559);
-      const hand=prop('pencil',0,y+1.152,1.662,.234);
-      motions.push(t=>{clock.rotation.z=.068*Math.sin(5*t);hand.rotation.z=-t*1.351});
-    }else if(type==='hive'){
-      towers('poppy',2.467);
-      for(const k of sides){
-        prop('honeycomb',k*3.367,y,1.574);
-        const bee=prop('bee',k*2.92,h,.891,1);
+    const color=({forge:0xc95523,silver:0x486488,lift:0x784627,treasure:0x216c5a,
+      castle:0x58458a,ladders:0x196882,beacon:0xab383e,ship:0x026883,moon:0x443680,
+      hat:0x7c294b,wave:0x087e9a,flags:0x0c667a})[type]||0x174859;
+    shadow(x,z,6);
+    disk(0,.13,0,1.77,.26,brass,entry);
+    disk(0,.44,0,1.69,.49,color,entry);
+    disk(0,.73,0,1.76,.106,brass,entry);
+    disk(0,.803,0,1.654,.066,0x143e4d,entry);
+    const spin=(o,speed)=>motions.push(t=>o.rotation.z=t*speed);
+    const float=(o,speed,amount,p=0)=>{
+      const y=o.position.y;
+      motions.push(t=>o.position.y=y+amount*Math.sin(t*speed+p));
+    };
+    const sign=place(new T.Group(),0,0,0,entry);
+    billboard(0,.46,1.833,2.82,1.268,(c,w,h)=>{
+      c.beginPath();c.roundRect(6,70,w-12,160,48);
+      c.fillStyle='#0c2c3a';c.fill();c.strokeStyle='#f4c686';c.lineWidth=7;c.stroke();
+      c.fillStyle='#fff8df';c.textAlign='center';c.font='bold 68px Georgia';
+      c.fillText(name,w/2,h/2+24,w-58);
+    },sign);
+    switch(type){
+      case 'forge':{
+        prop('anvil',0,1.754,2.11);
+        const foot=prop('foot',0,3.43,1.54);
+        const hot=glow(0,2.68,.795,2.933,0xff822c,entry);
         motions.push(t=>{
-          bee.position.x=k*(2.842+.99*Math.sin(t));bee.position.y=h+.53*Math.sin(t*2+k);
+          const h=Math.abs(Math.sin(t*1.47));
+          foot.position.y=3.21+h*1.245;hot.material.opacity=(1-h)**4;
         });
+        break;
       }
-    }else if(type==='disco'){
-      for(const k of sides){
-        prop('speaker',k*5.131,1.783,1.966);
-        const n=prop('note',k*3.12,h+.036,1.43);
-        motions.push(t=>n.position.y=h+.678*Math.abs(Math.sin(2.09*t+k)));
+      case 'silver':{
+        // A joined pair and a single drop, echoed at the back of the pool.
+        const metal=own(new T.MeshStandardMaterial({color:0xeaedff,roughness:.145,metalness:.9}));
+        disk(0,.864,0,1.53,.107,metal,entry);
+        for(const k of sides){
+          const drop=prop('mercury',k*.721,2.246,1.253);
+          motions.push(t=>drop.position.x=k*(.67+.219*Math.cos(1.25*t)));
+        }
+        float(prop('mercury',0,3.727,1.87),1.25,.24);break;
       }
-      const globe=prop('mirrorball',0,y+.917,2.106);
-      motions.push(t=>globe.rotation.y=1.73*t);
-      prop('keyboard',0,h+.138,2.493).rotation.x=.78;
-    }else if(type==='orbit'){
-      towers('gantry',1.789);
-      const saturn=prop('planet',0,y+1.642,2.387);
-      const rocket=prop('rocket',0,y,1.176);
-      motions.push(t=>{
-        saturn.rotation.z=.177*Math.cos(t*.315);
-        rocket.position.set(3.62*Math.cos(t),y+1.562+.914*Math.sin(t),2.321*Math.sin(t));
-        rocket.rotation.z=t;
-      });
-    }else if(type==='kelp'){
-      for(const k of sides){
-        prop('frond',k*5.37,0,2.104);
-        const arm=prop('tentacle',k*5.03,0,1.692);
-        motions.push(t=>arm.rotation.z=k*(.24+.131*Math.sin(t)));
+      case 'lift':{
+        for(const k of sides){
+          prop('gantry',1.108*k,.82,1.37);
+          const cargo=prop(k<0?'can':'jar',k*.533,2.612,1.095,.162);
+          const wire=disk(k*.533,3.755,.165,.032,1,brass,entry);
+          motions.push(t=>{
+            cargo.position.y=2.722+k*.946*Math.sin(t);
+            const h=4.93-cargo.position.y;
+            wire.position.y=4.93-h/2;wire.scale.y=h;
+          });
+        }
+        box(0,4.946,0,3.286,.196,.634,brass,entry);
+        break;
       }
-    }else if(type==='fair'){
-      for(const k of sides){
-        const o=prop('wheel',k*5.93,3.57,1.792);
-        motions.push(t=>o.rotation.z=t*.283*k);
+      case 'treasure':
+        prop('treasure',0,1.384,1.944);
+        float(prop('crown',0,3.513,1.733),1.667,.225);break;
+      case 'fountain':
+        prop('hydrant',0,2.053,1.884);
+        for(const k of sides)float(prop('swell',1.211*k,2.934,1.04,-.149,k*1.442),2,.355,k);
+        break;
+      case 'light':{
+        const neon=light(0xffad68);
+        for(const k of sides){
+          const o=prop('balloons',k*.83,3.082,1.547);
+          float(o,1.077,.233,k);
+          hoop(k*.77,2.728,-.067,1.27,.061,neon,entry);
+        }
+        break;
       }
-    }
-    const plaque=billboard(0,h-.097,1.247,4.373,1.953,(c,w,height)=>{
-      c.fillStyle='#0b2a3a';c.lineWidth=6;c.strokeStyle='#edc686';
-      c.beginPath();c.roundRect(4,89,w-8,122,57);c.fill();c.stroke();
-      c.fillStyle='#fff5d9';c.textAlign='center';c.font='bold 68px Georgia';
-      c.fillText(name,w*.5,height*.5+21,w-67);
-    },entry);
-    box(0,h-.1,0,10.471,.115,.133,brass,entry);
-    for(const k of sides){
-      box(k*5.198,h/2,0,.114,h,.114,brass,entry);
-      glow(k*2.206,h-.09,1.201,.87,accent,entry);
+      case 'hat':
+        prop('hHat',0,1.487,2.31);
+        break;
+      case 'castle':
+        for(const k of sides)prop('turret',1.04*k,.84,1.157);
+        box(0,1.881,0,1.958,2.083,.927,0x5c7ba3,entry);
+        // An arched doorway gives the castle a recognisable silhouette.
+        box(0,1.438,.475,.81,1.216,.055,0x142844,entry);
+        disk(0,2.034,.478,.407,.055,0x142844,entry).rotation.x=Math.PI/2;
+        hoop(0,2.034,.516,.418,.047,brass,entry,Math.PI);
+        for(const k of sides)box(.42*k,1.437,.521,.091,1.203,.068,brass,entry);
+        prop('moon',0,3.73,1.636);
+        break;
+      case 'ladders':{
+        for(const k of sides){
+          const side=k<0?'clown':'bear';
+          // The actors stand on the same side as their four exhibits.
+          for(const dx of [-.346,.346])box(k*.847+dx,2.444,0,.084,3.251,.084,brass,entry);
+          for(let j=0;j<4;j++)box(k*.847,1.107+j*.846,0,.76,.118,.165,brass,entry);
+          prop(side,k*.847,4.322,1.169);
+        }
+        break;
+      }
+      case 'beacon':{
+        prop('beacon',0,.846,1.57);
+        const beam=glow(0,4.086,.491,3.34,0xffeb8b,entry);
+        motions.push(t=>beam.material.opacity=.2+.72*(.5+.5*Math.cos(t*1.94))**4);
+        break;
+      }
+      case 'ship':{
+        const boat=prop('ship',0,1.316,1.054);
+        motions.push(t=>boat.rotation.z=Math.sin(t*1.402)*.105);
+        float(prop('swell',0,1.044,1.142,.461),1.402,.091);
+        break;
+      }
+      case 'moon':
+        prop('moon',0,2.434,2.46);
+        float(prop('cyan',.353,1.658,1.474,.35),1.66,.054);break;
+      case 'carbon':
+        prop('pencil',.919,2.432,1.744,.35,.47);
+        hoop(-.172,2.417,0,1.179,.292,brass,entry,Math.PI*1.5).rotation.z=Math.PI/4;
+        break;
+      case 'wave':{
+        for(const k of sides){
+          const wave=prop('swell',0,k===1?1.473:2.131,1.353,k*.319);
+          wave.rotation.y=k===1?0:Math.PI;
+          float(wave,1.637,.205,k);
+        }
+        const board=prop('board',0,3.231,1.99,.01,.281);
+        float(board,1.637,.361);break;
+      }
+      case 'flags':{
+        disk(0,2.751,0,.084,3.892,brass,entry);
+        const banner=light(0xffdf8d);
+        for(const side of sides){
+          const x=side*.79;
+          box(x,3.96,0,1.5,.071,.091,brass,entry);
+          if(side>0)box(x,3.22,0,1.415,1.415,.076,banner,entry);
+          else{
+            const flag=new T.Shape();
+            flag.moveTo(0,3.95);flag.lineTo(-1.578,3.251);flag.lineTo(0,2.54);flag.closePath();
+            mesh(own(new T.ExtrudeGeometry(flag,{depth:.08,bevelEnabled:false})),banner,0,0,0,entry);
+          }
+        }
+        break;
+      }
+      case 'wheel':
+        spin(prop('wheel',0,2.651,.91),.372);
+        disk(0,1.756,-.68,.213,1.974,brass,entry);
+        break;
+      default:throw Error('Missing landmark '+type);
     }
     animations.push(t=>{
-      const d=camera.position.z-z;
-      entry.visible=Math.abs(d)<55;
+      const d=camera.position.z-z;entry.visible=Math.abs(d)<41;
       if(!entry.visible)return;
-      plaque.rotation.y=d<0?Math.PI:0;
+      sign.rotation.y=Math.atan2(camera.position.x-x,d);
       for(const run of motions)run(t);
     });
   }

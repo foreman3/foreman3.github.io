@@ -12,13 +12,23 @@ Additional references include [Texas State](https://gato-docs.its.txst.edu/jcr%3
 
 ## Using the pictures
 
-Find the two knights at Midnight Keep in Coral Passage. Two glowing rings give “knight light” for nitrite. A fork and three rings give “knight ate” for nitrate. Both live on the same floor. Tap a comparison picture to travel to its partner. On the pirate pea, four red oxygen rings stay put as each white hydrogen hat lifts phosphate up a floor. The props are specific to the story. On the metal floors, repeated objects often cue the charge on a single ion. Check the formula and atom counts on the card to tell these apart.
+Each pedestal carries one story. On the walk, neutral neon is a knee switching a neon sign on. In Coral Passage, look for the nitrogen knight with two lights, then the same knight inside a triangular pizza slice. Say “knight light” for nitrite and “knight ate” for nitrate.
+
+An O ring at each corner of a triangle gives three oxygens. A square gives four. An arc of seven rings represents a week. White hats stand for hydrogen. These patterns are counting aids only. The floor gives the charge of the whole group. For individual metal ions, a pair of matching objects often cues the charge. Open the card to check the formula before generalizing a clue.
+
+### Finding your way
+
+The lift groups the 100 stops into 25 areas with a two-column directory that follows the actual sides of the route. **Walk from here** faces the entrance landmark of a later area. Follow the inlaid line or use **Tour**. The [walking map](screenshots/walking-map.jpg) shows the two longest paths, with the entrance at the top of each column.
+
+- On +2, the twin waterwheels, ironworks, quicksilver pool and freight lift divide the walk. On +3, the chromium, manganese, iron and cobalt characters repeat the same left-right arrangement with different charges.
+- On −1, a hat stand, castle, twin ladders, lighthouse, ship and sleeping cat mark turns. At the ladders, follow chlorine on the left and bromine on the right. The missing oxygen rings on the halides at the entrance are intentional.
+- On −2, sulfide slides with selenide near the entrance. The carbon and chromium stops separate them from the surfers at Surf Break.
 
 Choose **Hide signs** in the lift or press **B** to name a sculpture before opening the card. **Practice → Picture round** shows the sculpture and floor, with an optional spoken-style clue. Other modes test the charge, name or formula and allow self-assessment. A [picture guide](screenshots/memory-guide.jpg) shows all 100 stops from the highest floor down.
 
-The lift lists the stops in 33 named areas on the nine floors. Their order and notebook IDs stay fixed. Use **Watch scene** on a card to see the full stage with signs hidden. The counter works through each atom, or each CN group in the two Ferris wheels. The rings, hats and cabins light up in turn. Listen for the separate rising or falling charge tones, or follow the plus and minus signs on screen. Walking cancels the sequence. Tapping the caption returns to the card.
+Use **Watch scene** on a card to see the full stage with signs hidden. The counter works through each atom, or each CN group in the two Ferris wheels. The rings, hats and cabins light up in turn. Listen for the separate rising or falling charge tones, or follow the plus and minus signs on screen. Walking cancels the sequence. Tapping the caption returns to the card.
 
-The app stores visited and recalled stop IDs in local storage. Keep array order stable when editing these entries. The first-visit flag is session scoped. A check on a sign means the learner opened that stop.
+The app stores visited and recalled stop IDs in local storage. Keep the catalog IDs stable in `chemistry.js`. Edit `route.js` to change the walk independently of the notebook. The first-visit flag is session scoped. A check on a sign means the learner opened that stop.
 
 ## Building the art
 
@@ -28,7 +38,7 @@ From the repository root with Blender 5.2 on PATH, run
 blender --background --factory-startup --python-exit-code 1 --python palace-of-tides/art/build.py
 ```
 
-An optional `-- <new-file.blend>` saves the editable scene. The shared model-shop exporter packs 125 assemblies with per-vertex occlusion into `models.js`. The characters and props in `art/characters.py` combine with the older keepsakes in `sculpture.js`. `art/theatre.py` supplies the scenery for `theatre.js` and `crossings.js`. The walk, picture round and picture guide share the same stage for each stop. Small comparison thumbnails show the central character up close. The sources in `art/` use meters, +Y up and +Z facing the visitor. The runtime uses the arcade's Three.js build and license in the local vendor folder.
+An optional `-- <new-file.blend>` saves the editable scene. The shared model-shop exporter packs 80 assemblies with per-vertex occlusion into `models.js`. The characters and props in `art/characters.py` combine with the older keepsakes in `sculpture.js`. `art/theatre.py` supplies the landmarks for `crossings.js`. Earlier scenery stays editable in Blender and is filtered out of the download. The walk, picture round, comparison thumbnails and study sheets share the same sculptures. The sources in `art/` use meters, +Y up and +Z facing the visitor. The runtime uses the arcade's Three.js build and license in the local vendor folder.
 
 The built-in ImageGen tool made the following images. All assets load locally.
 
@@ -39,4 +49,4 @@ The built-in ImageGen tool made the following images. All assets load locally.
 
 ## Verification
 
-From the repository root run `node palace-of-tides/tests/catalog.cjs`. For browser checks install Playwright for Python and use Chrome with `python palace-of-tides/tests/walk.py 1 2 3 4 -1 -2 -3 -4 scenes portraits stairs check`. The test starts its own temporary loopback server and saves views in the system temporary directory under `tides-check`. The optional `scenes` argument visits the larger landmarks and tests scene replays. The optional `portraits` argument renders the full picture guide, a numbered contact sheet and selected study cards. The palace is available directly at `/palace-of-tides/` and is intentionally omitted from the arcade menus and offline inventory.
+From the repository root run `node palace-of-tides/tests/catalog.cjs`. For browser checks install Playwright for Python and use Chrome with `python palace-of-tides/tests/walk.py 1 2 3 4 -1 -2 -3 -4 routes scenes portraits stairs check`. The test starts its own temporary loopback server and saves views in the system temporary directory under `tides-check`. The optional `routes` argument checks landmark arrivals and a guided crossing. The `scenes` argument tests scene replays. The optional `portraits` argument renders the walking map, the full picture guide, a numbered contact sheet and selected study cards. The palace is available directly at `/palace-of-tides/` and is intentionally omitted from the arcade menus and offline inventory.

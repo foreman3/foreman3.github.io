@@ -66,19 +66,32 @@ export function sculpture(s){
   function hat(x,y,r,z=.24){
     const o=prop('hHat',x,y,r,z);hats.push(o);return o;
   }
+  // These are count patterns, never diagrams of bonds. A single rising
+  // ring, a pair of eyes, a triangular pennant, a square frame, or a week.
+  function frame(points){
+    for(const [i,[x,y]] of points.entries()){
+      const [u,v]=points[(i+1)%points.length];
+      bar(gold,(x+u)/2,(y+v)/2,Math.hypot(u-x,v-y),.033,-.156,Math.atan2(v-y,u-x));
+    }
+  }
   function oxygen(n,y,spacing=.41){
-    const d=Math.min(spacing,1.56/n);
-    // A ripple goes down the row one O at a time. Leave a resting
-    // beat to see the count, and never let two rings exchange places.
-    row(n,d,(x,j)=>{
-      const ring=loop(red,x,y,d*.327,.39);
-      motions.push(t=>{
-        const u=(t*.94*3)%(n+2)-j;
-        ring.position.y=y+(u>=0&&u<1?.154*Math.sin(Math.PI*u):0);
-      });
-    });
+    if(n===3||n===4){
+      const points=n===3?[[0,.828],[.789,-.519],[-.789,-.519]]:
+        [[-.689,.689],[.689,.689],[.689,-.689],[-.689,-.689]];
+      frame(points);
+      for(const [x,y] of points)loop(red,x,y,.147,.262);
+    }else if(n===7){
+      for(let j=0;j<7;j++){
+        const a=(j-3)*.392;
+        loop(red,.882*Math.sin(a),.055+.798*Math.cos(a),.103,.272);
+      }
+    }else row(n,spacing,x=>bob(loop(red,x,y,.176,.39),.033));
   }
   function caps(n,y){
+    if(n===4){
+      const corners=[[-.651,.651],[.651,.651],[.651,-.651],[-.651,-.651]];
+      frame(corners);for(const [x,y] of corners)hat(x,y,.493);return;
+    }
     const d=Math.min(.58,1.65/n);
     row(n,d,(x,i)=>rock(hat(x,y,d*.695,.38),.087,i));
   }
@@ -86,11 +99,16 @@ export function sculpture(s){
   // rings and the guest that signals hypo- or per-.
   function juggler(){
     const guest=O===1?'hippo':O===4?'cat':null;
-    const performer=rock(prop(name,guest?-.31:0,O?-.155:0,guest?.81:O?.94:1.13));
-    if(guest)bob(prop(guest,.458,-.247,.644,.19),.042);
+    const left=guest?-.31:0;
+    const performer=rock(prop(name,left,O===4?0:O?-.155:0,guest?.81:O?.94:1.13));
+    if(guest)bob(prop(guest,.439,O===4?-.038:-.247,.644,.19),.042);
     if(O)oxygen(O,.554,.51);
     if(O===2)for(const x of [-.27,.27])prop('spark',x,.554,.129,.35);
-    if(name==='bear')motions.push(t=>performer.position.x=(guest?-.31:0)+.017*Math.sin(t*21));
+    if(name==='bear')motions.push(t=>performer.position.x=left+.017*Math.sin(t*21));
+    if(!O&&name==='clown'){
+      prop('carriage',0,-.616,.937,.258);
+      motions.push(t=>group.position.x=.129*Math.sin(2.4*t));
+    }
   }
   switch(name){
     case 'rocket':{
@@ -100,14 +118,14 @@ export function sculpture(s){
       if(q)motions.push(t=>group.position.y=.098*q*Math.sin(t*2));
       break;
     }
-    case 'ring':prop('ring',0,0,1.07);break;
+    case 'ring':bob(prop('ring',0,0,1.07),.084);break;
     case 'pencil':{
       loop(ink,-.123,0,.52,0,true);
-      const o=prop('pencil',.396,-.096,.68,.169,.45);
+      const o=prop('pencil',.396,-.096,.467,.169,.45);
       motions.push(t=>{
         const a=tau*(.12+.76*(.5-.5*Math.cos(t*1.58)));
         const tilt=.46*Math.cos(a)+.34;
-        o.position.set(-.123+.52*Math.cos(a)+.41*Math.sin(tilt),.52*Math.sin(a)-.41*Math.cos(tilt),.17);
+        o.position.set(-.123+.52*Math.cos(a)+.358*Math.sin(tilt),.52*Math.sin(a)-.358*Math.cos(tilt),.17);
         o.rotation.z=tilt;
       });break;
     }
@@ -115,15 +133,9 @@ export function sculpture(s){
       if(b==='N₃'){cluster(3,(x,y,r,i)=>rock(prop(name,x,y,r),.1,i));break}
       if(q===-3){prop('moon',-.08,-.23,.91,0,1.1);bob(prop(name,.06,.222,.81,.125))}
       else{
-        rock(prop(name,0,O?-.164:0,O?.91:1.085));
+        rock(prop(name,0,O?-.164:0,O===3?.77:O?.91:1.085));
         if(O)oxygen(O,.571,.556);
         if(O===2)for(const x of [-.278,.278])prop('spark',x,.571,.125,.32);
-        if(O===3){
-          // The knight's fork.
-          bar(ivory,.644,-.083,.038,.775,.19);
-          bar(ivory,.644,.264,.194,.04,.19);
-          row(3,.077,x=>bar(ivory,.644+x,.339,.03,.151,.19));
-        }
       }
       break;
     case 'snake':
@@ -135,23 +147,16 @@ export function sculpture(s){
       break;
     case 'pea':
       if(b==='P₂O₇'){
-        for(const i of sides){prop('pea',i*.382,-.236,.66);prop('flare',i*.454,.19,.408,-.22)}
+        for(const i of sides){prop('pea',i*.374,-.235,.65);bob(prop('flare',i*.437,.22,.304,-.22))}
         oxygen(7,.606);break;
       }
-      rock(prop('pea',0,O?-.148:0,O?.79:1.08));
-      if(O)oxygen(4,.596);
-      if(H)row(H,.613,(x,i)=>{
-        const h=hat(x,-.637,.431,.398);
-        motions.push(t=>{
-          const a=.5-.5*Math.cos(t*1.722+i*.58);
-          h.position.set(x+(i?1:-1)*.367*Math.sin(a*Math.PI),-.637+a*.888,.398);
-          h.rotation.z=(i?1:-1)*a*.24;
-        });
-      });
+      rock(prop('pea',0,H?-.123:0,H?.653:O?.816:1.08));
+      if(O)oxygen(O);
+      if(H)row(H,.467,(x,i)=>bob(hat(x,.402,.343,.398),.039,i));
       if(b==='P'&&q<0)prop('pot',0,-.441,.88,.375);
       break;
     case 'balloons':
-      rock(prop('balloons'));
+      bob(prop('balloons'));
       for(const x of [-.394,.394]){
         for(const dx of [-.072,.072])ball(ink,x+dx,.156,.036,.269);
         ball(ink,x,.036,.059,.27);
@@ -160,26 +165,24 @@ export function sculpture(s){
     case 'neon':{
       const knee=prop('knee',-.083,-.16,.985);
       const sign=prop(name,.139,.542,.807);
+      // A knee-operated light switch. At rest the sign is lit.
+      const lit=sign.children[0].material,dim=paint(0x773422);
       motions.push(t=>{
-        const kick=Math.cos(2.6*t);
-        knee.position.y=-.239+.079*kick;
-        sign.scale.setScalar(.758+.049*kick);
-        sign.position.y=.532+.031*kick;
+        const kick=Math.cos(2.56*t);
+        knee.position.y=-.175+.154*kick;
+        sign.position.y=.542+.025*Math.max(0,kick);
+        sign.children[0].material=kick>-.42?lit:dim;
       });
       break;
     }
     case 'owl':
-      prop('owl',0,.015,.98);
+      bob(prop('owl',0,.015,.98),q?.036:.107);
       if(q===3)row(3,.602,(x,i)=>bob(prop('crown',x,.565,.396,.28),.044,i));
       else prop('crown',0,q?.568:-.591,.697,.225);
       break;
     case 'soda':
       rock(prop(name,-.075,0,1.037));
-      for(const i of sides){
-        const note=add(new T.Group(),i*.55,.45,.81,.144);
-        ball(ink,0,0,.09,0,0,note);bar(ink,.073,.132,.043,.303,0,0,note);
-        bar(ink,.144,.242,.146,.045,0,-.41,note);bob(note,.073,i*2);
-      }
+      bob(prop('note',.49,.248,.65,.144),.08);
       break;
     case 'banana':{
       prop('plantain',-.334,0,1.11,0,Math.PI/2);
@@ -195,10 +198,10 @@ export function sculpture(s){
       cluster(q,(x,y,r,i)=>{
         prop('pot',x,y-.197,r);
         const eye=prop('eye',x,y+.214,r*.67,-.052);
-        motions.push(t=>eye.position.y=y+.19+r*(.201-.291*Math.cos(t*2.754+i*Math.PI)));
+        motions.push(t=>eye.position.y=y+.19+r*(.139-.192*Math.sin(t*2.754+i*Math.PI)));
       });
       break;
-    case 'moon':prop('moon',0,-.123,.913);caps(4,.577);break;
+    case 'moon':rock(prop('moon',0,0,.804));caps(4);break;
     case 'cat':
       if(b==='O₂'){rock(prop(name,0,-.175,.937));oxygen(2,.54,.52)}
       else if(b==='Cd'){
@@ -243,18 +246,21 @@ export function sculpture(s){
       cluster(q,(x,y,r,i)=>rock(prop('can',.259+x*.624,.171+y*.569,r*.654,.097),.063,i));
       break;
     case 'jar':cluster(q,(x,y,r,i)=>rock(prop(name,x,y,r),.103,i));break;
-    case 'gator':prop(name,0,0,1.162);break;
+    case 'gator':rock(prop(name,0,0,1.162),.094);break;
     case 'clown':case 'bear':case 'eye':juggler();break;
     case 'flamingo':rock(prop(name,0,0,1.07));break;
     case 'hHat':loop(red,0,-.068,.519,0);rock(hat(0,.432,.853,.24));break;
-    case 'car':prop(name,0,.047,1.13);oxygen(3,-.359,.518);if(H)caps(1,.575);break;
+    case 'car':
+      bob(prop(name,0,-.091,.825),.043);
+      oxygen(3);if(H)rock(hat(0,.346,.411));break;
     case 'surfer':
       if(many('S')===2){
         for(const i of sides)prop(name,i*.405,-.122,.599);
         bar(0x8a5436,0,-.378,.821,.06,.254);
-      }else rock(prop(name,0,-.143,H?.697:.868));
+        motions.push(t=>group.rotation.z=.048*Math.sin(t*1.92));
+      }else rock(prop(name,0,O===4&&!H?0:-.112,H?.672:.811));
       oxygen(O,.559,.451);
-      if(H)caps(1,-.599);
+      if(H)rock(hat(0,.358,.371));
       break;
     case 'ace':
       for(const x of [-.407,.407]){
@@ -268,13 +274,13 @@ export function sculpture(s){
         motions.push(t=>fruit.position.y=y+.179*Math.max(0,Math.cos(t*3.12-i*tau/q))**4);
       });
       else{
-        if(q===-1){prop('purple',-.278,-.134,.919);rock(prop('cat',.418,-.244,.667,.175))}
-        else prop('green',0,-.175,.926);
+        if(q===-1){rock(prop('purple',-.282,0,.82));rock(prop('cat',.372,0,.641,.175))}
+        else rock(prop('green',0,0,.972));
         oxygen(4,.56);
       }
       break;
     case 'ox':
-      prop(name,0,-.086,.98);
+      rock(prop(name,0,b==='O'?-.086:0,b==='O'?.98:.864));
       if(b==='O')loop(red,0,0,.568,.283);
       else{for(const i of sides)loop(0xffe5ac,i*.512,.292,.158,.197,true);oxygen(4,-.542)}
       break;
@@ -315,13 +321,13 @@ export function sculpture(s){
       });break;
     case 'bike':rock(prop(name,0,0,1.09));break;
     case 'cyan':
-      prop(name,0,0,1);
+      bob(prop(name,0,0,1),.046);
       if(b==='OCN')loop(red,-.479,.373,.234,.246);
       if(b==='SCN'){bar(red,0,-.356,.85,.147,.29);bar(red,.263,-.494,.191,.338,.283,.338)}
       break;
-    case 'astronaut':prop(name,0,-.133,.945);oxygen(O,.557,.485);break;
+    case 'astronaut':bob(prop(name,0,O===3?-.118:0,.821),.045);oxygen(O,.557,.485);break;
     case 'citrus':
-      for(const y of [-.18,.178])row(3,.401,(x,i)=>{
+      for(const y of [-.215,.115])row(3,.382,(x,i)=>{
         const slice=prop(name,x,y,.303);
         motions.push(t=>slice.rotation.z=(y>0?1:-1)*t*2.674+i);
       });

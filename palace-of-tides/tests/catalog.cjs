@@ -2,8 +2,7 @@ const assert=require('node:assert/strict');
 const {stops,floors,atomColors,related,countAlong}=require('../chemistry.js');
 const models=require('../models.js').default;
 const {sculpture}=require('../sculpture.js');
-const {theatre}=require('../theatre.js');
-const {district,districts}=require('../crossings.js');
+const {guidePath,viewpoint}=require('../route.js');
 const {Box3}=require('../vendor/three.module.min.js');
 
 // IDs are the keys in saved notebooks. In particular the first 60 must stay in order.
@@ -34,14 +33,25 @@ assert.equal(byName('Citrate').atoms.join(''),'CCCCCCHHHHHOOOOOOO');
 assert.equal(byName('Ferricyanide').atoms.join(''),'Fe'+'CN'.repeat(6));
 assert.ok(related(byName('Phosphate')).includes(byName('Dihydrogen phosphate')));
 for(const f of floors){
-  const places=districts[f.q];
-  assert.equal(places[0][0],0);
-  for(const [index,name] of places){
-    assert.equal(index%2,0);
-    assert.equal(district(f.stops[index]),name);
+  assert.equal(f.sections[0].first,0);
+  if(f.stops.length>15)assert.ok(f.islands.length>=3);
+  assert.deepEqual(f.sections.flatMap(a=>a.ids),f.stops.map(s=>s.id));
+  let previous={x:0,z:1};
+  function verifyClearance(x,z){
+    for(const c of f.islands)assert.ok(Math.hypot(x-c.x,z-c.z)>=c.r,'Island on floor '+f.q+' at '+z);
+    if(f.q===3)for(const side of [-2.5,2.5])assert.ok(Math.hypot(x-side,z+11.5)>=.77);
+    for(const stop of f.stops)assert.ok(Math.hypot(x-stop.x,z-stop.z)>1.718,stop.name);
   }
   for(const [i,s] of f.stops.entries()){
     assert.equal(s.q,f.q);
+    assert.ok(s.section.ids.includes(s.id));
+    for(const point of guidePath(f,previous,s)){
+      for(let step=1;step<=12;step++){
+        verifyClearance(previous.x+(point.x-previous.x)*step/12,previous.z+(point.z-previous.z)*step/12);
+      }
+      previous=point;
+    }
+    assert.deepEqual(previous,viewpoint(s));
     assert.equal(s.index,i);
     assert.equal(stops[s.id],s);
     assert.ok(models[s.model]?.length,s.name);
@@ -59,20 +69,17 @@ for(const f of floors){
         assert.ok(actor.lights[b.symbol][b.index-1],s.name);
       }
     }
-    for(const build of [sculpture,theatre]){
-      const {group,pose}=build(s);
-      let first;
-      for(const t of [0,.78,1.3,2.4]){
-        pose(t);
-        const box=new Box3().setFromObject(group);
-        assert.ok(!box.isEmpty() && [...box.min,...box.max].every(Number.isFinite),s.name);
-        if(build!==theatre)continue;
-        const matrices=[];
-        group.traverse(o=>{if(o.isMesh)matrices.push(...o.matrixWorld.elements)});
-        if(!t)first=matrices;
-        else assert.ok(first.some((v,i)=>Math.abs(matrices[i]-v)>.001),s.name+' needs motion');
-      }
+    for(const t of [0,.78,1.3,2.4]){
+      actor.pose(t);
+      const box=new Box3().setFromObject(actor.group);
+      assert.ok(!box.isEmpty() && [...box.min,...box.max].every(Number.isFinite),s.name);
     }
   }
 }
-console.log('100 unique stops, nine floors, '+Object.values(districts).flat().length+' districts and '+Object.keys(models).length+' Blender models verified.');
+for(const [left,right] of [[38,78],[39,79],[40,80],[41,81],[50,51],[24,25],[28,29],[68,69],[74,75],[22,67],[27,73]]){
+  assert.equal(stops[left].z,stops[right].z);
+  assert.ok(stops[left].x<0&&stops[right].x>0);
+}
+assert.notEqual(byName('Sulfide').section,byName('Sulfate').section);
+assert.ok(Math.abs(byName('Sulfide').z-byName('Sulfate').z)>30);
+console.log('100 unique stops, nine floors, '+floors.flatMap(f=>f.sections).length+' districts and '+Object.keys(models).length+' Blender models verified.');

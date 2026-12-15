@@ -44,14 +44,39 @@ with sync_playwright() as pw:
         p.locator('#instruction-close').click(timeout=5000)
         p.wait_for_load_state('networkidle')
         snap('lake')
-        for q in map(int,(arg for arg in sys.argv[1:] if arg not in ['check','stairs','portraits','scenes'])):
+        for q in map(int,(arg for arg in sys.argv[1:] if arg not in ['check','stairs','portraits','scenes','routes'])):
             go(q)
             snap(q)
-        if 'scenes' in sys.argv:
-            for floor,index,name in [(-1,4,'castle'),(-1,10,'bakery'),(-1,14,'pirate'),(2,11,'bank'),(2,15,'twins'),(-3,5,'citrus'),(-4,1,'fireworks'),(4,2,'tango')]:
+        if 'routes' in sys.argv:
+            for floor,place in [(-1,'castle'),(-1,'ship'),(-1,'ladders'),(-1,'moon'),(2,'forge'),(2,'silver'),(2,'lift'),(-2,'wave')]:
                 p.keyboard.press('l')
                 p.locator('.levels button').nth(4-floor).click()
-                p.locator('.tiles button').nth(index).click()
+                if place=='ladders':
+                    p.locator('[data-landmark="ladders"]').scroll_into_view_if_needed()
+                    snap('directory')
+                p.locator(f'[data-landmark="{place}"]').click()
+                snap('path-'+place)
+                assert not p.locator('#target').is_visible(),place
+            p.keyboard.press('l')
+            p.locator('.levels button').nth(5).click()
+            p.locator('[data-stop="87"]').click()
+            p.wait_for_selector('#target:visible')
+            p.keyboard.press('e')
+            p.get_by_text('Next stop →',exact=True).click()
+            p.wait_for_selector('#panel:visible',timeout=36000)
+            assert p.locator('#heading').text_content()=='Hypochlorite'
+            p.keyboard.press('Escape')
+            p.keyboard.press('b')
+            p.keyboard.press('l')
+            p.locator('.levels button').nth(5).click()
+            assert 'Hypochlorite' not in p.locator('#content').text_content()
+            p.keyboard.press('Escape')
+            p.keyboard.press('b')
+        if 'scenes' in sys.argv:
+            for floor,stop_id,name in [(-1,89,'castle'),(-1,40,'triangle'),(-1,44,'pirate'),(2,66,'nickel'),(2,70,'twins'),(-3,97,'citrus'),(-4,99,'fireworks'),(4,77,'tango')]:
+                p.keyboard.press('l')
+                p.locator('.levels button').nth(4-floor).click()
+                p.locator(f'[data-stop="{stop_id}"]').click()
                 p.wait_for_selector('#target:visible')
                 if name=='castle':
                     p.mouse.move(720,460)
@@ -69,7 +94,7 @@ with sync_playwright() as pw:
         if 'portraits' in sys.argv:
             p.keyboard.press('l')
             p.locator('.levels button').nth(4).click()
-            p.locator('.tiles button').nth(7).click()
+            p.locator('[data-stop="7"]').click()
             p.wait_for_selector('#target:visible')
             p.keyboard.press('e')
             snap('neon')
@@ -83,7 +108,7 @@ with sync_playwright() as pw:
             p.keyboard.press('Escape')
             p.keyboard.press('l')
             p.locator('.levels button').nth(5).click()
-            p.locator('.tiles button').nth(7).click()
+            p.locator('[data-stop="37"]').click()
             p.wait_for_selector('#target:visible')
             for prefix in ['Reveal stop','Visit Nitrate']:
                 p.keyboard.press('b')
@@ -98,7 +123,7 @@ with sync_playwright() as pw:
             # Contact sheet made from the same studio renderer as practice.
             p.keyboard.press('p')
             p.evaluate("""async () => {
-                const {stops}=await import('./chemistry.js');
+                const {stops,level,sign}=await import('./chemistry.js');
                 const {world}=await import('./world.js');
                 const studio=world(document.createElement('canvas'));
                 const sheet=document.createElement('canvas');
@@ -108,7 +133,7 @@ with sync_playwright() as pw:
                 c.textAlign='center';c.fillStyle='white';c.font='18px sans-serif';
                 for(const s of stops){
                     let x=s.id%10*160,y=Math.floor(s.id/10)*180;
-                    c.drawImage(studio.portrait(s,true),x,y,160,160);
+                    c.drawImage(studio.portrait(s),x,y,160,160);
                     c.fillText(s.id+'  '+s.formula,x+80,y+170);
                 }
                 window.sheet=sheet.toDataURL('image/jpeg',.93).split(',')[1];
@@ -118,24 +143,71 @@ with sync_playwright() as pw:
                 c.font='34px Arial';c.textAlign='right';
                 c.fillText('100 memory pictures    /    Read the floor from the charge. Cover the words and try again.',3008,78);
                 c.textAlign='center';
-                [...stops].sort((a,b)=>b.q-a.q).forEach((s,i)=>{
+                [...stops].sort((a,b)=>b.q-a.q||a.index-b.index).forEach((s,i)=>{
                     const x=i%10*300+170,y=Math.floor(i/10)*340+120;
                     c.fillStyle=s.q>0?'#433735':s.q<0?'#103947':'#193e38';
                     c.beginPath();c.roundRect(x-145,y,290,330,18);c.fill();
-                    c.drawImage(studio.portrait(s,true),x-106,y,212,212);
+                    c.drawImage(studio.portrait(s),x-106,y,212,212);
                     c.fillStyle=s.q>0?'#ffc977':s.q<0?'#8aeaff':'#aff2c9';
                     c.font='bold 39px Arial';c.fillText(s.formula,x,y+237,264);
                     c.font='bold 27px Arial';c.fillStyle='#fff9ed';c.fillText(s.name,x,y+273,264);
                     c.font='22px Arial';c.fillStyle='#cddfe5';c.fillText(s.cue,x,y+308,266);
                 });
                 window.guideData=sheet.toDataURL('image/jpeg',.93).split(',')[1];
+
+                // A study sheet for the two longest walks. Every pair has
+                // the same left/right placement as it does in the palace.
+                sheet.width=2240;sheet.height=2850;
+                c.fillStyle='#081c28';c.fillRect(0,0,sheet.width,sheet.height);
+                function label(str,x,y,font,color,max){
+                    c.fillStyle=color;c.font=font;c.fillText(str,x,y,max);
+                }
+                label('Palace of Tides',54,90,'bold 72px Georgia','#ffdb99',900);
+                c.textAlign='right';
+                label('Begin at the top. Follow each path down, keeping left and right in mind.',2186,84,'34px Arial','#e1eff0',1300);
+                for(const [q,x] of [[2,575],[-1,1665]]){
+                    const f=level(q),warm=q>0,ink=warm?'#ffcf8c':'#8de6ed';
+                    const height=warm?232:116;
+                    c.fillStyle=warm?'#2b3030':'#102f40';
+                    c.beginPath();c.roundRect(x-526,153,1052,2650,28);c.fill();
+                    c.textAlign='center';
+                    label(sign(q)+'    '+f.name,x,254,'bold 58px Georgia',ink,930);
+                    let y=317;
+                    for(const zone of f.sections){
+                        c.fillStyle=warm?'#544434':'#1a4758';
+                        c.beginPath();c.roundRect(x-488,y,976,67,12);c.fill();
+                        c.textAlign='center';
+                        label(zone.name,x,y+46,'bold 36px Georgia',ink,925);
+                        y+=80;
+                        for(let j=0;j<zone.ids.length;j+=2){
+                            const cy=y+height*.5;
+                            c.fillStyle=ink;c.fillRect(x-2,y,4,height);
+                            c.beginPath();c.arc(x,cy,8,0,Math.PI*2);c.fill();
+                            for(const k of [-1,1]){
+                                const s=stops[zone.ids[j+(k===1?1:0)]];
+                                if(!s)continue;
+                                const size=warm?162:113;
+                                const pos=x+k*(size/2+27);
+                                c.drawImage(studio.portrait(s),pos-size/2,cy-size/2,size,size);
+                                c.textAlign=k===1?'left':'right';
+                                const tx=pos+k*(size/2+18);
+                                label(s.formula,tx,cy-2,'bold 42px Arial','#fffbed',257);
+                                label(s.name,tx,cy+36,'28px Arial','#d5e8e6',warm?259:303);
+                            }
+                            y+=height;
+                        }
+                    }
+                    if(y>2800)throw Error('Route sheet too short');
+                }
+                window.routeData=sheet.toDataURL('image/jpeg',.94).split(',')[1];
             }""")
             import base64
             (out/'memory-guide.jpg').write_bytes(base64.b64decode(p.evaluate('window.guideData')))
+            (out/'walking-map.jpg').write_bytes(base64.b64decode(p.evaluate('window.routeData')))
             (out/'cast.jpg').write_bytes(base64.b64decode(p.evaluate('window.sheet')))
             p.keyboard.press('Escape')
         if 'stairs' in sys.argv:
-            # The last stop in this gallery faces left. Use the view drag
+            # The last stop in this gallery faces right. Use the view drag
             # to look down the hall, then head to the up and down portals.
             for direction,number in [('a','0'),('d','−2')]:
                 p.locator('#lift').click()
@@ -143,7 +215,7 @@ with sync_playwright() as pw:
                 p.locator('.tiles button').last.click()
                 p.mouse.move(820,425)
                 p.mouse.down()
-                p.mouse.move(544,425,steps=3)
+                p.mouse.move(1096,425,steps=3)
                 p.mouse.up()
                 p.keyboard.down('w')
                 p.wait_for_selector('#target',state='hidden')
@@ -182,7 +254,7 @@ with sync_playwright() as pw:
             p.keyboard.press('l')
             snap('lift')
             p.locator('.levels button').nth(5).click()
-            p.locator('.tiles button').nth(7).click()
+            p.locator('[data-stop="37"]').click()
             snap('nitrate')
             p.keyboard.press('e')
             snap('ion')
