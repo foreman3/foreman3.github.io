@@ -1,0 +1,359 @@
+{
+  "stage": "pass1",
+  "checks": [
+    "Instructions/audio gate, seven charts, recovery, holds, pairs, progression, final restart, fail/retry, help freeze, lead-in, pause, mute, arrows, blur and anti-mash",
+    "Four required mobile sizes, portrait, native four-pad hits, simultaneous chord, captured hold, outside slide/cancel, shared reset, fullscreen refusal, returning launch/review, clean console, actual WebAudio waveform, real clock/frame rate, storage denial"
+  ],
+  "curve": [
+    {
+      "level": 1,
+      "phase": "won",
+      "accuracy": 90,
+      "goal": 50,
+      "bpm": 72,
+      "window": 0.23,
+      "parts": 24,
+      "notes": 24,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 24,
+      "time": 26.77,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 2,
+      "phase": "won",
+      "accuracy": 90.14,
+      "goal": 55,
+      "bpm": 80,
+      "window": 0.215,
+      "parts": 35,
+      "notes": 35,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 35,
+      "time": 31.1,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 3,
+      "phase": "won",
+      "accuracy": 91.38,
+      "goal": 60,
+      "bpm": 88,
+      "window": 0.2,
+      "parts": 47,
+      "notes": 41,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 47,
+      "time": 33.96,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 4,
+      "phase": "won",
+      "accuracy": 91.23,
+      "goal": 65,
+      "bpm": 96,
+      "window": 0.185,
+      "parts": 53,
+      "notes": 47,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 53,
+      "time": 31.35,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 5,
+      "phase": "won",
+      "accuracy": 91.08,
+      "goal": 70,
+      "bpm": 104,
+      "window": 0.175,
+      "parts": 79,
+      "notes": 71,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 79,
+      "time": 38.37,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 6,
+      "phase": "lost",
+      "accuracy": 74.25,
+      "goal": 85,
+      "bpm": 118,
+      "window": 0.135,
+      "parts": 87,
+      "notes": 79,
+      "misses": 2,
+      "strays": 0,
+      "bestCombo": 45,
+      "time": 34.13,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 7,
+      "phase": "lost",
+      "accuracy": 4.21,
+      "goal": 96,
+      "bpm": 132,
+      "window": 0.105,
+      "parts": 95,
+      "notes": 87,
+      "misses": 63,
+      "strays": 57,
+      "bestCombo": 2,
+      "time": 30.78,
+      "omitted": 0,
+      "broken": 0
+    }
+  ],
+  "layouts": [
+    {
+      "width": 667,
+      "height": 375,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "width": 649,
+        "height": 184
+      },
+      "hud": {
+        "x": 9,
+        "y": 49,
+        "width": 649,
+        "height": 45
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 282,
+          "width": 157,
+          "height": 57
+        },
+        {
+          "x": 175,
+          "y": 282,
+          "width": 157,
+          "height": 57
+        },
+        {
+          "x": 335,
+          "y": 282,
+          "width": 157,
+          "height": 57
+        },
+        {
+          "x": 495,
+          "y": 282,
+          "width": 157,
+          "height": 57
+        }
+      ],
+      "scroll": 667,
+      "bodyHeight": 375
+    },
+    {
+      "width": 740,
+      "height": 390,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "width": 722,
+        "height": 199
+      },
+      "hud": {
+        "x": 9,
+        "y": 49,
+        "width": 722,
+        "height": 45
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 297,
+          "width": 175.25,
+          "height": 57
+        },
+        {
+          "x": 193.25,
+          "y": 297,
+          "width": 175.25,
+          "height": 57
+        },
+        {
+          "x": 371.5,
+          "y": 297,
+          "width": 175.25,
+          "height": 57
+        },
+        {
+          "x": 549.75,
+          "y": 297,
+          "width": 175.25,
+          "height": 57
+        }
+      ],
+      "scroll": 740,
+      "bodyHeight": 390
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "width": 826,
+        "height": 199
+      },
+      "hud": {
+        "x": 9,
+        "y": 49,
+        "width": 826,
+        "height": 45
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 297,
+          "width": 201.25,
+          "height": 57
+        },
+        {
+          "x": 219.25,
+          "y": 297,
+          "width": 201.25,
+          "height": 57
+        },
+        {
+          "x": 423.5,
+          "y": 297,
+          "width": 201.25,
+          "height": 57
+        },
+        {
+          "x": 627.75,
+          "y": 297,
+          "width": 201.25,
+          "height": 57
+        }
+      ],
+      "scroll": 844,
+      "bodyHeight": 390
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "width": 372,
+        "height": 642
+      },
+      "hud": {
+        "x": 9,
+        "y": 49,
+        "width": 372,
+        "height": 45
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 740,
+          "width": 87.75,
+          "height": 68
+        },
+        {
+          "x": 105.75,
+          "y": 740,
+          "width": 87.75,
+          "height": 68
+        },
+        {
+          "x": 196.5,
+          "y": 740,
+          "width": 87.75,
+          "height": 68
+        },
+        {
+          "x": 287.25,
+          "y": 740,
+          "width": 87.75,
+          "height": 68
+        }
+      ],
+      "scroll": 390,
+      "bodyHeight": 844
+    }
+  ],
+  "errors": [],
+  "recovery": {
+    "level": 5,
+    "phase": "won",
+    "accuracy": 82.78,
+    "goal": 70,
+    "bpm": 104,
+    "window": 0.175,
+    "parts": 79,
+    "notes": 71,
+    "misses": 7,
+    "strays": 0,
+    "bestCombo": 44,
+    "time": 38.37,
+    "omitted": 5,
+    "broken": 2
+  },
+  "precise": [
+    {
+      "level": 6,
+      "phase": "won",
+      "accuracy": 100,
+      "goal": 85,
+      "bpm": 118,
+      "window": 0.135,
+      "parts": 87,
+      "notes": 79,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 87,
+      "time": 34.13,
+      "omitted": 0,
+      "broken": 0
+    },
+    {
+      "level": 7,
+      "phase": "won",
+      "accuracy": 100,
+      "goal": 96,
+      "bpm": 132,
+      "window": 0.105,
+      "parts": 95,
+      "notes": 87,
+      "misses": 0,
+      "strays": 0,
+      "bestCombo": 95,
+      "time": 30.78,
+      "omitted": 0,
+      "broken": 0
+    }
+  ],
+  "audio": {
+    "peak": 0.14851561188697815,
+    "samples": 89
+  },
+  "frames": {
+    "mean": 17.839999999999993,
+    "p95": 18.5,
+    "max": 19.199999999999818
+  }
+}

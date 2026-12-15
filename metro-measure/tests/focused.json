@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "Paused hold regrab/count-in, four arrow mappings, authored active level5 screenshot, compact desktop, real mobile frame timing"
+  ],
+  "errors": [],
+  "screenshot": {
+    "level": 5,
+    "time": 12.45,
+    "hits": 25,
+    "combo": 25,
+    "score": 2500
+  },
+  "mobileFrames": {
+    "mean": 18.042500000000004,
+    "p95": 18.5,
+    "max": 35.299999999999955
+  }
+}
