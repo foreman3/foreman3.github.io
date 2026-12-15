@@ -44,9 +44,28 @@ with sync_playwright() as pw:
         p.locator('#instruction-close').click(timeout=5000)
         p.wait_for_load_state('networkidle')
         snap('lake')
-        for q in map(int,(arg for arg in sys.argv[1:] if arg not in ['check','stairs','portraits'])):
+        for q in map(int,(arg for arg in sys.argv[1:] if arg not in ['check','stairs','portraits','scenes'])):
             go(q)
             snap(q)
+        if 'scenes' in sys.argv:
+            for floor,index,name in [(-1,4,'castle'),(-1,10,'bakery'),(-1,14,'pirate'),(2,11,'bank'),(2,15,'twins'),(-3,5,'citrus'),(-4,1,'fireworks'),(4,2,'tango')]:
+                p.keyboard.press('l')
+                p.locator('.levels button').nth(4-floor).click()
+                p.locator('.tiles button').nth(index).click()
+                p.wait_for_selector('#target:visible')
+                if name=='castle':
+                    p.mouse.move(720,460)
+                    p.mouse.down()
+                    p.mouse.move(444,460,steps=3)
+                    p.mouse.up()
+                    snap('castle')
+                    continue
+                p.keyboard.press('e')
+                p.wait_for_selector('#panel:visible')
+                snap(name+'-card')
+                p.get_by_text('Watch scene',exact=True).click()
+                p.wait_for_selector('#target:visible')
+                snap(name)
         if 'portraits' in sys.argv:
             p.keyboard.press('l')
             p.locator('.levels button').nth(4).click()
@@ -71,7 +90,11 @@ with sync_playwright() as pw:
                 p.wait_for_function("prefix=>document.querySelector('#target').textContent.startsWith(prefix)",arg=prefix)
             p.keyboard.press('e')
             snap('nitrate-card')
-            p.keyboard.press('Escape')
+            p.get_by_text('Watch scene',exact=True).click()
+            for label in ['N   ·   1 of 1','O   ·   1 of 3','O   ·   2 of 3','O   ·   3 of 3','Charge   ·   −','Nitrate   ·   NO₃⁻']:
+                p.wait_for_function("x=>document.querySelector('#target').textContent===x",arg=label)
+            p.wait_for_selector('#target.counting',state='detached')
+            p.wait_for_selector('#target:visible')
             # Contact sheet made from the same studio renderer as practice.
             p.keyboard.press('p')
             p.evaluate("""async () => {
@@ -85,7 +108,7 @@ with sync_playwright() as pw:
                 c.textAlign='center';c.fillStyle='white';c.font='18px sans-serif';
                 for(const s of stops){
                     let x=s.id%10*160,y=Math.floor(s.id/10)*180;
-                    c.drawImage(studio.portrait(s),x,y,160,160);
+                    c.drawImage(studio.portrait(s,true),x,y,160,160);
                     c.fillText(s.id+'  '+s.formula,x+80,y+170);
                 }
                 window.sheet=sheet.toDataURL('image/jpeg',.93).split(',')[1];
@@ -99,7 +122,7 @@ with sync_playwright() as pw:
                     const x=i%10*300+170,y=Math.floor(i/10)*340+120;
                     c.fillStyle=s.q>0?'#433735':s.q<0?'#103947':'#193e38';
                     c.beginPath();c.roundRect(x-145,y,290,330,18);c.fill();
-                    c.drawImage(studio.portrait(s),x-106,y,212,212);
+                    c.drawImage(studio.portrait(s,true),x-106,y,212,212);
                     c.fillStyle=s.q>0?'#ffc977':s.q<0?'#8aeaff':'#aff2c9';
                     c.font='bold 39px Arial';c.fillText(s.formula,x,y+237,264);
                     c.font='bold 27px Arial';c.fillStyle='#fff9ed';c.fillText(s.name,x,y+273,264);
@@ -120,7 +143,7 @@ with sync_playwright() as pw:
                 p.locator('.tiles button').last.click()
                 p.mouse.move(820,425)
                 p.mouse.down()
-                p.mouse.move(472,425,steps=3)
+                p.mouse.move(544,425,steps=3)
                 p.mouse.up()
                 p.keyboard.down('w')
                 p.wait_for_selector('#target',state='hidden')
@@ -229,6 +252,10 @@ with sync_playwright() as pw:
             p.wait_for_selector('#target:visible')
             p.locator('#visit').tap()
             snap('mobile-detail')
+            p.get_by_text('Watch scene',exact=True).tap()
+            snap('mobile-show')
+            p.locator('#target.counting').tap()
+            p.wait_for_selector('#panel:visible')
             p.locator('#close').tap()
             p.locator('#touch-quiz').tap()
             p.get_by_text('Picture round',exact=True).tap()

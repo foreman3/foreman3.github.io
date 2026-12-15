@@ -1,5 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {frameBudget,unpack} from '../outdoors.js';
+import {frameBudget} from '../outdoors.js';
+import {crossings} from './crossings.js';
+import {theatre} from './theatre.js';
 import {model,sculpture} from './sculpture.js';
 import {level,sign} from './chemistry.js';
 
@@ -34,7 +36,7 @@ marble.wrapT=marble.wrapS=T.RepeatWrapping;marble.anisotropy=8;
 const stone=0xf2dfc6,brass=0xe7ac57,blue=0x123b47;
 export function spot(s){
   const row=Math.floor(s.index/2);
-  return {x:s.index%2?3.35:-3.35,z:row?-17.5-6*(row-1):-5.5};
+  return {x:s.index%2?3.55:-3.55,z:row?-17.5-8*(row-1):-5.5};
 }
 export function world(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});
@@ -52,16 +54,18 @@ export function world(canvas){
   const key=new T.DirectionalLight(0xffeed7,2.26),rim=new T.DirectionalLight(0x81deff,2.62);
   key.position.set(-3,5,6);rim.position.set(3,3,-3);lens.position.z=5;
   studio.add(key,rim,new T.HemisphereLight(0xfff9f1,0xb4d7fe,1.87));
-  const portraits=new Map();
-  function portrait(s){
+  const portraits=new Map(),obstacles=[];
+  function portrait(s,wide=false){
+    const key=(wide?'scene-':'actor-')+s.id;
     const card=document.createElement('canvas');
     card.width=card.height=size;card.className='portrait-art';
     card.setAttribute('role','img');card.setAttribute('aria-label',s.cue);
-    if(portraits.has(s.id)){
-      card.getContext('2d').drawImage(portraits.get(s.id),0,0);
+    if(portraits.has(key)){
+      card.getContext('2d').drawImage(portraits.get(key),0,0);
       return card;
     }
-    const {group}=sculpture(s);
+    const {group}=wide?theatre(s):sculpture(s);
+    if(wide){group.scale.setScalar(.476);group.position.y=-.019}
     studio.add(group);
     const old=renderer.getRenderTarget(),alpha=renderer.getClearAlpha();
     renderer.setRenderTarget(target);renderer.setClearAlpha(0);
@@ -75,10 +79,10 @@ export function world(canvas){
     ctx.putImageData(image,0,0);
     // Bound the thumbnail cache even if every stop is visited.
     if(portraits.size>=12)portraits.delete(portraits.keys().next().value);
-    portraits.set(s.id,card);
+    portraits.set(key,card);
     return card;
   }
-  let scene,animations,signs,resources,end,q,sky;
+  let scene,animations,signs,resources,end,q,sky,focus,beat;
   const clock={value:0};
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -110,10 +114,10 @@ export function world(canvas){
       scene.add(fill);fill.position.set(0,4,-7);
     }
     const sun=new T.DirectionalLight(wet?0xb4edff:q===4?0xffbc71:0xffefd2,wet?2.25:2.55);
-    sun.target.position.set(0,0,end*.46);sun.position.set(-17,23,end*.46+11);
+    sun.target.position.set(0,0,end*.46);sun.position.set(-34,46,end*.46+22);
     sun.castShadow=true;scene.add(sun,sun.target);
     const r=Math.abs(end)*.52+5;
-    Object.assign(sun.shadow.camera,{left:-r,right:r,bottom:-r,top:r,near:.2,far:85});
+    Object.assign(sun.shadow.camera,{left:-r,right:r,bottom:-r,top:r,near:.2,far:135});
     sun.shadow.mapSize.setScalar(mobile?1024:2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.028;
     own(sun.shadow);renderer.shadowMap.needsUpdate=true;
     // Static geometry shares meshes, materials and a single sun shadow map.
@@ -253,10 +257,10 @@ export function world(canvas){
         }
       }
     }
-    for(let z=-2;z>=end-3;z-=6){
-      if(z<-9&&z>end+1&&z%12===-2){
+    for(let z=-2;z>=end-3;z-=z>-14?6:8){
+      if(z<-9&&z>end+1&&(z+14)%16===0){
         for(const s of sides){
-          const x=s*(wet?3.14:4.71);
+          const x=s*(wet?3.975:4.71);
           const o=mesh(geo('plane',()=>new T.PlaneGeometry()),enamel,x,wet?3.94:3.04,z);
           o.scale.setScalar(.88);o.castShadow=false;medallions.push(o);
           if(!wet){
@@ -276,9 +280,10 @@ export function world(canvas){
       }else if(!grove){
         for(const s of sides){
           object('pillar',s*5.65,0,z);
-          if(z-6>=end-3){
-            hoop(s*5.65,4,z-3,3,.23,stone,scene,Math.PI).rotation.y=Math.PI/2;
-            hoop(s*5.65,4,z-3,2.76,.047,brass,scene,Math.PI).rotation.y=Math.PI/2;
+          const span=z>-14?3:4;
+          if(z-2*span>=end-3){
+            hoop(s*5.65,4,z-span,span,.23,stone,scene,Math.PI).rotation.y=Math.PI/2;
+            hoop(s*5.65,4,z-span,span-.24,.047,brass,scene,Math.PI).rotation.y=Math.PI/2;
           }
         }
       }
@@ -418,28 +423,31 @@ export function world(canvas){
         }
       });
     }
+    obstacles.length=0;
+    crossings({q,f,scene,animations,camera,place,box,object,glow,billboard,spot,brass,obstacles});
     // Only pose the miniatures near the walker in longer galleries.
     for(const s of f.stops){
       const {x,z}=spot(s);
-      shadow(x,z,3.7);
+      shadow(x,z,5.4);
       const base=place(new T.Group(),x,0,z);
       base.rotation.y=-Math.sign(x)*.78;
-      object('plinth',0,0,0,1,base);
-      const stage=place(new T.Group(),0,2.06,0,base,1.07);
-      const {group,pose}=sculpture(s);
+      object('plinth',0,0,0,1.195,base);
+      object('deck',0,1.179,-.181,1.096,base);
+      const stage=place(new T.Group(),0,2.475,0,base);
+      const {group,pose}=theatre(s);
       stage.add(group);
       animations.push(t=>{
         const dz=camera.position.z-z;
-        base.visible=Math.abs(dz)<(mobile?32:49);
+        base.visible=Math.abs(dz)<(mobile?27:43);
         if(!base.visible)return;
         base.rotation.y=Math.atan2(camera.position.x-x,dz);
         if(Math.abs(dz)<19){
-          pose(t+s.id);
-          stage.rotation.y=.196*Math.sin(t*.8+s.id);
-          stage.position.y=2.06+.046*Math.sin(t*1.4+s.id);
+          pose(t+s.id,s===focus?beat:null);
+          stage.rotation.y=.061*Math.sin(t*.8+s.id);
         }
       });
       const panel=plaque(base,s.formula,s.name,false);
+      panel.position.set(0,.737,1.217);
       signs.push({s,base,panel,visited:false,paint:plaque});
     }
     for(const dir of sides){
@@ -492,6 +500,7 @@ export function world(canvas){
       entry.visited=true;
       entry.panel.removeFromParent();
       entry.panel=entry.paint(entry.base,entry.s.formula,entry.s.name,true);
+      entry.panel.position.set(0,.737,1.217);
     }
   }
   function hideSigns(hidden){
@@ -516,5 +525,6 @@ export function world(canvas){
     }
   }
   resize();new ResizeObserver(resize).observe(canvas);
-  return {build,draw,pick,resize,mark,portrait,hideSigns,get end(){return end}};
+  function count(s,b){focus=s;beat=b}
+  return {build,draw,pick,resize,mark,portrait,hideSigns,count,obstacles,get end(){return end}};
 }

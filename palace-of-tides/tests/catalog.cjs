@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict');
-const {stops,floors,atomColors,related}=require('../chemistry.js');
+const {stops,floors,atomColors,related,countAlong}=require('../chemistry.js');
 const models=require('../models.js').default;
 const {sculpture}=require('../sculpture.js');
+const {theatre}=require('../theatre.js');
+const {district,districts}=require('../crossings.js');
 const {Box3}=require('../vendor/three.module.min.js');
 
 // IDs are the keys in saved notebooks. In particular the first 60 must stay in order.
@@ -32,6 +34,12 @@ assert.equal(byName('Citrate').atoms.join(''),'CCCCCCHHHHHOOOOOOO');
 assert.equal(byName('Ferricyanide').atoms.join(''),'Fe'+'CN'.repeat(6));
 assert.ok(related(byName('Phosphate')).includes(byName('Dihydrogen phosphate')));
 for(const f of floors){
+  const places=districts[f.q];
+  assert.equal(places[0][0],0);
+  for(const [index,name] of places){
+    assert.equal(index%2,0);
+    assert.equal(district(f.stops[index]),name);
+  }
   for(const [i,s] of f.stops.entries()){
     assert.equal(s.q,f.q);
     assert.equal(s.index,i);
@@ -40,12 +48,31 @@ for(const f of floors){
     assert.ok(s.atoms.length>0 && s.cue && s.hint,s.name);
     if(s.atoms.length>1)assert.ok(s.atoms.every(a=>a in atomColors),s.name);
     for(const other of related(s))assert.ok(other!==s && related(other).includes(s),s.name);
-    const {group,pose}=sculpture(s);
-    for(const t of [0,1.3]){
-      pose(t);
-      const box=new Box3().setFromObject(group);
-      assert.ok(!box.isEmpty() && [...box.min,...box.max].every(Number.isFinite),s.name);
+    const beats=countAlong(s),actor=sculpture(s);
+    assert.equal(beats.filter(b=>b.pitch).length,Math.abs(f.q));
+    assert.equal(beats.filter(b=>b.symbol).map(b=>b.symbol).join(''),s.atoms.join(''));
+    assert.ok(beats.at(-1).label.endsWith(s.formula));
+    for(const b of beats){
+      actor.pose(1,b);
+      if(b.symbol in actor.lights && s.atoms.length>1){
+        assert.equal(actor.lights[b.symbol].length,b.total,s.name);
+        assert.ok(actor.lights[b.symbol][b.index-1],s.name);
+      }
+    }
+    for(const build of [sculpture,theatre]){
+      const {group,pose}=build(s);
+      let first;
+      for(const t of [0,.78,1.3,2.4]){
+        pose(t);
+        const box=new Box3().setFromObject(group);
+        assert.ok(!box.isEmpty() && [...box.min,...box.max].every(Number.isFinite),s.name);
+        if(build!==theatre)continue;
+        const matrices=[];
+        group.traverse(o=>{if(o.isMesh)matrices.push(...o.matrixWorld.elements)});
+        if(!t)first=matrices;
+        else assert.ok(first.some((v,i)=>Math.abs(matrices[i]-v)>.001),s.name+' needs motion');
+      }
     }
   }
 }
-console.log('100 unique stops, nine floors and '+Object.keys(models).length+' Blender models verified.');
+console.log('100 unique stops, nine floors, '+Object.values(districts).flat().length+' districts and '+Object.keys(models).length+' Blender models verified.');

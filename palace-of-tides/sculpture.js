@@ -6,6 +6,7 @@ import models from './models.js';
 
 const tau=Math.PI*2, sides=[-1,1];
 const parts=new Map(), shapes=new Map(), paints=new Map();
+const countMaterial=new T.MeshBasicMaterial({color:0xffed77});
 export function model(name){
   if(!parts.has(name)){
     const group=new T.Group();
@@ -32,7 +33,7 @@ function paint(color){
 }
 const red=0xff203b,gold=0xffbf24,ivory=0xfff7dc,ink=0x20204c,aqua=0x1be6ef;
 export function sculpture(s){
-  const group=new T.Group(),motions=[];
+  const group=new T.Group(),motions=[],rings=[],hats=[],cabins=[];
   function add(o,x=0,y=0,size=1,z=0,angle=0,parent=group){
     o.position.set(x,y,z);o.rotation.z=angle;o.scale.setScalar(size);parent.add(o);return o;
   }
@@ -47,7 +48,9 @@ export function sculpture(s){
     o.scale.set(w,h,.068);return o;
   }
   function loop(c,x,y,r,z,open=false,p=group){
-    return primitive(shape(open?'C':'O',()=>new T.TorusGeometry(1,.265,9,36,open?tau*.76:tau)),c,x,y,r,z,open?tau*.12:0,p);
+    const o=primitive(shape(open?'C':'O',()=>new T.TorusGeometry(1,.265,9,36,open?tau*.76:tau)),c,x,y,r,z,open?tau*.12:0,p);
+    if(c===red)rings.push(o);
+    return o;
   }
   const bob=(o,a=.06,k=0)=>{const y=o.position.y;motions.push(t=>o.position.y=y+Math.sin(t*2.3+k)*a);return o};
   const rock=(o,a=.1,k=0)=>{const z=o.rotation.z;motions.push(t=>o.rotation.z=z+Math.sin(t*2+k)*a);return o};
@@ -60,10 +63,20 @@ export function sculpture(s){
   const {base:b,q,model:name}=s;
   const many=a=>s.atoms.filter(el=>el===a).length;
   const O=many('O'),H=many('H');
-  const hat=(x,y,r,z=.24)=>prop('hHat',x,y,r,z);
+  function hat(x,y,r,z=.24){
+    const o=prop('hHat',x,y,r,z);hats.push(o);return o;
+  }
   function oxygen(n,y,spacing=.41){
     const d=Math.min(spacing,1.56/n);
-    row(n,d,(x,j)=>bob(loop(red,x,y,d*.327,.39),.037,j*.68));
+    // A ripple goes down the row one O at a time. Leave a resting
+    // beat to see the count, and never let two rings exchange places.
+    row(n,d,(x,j)=>{
+      const ring=loop(red,x,y,d*.327,.39);
+      motions.push(t=>{
+        const u=(t*.94*3)%(n+2)-j;
+        ring.position.y=y+(u>=0&&u<1?.154*Math.sin(Math.PI*u):0);
+      });
+    });
   }
   function caps(n,y){
     const d=Math.min(.58,1.65/n);
@@ -90,8 +103,13 @@ export function sculpture(s){
     case 'ring':prop('ring',0,0,1.07);break;
     case 'pencil':{
       loop(ink,-.123,0,.52,0,true);
-      const o=prop('pencil',.396,-.096,.8,.132,.45);
-      motions.push(t=>o.rotation.z=.45+.13*Math.sin(t*3));break;
+      const o=prop('pencil',.396,-.096,.68,.169,.45);
+      motions.push(t=>{
+        const a=tau*(.12+.76*(.5-.5*Math.cos(t*1.58)));
+        const tilt=.46*Math.cos(a)+.34;
+        o.position.set(-.123+.52*Math.cos(a)+.41*Math.sin(tilt),.52*Math.sin(a)-.41*Math.cos(tilt),.17);
+        o.rotation.z=tilt;
+      });break;
     }
     case 'knight':
       if(b==='N₃'){cluster(3,(x,y,r,i)=>rock(prop(name,x,y,r),.1,i));break}
@@ -122,7 +140,14 @@ export function sculpture(s){
       }
       rock(prop('pea',0,O?-.148:0,O?.79:1.08));
       if(O)oxygen(4,.596);
-      if(H)caps(H,-.621);
+      if(H)row(H,.613,(x,i)=>{
+        const h=hat(x,-.637,.431,.398);
+        motions.push(t=>{
+          const a=.5-.5*Math.cos(t*1.722+i*.58);
+          h.position.set(x+(i?1:-1)*.367*Math.sin(a*Math.PI),-.637+a*.888,.398);
+          h.rotation.z=(i?1:-1)*a*.24;
+        });
+      });
       if(b==='P'&&q<0)prop('pot',0,-.441,.88,.375);
       break;
     case 'balloons':
@@ -156,14 +181,22 @@ export function sculpture(s){
         bar(ink,.144,.242,.146,.045,0,-.41,note);bob(note,.073,i*2);
       }
       break;
-    case 'banana':
+    case 'banana':{
       prop('plantain',-.334,0,1.11,0,Math.PI/2);
-      for(const i of sides)prop('plantain',.068,i*.341,.804,.115,i*.767);
+      for(const i of sides){
+        const o=prop('plantain',.068,i*.341,.804,.115,i*.767);
+        if(i<0)motions.push(t=>o.rotation.z=-.767+.42*Math.max(0,Math.cos(t*3.028))**6);
+      }
       break;
+    }
     case 'lion':prop(name,-.136,.107,.924);rock(prop('cell',.452,-.307,.72,.455,-.245));break;
     case 'goose':prop(name,-.177,0,1);bob(ball(0xc2d7ed,.443,-.365,.288,.35)).scale.y=.36;break;
     case 'pot':
-      cluster(q,(x,y,r,i)=>{prop('pot',x,y-.197,r);bob(prop('eye',x,y+.214,r*.67,.11),.048,i)});
+      cluster(q,(x,y,r,i)=>{
+        prop('pot',x,y-.197,r);
+        const eye=prop('eye',x,y+.214,r*.67,-.052);
+        motions.push(t=>eye.position.y=y+.19+r*(.201-.291*Math.cos(t*2.754+i*Math.PI)));
+      });
       break;
     case 'moon':prop('moon',0,-.123,.913);caps(4,.577);break;
     case 'cat':
@@ -171,7 +204,9 @@ export function sculpture(s){
       else if(b==='Cd'){
         prop(name,0,.165,.86);
         for(const x of [-.429,.429]){
-          loop(0x92e4ff,x,-.427,.189,.278).scale.z=1;
+          const shine=bar(ivory,x,-.427,.48,.027,.304);
+          motions.push(t=>shine.rotation.z=t*6.71*Math.sign(x));
+          loop(0x92e4ff,x,-.427,.189,.278);
           ball(0x92bcd5,x,-.427,.303,.234).scale.z=.057;
           ball(ink,x,-.427,.066,.341);
         }
@@ -181,8 +216,11 @@ export function sculpture(s){
       prop(name);for(const i of sides)bob(prop('spark',i*.655,.43,.235,.3),.066,i);
       break;
     case 'berry':
-      prop(name,0,-.155,1.12);bar(ink,0,.497,1.53,.066,.064);
-      for(const x of [-.594,.594])bar(0x35355f,x,.497,.224,.489,.104);
+      prop(name,0,-.155,1.12);
+      const barbell=add(new T.Group(),0,.51);
+      bar(ink,0,0,1.53,.066,.064,0,barbell);
+      for(const x of [-.594,.594])bar(0x35355f,x,0,.224,.489,.104,0,barbell);
+      motions.push(t=>barbell.position.y=.524+.189*Math.abs(Math.sin(2.32*t)));
       break;
     case 'sheep':prop(name,0,.122,.922);rock(prop('drum',0,-.437,.698,.35));break;
     case 'sleeper':
@@ -196,7 +234,9 @@ export function sculpture(s){
       break;
     case 'anvil':
       cluster(q,(x,y,r,i)=>{
-        prop(name,x,y-r*.315,r*.849);bob(prop('foot',x,y+r*.303,r*.647,.279,-.194),.082,i*2);
+        prop(name,x,y-r*.315,r*.849);
+        const foot=prop('foot',x,y+r*.303,r*.647,.279,-.194);
+        motions.push(t=>foot.position.y=y+r*(.165+.418*Math.abs(Math.sin(t*2.32+i*Math.PI/q))));
       });break;
     case 'snail':
       prop('snail',-.096,-.21,1.08);
@@ -223,7 +263,10 @@ export function sculpture(s){
       }
       caps(3,.582);oxygen(2,-.536,.751);break;
     case 'mango':
-      if(q>0)cluster(q,(x,y,r,i)=>rock(prop(name,x,y,r),.18,i*1.5));
+      if(q>0)cluster(q,(x,y,r,i)=>{
+        const fruit=rock(prop(name,x,y,r),.29,i*1.5);
+        motions.push(t=>fruit.position.y=y+.179*Math.max(0,Math.cos(t*3.12-i*tau/q))**4);
+      });
       else{
         if(q===-1){prop('purple',-.278,-.134,.919);rock(prop('cat',.418,-.244,.667,.175))}
         else prop('green',0,-.175,.926);
@@ -246,7 +289,7 @@ export function sculpture(s){
       motions.push(t=>o.rotation.z=t*.29);
       for(let j=0;j<6;j++){
         const gondola=add(new T.Group(),0,0,1,.264);
-        bar(aqua,0,0,.401,.282,0,0,gondola);
+        cabins.push(bar(aqua,0,0,.401,.282,0,0,gondola));
         loop(ink,-.087,0,.067,.047,true,gondola);
         for(const dx of [.036,.14])bar(ink,dx,0,.026,.155,.047,0,gondola);
         bar(ink,.088,0,.026,.179,.051,.609,gondola);
@@ -266,7 +309,10 @@ export function sculpture(s){
     case 'ninja':prop(name,0,.051,.943);for(const x of [-.491,.491])rock(prop('coin',x,-.341,.455,.35));break;
     case 'cow':prop(name,0,.166,.96);row(q,.489,(x,i)=>rock(prop('bell',x,-.417,.426,.365),.21,i));break;
     case 'mercury':
-      cluster(many('Hg'),(x,y,r)=>prop(name,x,y,r,0,x*.618));break;
+      cluster(many('Hg'),(x,y,r)=>{
+        const droplet=prop(name,x,y,r,0,x*.618);
+        if(x)motions.push(t=>droplet.position.x=x*(1.005+.324*Math.sin(t*2.31)));
+      });break;
     case 'bike':rock(prop(name,0,0,1.09));break;
     case 'cyan':
       prop(name,0,0,1);
@@ -275,10 +321,26 @@ export function sculpture(s){
       break;
     case 'astronaut':prop(name,0,-.133,.945);oxygen(O,.557,.485);break;
     case 'citrus':
-      for(const y of [-.18,.178])row(3,.401,x=>prop(name,x,y,.303));
+      for(const y of [-.18,.178])row(3,.401,(x,i)=>{
+        const slice=prop(name,x,y,.303);
+        motions.push(t=>slice.rotation.z=(y>0?1:-1)*t*2.674+i);
+      });
       oxygen(7,.603);caps(5,-.554);break;
   }
-  function pose(t){for(const move of motions)move(t)}
+  const lights={H:hats,O:rings,CN:cabins};
+  let active;
+  function highlight(next){
+    if(active===next)return;
+    if(active)active.traverse(o=>{if(o.isMesh)o.material=o.userData.unlit});
+    active=next;
+    if(active)active.traverse(o=>{
+      if(o.isMesh){o.userData.unlit=o.material;o.material=countMaterial}
+    });
+  }
+  function pose(t,beat){
+    for(const move of motions)move(t);
+    highlight(beat&&lights[beat.symbol]?.[beat.index-1]);
+  }
   pose(0);
-  return {group,pose};
+  return {group,pose,lights};
 }

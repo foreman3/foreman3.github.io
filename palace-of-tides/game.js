@@ -1,5 +1,6 @@
 import '../mobile-fullscreen.js?v=15';
-import {floors,level,sign,stops,related,atomColors} from './chemistry.js';
+import {floors,level,sign,stops,related,atomColors,countAlong} from './chemistry.js';
+import {district} from './crossings.js';
 import {world,spot,clamp} from './world.js';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -11,7 +12,7 @@ const saveKey='tides-notebook-1',sessionKey='tides-visit';
 let data={},seen=false;
 try{data=JSON.parse(localStorage.getItem(saveKey))||{};seen=!!sessionStorage.getItem(sessionKey)}catch{}
 const visited=new Set(data.visited||[]),known=new Set(data.known||[]);
-let hiddenSigns=false;
+let hiddenSigns=false,lastShow=0,showing;
 let muted=!!data.muted,q=0,elapsed=0,last=0,drag,jx=0,jy=0,near,gate,timeout,ctx,mix,filter,walk;
 function save(){
   try{localStorage.setItem(saveKey,JSON.stringify({visited:[...visited],known:[...known],muted}))}catch{}
@@ -38,9 +39,9 @@ function initSound(){
   lfo.frequency.value=.124;depth.gain.value=130;lfo.connect(depth).connect(filter.frequency);lfo.start();
   audio();
 }
-function chime(freq=440){
+function chime(freq=440,notes=3){
   if(!ctx||muted)return;
-  for(let i=0;i<3;i++){
+  for(let i=0;i<notes;i++){
     const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+.085*i;
     o.frequency.value=freq*[1,1.5,2][i];g.gain.setValueAtTime(0,at);
     g.gain.linearRampToValueAtTime(.043,at+.024);g.gain.exponentialRampToValueAtTime(.0001,at+1);
@@ -96,11 +97,12 @@ function note(message){
   timeout=setTimeout(()=>$('note').hidden=true,3600);
 }
 function travel(n,entry){
+  stopScene();
   q=n;clear();near=gate=walk=null;
-  Object.assign(player,{x:0,z:canvas.clientWidth/canvas.clientHeight<1.48?1.15:.38,yaw:0,pitch:.018,height:0});
+  Object.assign(player,{x:0,z:canvas.clientWidth/canvas.clientHeight<1.48?1.98:1.14,yaw:0,pitch:.018,height:0});
   if(entry){
     const p=spot(entry);
-    Object.assign(player,{x:p.x*.25,z:p.z+2.72,yaw:Math.sign(p.x)*.75,pitch:-.102});
+    Object.assign(player,{x:p.x*.25,z:p.z+3.94,yaw:Math.sign(p.x)*.594,pitch:.104});
   }
   view.build(q);view.mark(visited);view.hideSigns(hiddenSigns);syncFloor();
   $('target').hidden=true;$('note').hidden=true;
@@ -113,6 +115,7 @@ function resume(){
   status();
 }
 function openGuide(){
+  stopScene();
   guide.classList.add('is-visible');guide.showModal();status();
   $('instruction-close').textContent=seen?'Return to the walk':'Enter the palace  →';
 }
@@ -121,6 +124,7 @@ function start(){
   seen=true;resume();initSound();chime();
 }
 function show(title,eyebrow,compact=false){
+  stopScene();
   $('heading').textContent=title;$('eyebrow').textContent=eyebrow;
   panel.classList.toggle('card',compact);body.replaceChildren();
   if(!panel.open)panel.showModal();
@@ -150,6 +154,7 @@ function lift(){
   node('p','Positive ions rise. Negative ions dive. A white H hat stands for hydrogen and a red O ring for oxygen. The floor always gives the charge on the whole ion.','fine');
 }
 function toggleSigns(){
+  stopScene();
   hiddenSigns=!hiddenSigns;view.hideSigns(hiddenSigns);resume();
   note(hiddenSigns?'Name each picture, then visit to reveal the answer.':'Signs restored.');
 }
@@ -159,12 +164,12 @@ function tour(){
 }
 function guideTo(s){
   const {x,z}=spot(s);
-  const to={x:x*.25,z:z+2.72};
+  const to={x:x*.25,z:z+3.94};
   if(reduced){travel(q,s);inspect(s);return}
   const route=[];
-  if(player.z>-8&&to.z<-14&&q!==-1&&q!==-2){
+  if(player.z>-8&&to.z<-13&&q!==-1&&q!==-2){
     const side=player.x<0?-1:1;
-    route.push({x:side*2.92,z:-8.9},{x:side*3.44,z:-11.5},{x:side*2.92,z:-14.26});
+    route.push({x:side*3.159,z:-8.9},{x:side*3.59,z:-11.5},{x:side*3.142,z:-14.38},{x:side*1.2,z:-14.38});
   }
   route.push(to);
   walk={s,route};
@@ -180,7 +185,7 @@ function stepTour(dt){
   const look=route.length===1&&d<3?spot(s):goal;
   const a=Math.atan2(look.x-p.x,p.z-look.z)-p.yaw;
   p.yaw+=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-dt*1.75,dt*1.75);
-  p.pitch+=(-.10-p.pitch)*Math.min(1,dt*3);
+  p.pitch+=(.104-p.pitch)*Math.min(1,dt*3);
   if(frac===1){
     if(route.length>1)route.shift();
     else if(Math.abs(Math.sin(a*.5))<.04){walk=null;inspect(s)}
@@ -188,7 +193,11 @@ function stepTour(dt){
 }
 function inspect(s){
   walk=null;
-  if(canvas.clientWidth>=950)player.yaw+=.29;
+  // Turn back to the centre of the exhibit even when approaching on a curve.
+  const p=spot(s);
+  player.yaw=Math.atan2(p.x-player.x,player.z-p.z);
+  player.pitch=.104;
+  if(canvas.clientWidth>=950)player.yaw+=.349;
   view.draw(player,0,reduced?0:elapsed);detail(s);
 }
 function directory(f){
@@ -197,18 +206,23 @@ function directory(f){
   const row=node('div','','row');
   button('Enter floor',()=>{resume();travel(f.q)},row,'primary');
   button('Practice here',()=>practice(f.stops),row);button('All floors',lift,row);
-  const list=node('div','','tiles');
+  let list,last;
   for(const s of f.stops){
+    if(last!==district(s)){
+      last=district(s);
+      node('small',last,'area-title');
+      list=node('div','','tiles');
+    }
     const b=button('',()=>{resume();travel(f.q,s)},list);
     node('strong',hiddenSigns?'Stop '+(s.index+1):s.formula,'',b);
     node('span',(visited.has(s.id)?'✓ ':'')+(hiddenSigns?'Visit':s.name),'',b);
   }
-  node('p','Choose a stop to stand beside it. A check marks a stop you’ve opened.','fine');
+  node('p','Choose a stop to stand beside it. Open the card and choose Watch scene to count along. A check marks a stop you’ve opened.','fine');
 }
 function detail(s){
   if(!s)return;
   const f=level(s.q);visited.add(s.id);save();view.mark(visited);view.hideSigns(hiddenSigns);syncFloor();
-  show(s.name,f.name+'   /   '+(s.index+1)+' of '+f.stops.length,true);
+  show(s.name,sign(s.q)+'  ·  '+district(s)+'   /   '+(s.index+1)+' of '+f.stops.length,true);
   const story=node('div','','story');
   story.append(view.portrait(s));
   const text=node('div','','',story);
@@ -236,6 +250,7 @@ function detail(s){
   }
   const row=node('div','','row');
   button('Continue walking',resume,row,'primary');
+  button('Watch scene',()=>watchScene(s),row);
   const next=f.stops[s.index+1];
   button(next?'Next stop →':'Palace lift',next?()=>{resume();travel(q,s);guideTo(next)}:lift,row);
   chime(523);
@@ -280,7 +295,7 @@ function round(pool,mode){
     const question=node('div','',mode===5?'picture-question':'');
     if(mode===5){
       const clue=node('div','','clue',question);
-      clue.append(view.portrait(s));
+      clue.append(view.portrait(s,true));
       node('strong','Floor '+sign(s.q)+' · '+level(s.q).name,'',clue);
       const hint=button('Give me a clue',()=>{hint.remove();node('p',s.cue,'cue',clue)},clue);
     }else node('h3',kind===1?s.formula:label(s),kind===1?'symbol':'prompt',question);
@@ -318,7 +333,38 @@ function round(pool,mode){
   }
   ask();
 }
+// A short replay counts out the atoms, then plays the floor as ascending
+// or descending tones. The on-screen button doubles as a return control.
+function watchScene(s){
+  resume();travel(s.q,s);view.hideSigns(true);
+  showing={s,beats:countAlong(s),index:0,left:0};
+  const target=$('target');
+  target.classList.add('counting');target.hidden=false;
+  stepScene(0);
+}
+function stopScene(){
+  if(!showing)return;
+  showing=null;view.count();view.hideSigns(hiddenSigns);
+  $('target').classList.remove('counting');
+  $('target').removeAttribute('aria-label');$('target').hidden=true;
+}
+function stepScene(dt){
+  showing.left-=dt;
+  if(showing.left>0)return;
+  const beat=showing.beats[showing.index++];
+  if(!beat){stopScene();return}
+  showing.left=beat.duration;
+  view.count(showing.s,beat);
+  const target=$('target');
+  target.textContent=beat.label;
+  target.setAttribute('aria-label',beat.label+'. Return to card');
+  if(beat.pitch)chime(beat.pitch,1);
+  if(beat.symbol)chime(523*2**((beat.index-1)/12),1);
+}
 function interact(){
+  if(showing){
+    const s=showing.s;stopScene();inspect(s);return;
+  }
   if(walk){walk=null;return}
   if(gate!==null&&gate!==undefined){travel(gate);return}
   if(near){const stop=near;travel(q,stop);inspect(stop)}
@@ -334,7 +380,8 @@ function move(dt){
   const p=player;p.yaw+=dt*1.84*(k('ArrowRight')-k('ArrowLeft'));
   p.pitch=clamp(p.pitch+dt*(k('PageUp')-k('PageDown')),-1.18,1.19);
   const v=dt*(k('ShiftLeft')?7:3.78)/Math.max(1,Math.hypot(side,forward));
-  if(side||forward||keys.size||drag)walk=null;
+  if(side||forward||keys.size||drag){walk=null;stopScene()}
+  if(showing){stepScene(dt);return}
   if(walk){stepTour(dt);return}
   p.x+=v*(forward*Math.sin(p.yaw)+side*Math.cos(p.yaw));
   p.z+=v*(-forward*Math.cos(p.yaw)+side*Math.sin(p.yaw));
@@ -350,10 +397,11 @@ function move(dt){
     avoid(0,-11.5,2.46);
   }
   if(q===3)for(const x of [-2.5,2.5])avoid(x,-11.5,.77);
+  for(const post of view.obstacles)avoid(post.x,post.z,post.r);
   const list=level(q).stops;
   let best=5.25;near=null;
   for(const s of list){
-    const {x,z}=spot(s);avoid(x,z,1.45);
+    const {x,z}=spot(s);avoid(x,z,1.718);
     const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
     const score=d-.91*(dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))/d;
     if(score<best){near=s;best=score}
@@ -373,6 +421,10 @@ function frame(now){
   const dt=last?Math.min(.085,(now-last)/1000):0;last=now;
   if(!paused()){
     elapsed+=dt;ambience();move(dt);view.draw(player,dt,reduced?0:elapsed);
+  }else if(!document.hidden&&!reduced&&panel.open&&panel.classList.contains('card')&&
+           canvas.clientWidth>=950&&!guide.open&&!portrait.open&&now-lastShow>42){
+    // The desktop card leaves the exhibit visible. Keep the scene moving at a lower frame rate.
+    elapsed+=Math.min(.085,(now-lastShow)/1000);lastShow=now;view.draw(player,0,elapsed);
   }
   requestAnimationFrame(frame);
 }
@@ -386,6 +438,7 @@ $('lift').onclick=$('touch-lift').onclick=lift;
 $('visit').onclick=$('target').onclick=interact;
 window.addEventListener('keydown',e=>{
   if(paused()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('.flyout-nav'))return;
+  if(showing&&e.code==='Escape'){stopScene();return}
   const action={KeyL:lift,KeyB:toggleSigns,KeyG:tour,KeyP:()=>practice(),KeyM:mute,KeyR:()=>travel(0),KeyE:interact,Slash:openGuide}[e.code];
   if(action){e.preventDefault();if(!e.repeat)action();return}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','PageUp','PageDown','ShiftLeft'].includes(e.code)){

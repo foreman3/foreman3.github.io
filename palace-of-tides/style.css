@@ -69,7 +69,8 @@ h1{font-size:clamp(46px,5.3vw,90px);margin:18px 0 14px;letter-spacing:-.04em}
 .choices button{font-size:18px;padding:14px 10px}
 .choices .ok{border-color:var(--mint);color:var(--mint);background:#164c46}
 .choices .miss{border-color:#ff9c7e;color:#ffc2af}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:7px;margin:18px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:7px;margin:7px 0 15px}
+.area-title{display:block;margin-top:17px}
 .tiles button{font-size:14px;padding:10px 4px}
 .tiles strong{display:block;color:var(--gold);font-size:25px;font-family:Georgia}
 #panel .beads{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
@@ -129,3 +130,10 @@ h1{font-size:clamp(46px,5.3vw,90px);margin:18px 0 14px;letter-spacing:-.04em}
  .picture-question .clue{gap:5px}
  .picture-question .choices{flex:1.5}
 }
+#target.counting{
+  max-width:94%;white-space:normal;text-align:center;
+  background:#092631ef;color:#ffe1a0;border:1px solid #fbd798;
+  font-size:clamp(17px,2vw,26px);padding:8px 21px;line-height:1.25
+}
+#target.counting::after{content:"  ×";color:var(--mint)}
+@media(max-height:500px){#target.counting{font-size:17px;min-height:40px;padding:5px 14px}}
