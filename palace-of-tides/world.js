@@ -1,7 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {frameBudget} from '../outdoors.js';
 import {crossings} from './crossings.js';
-import {theatre} from './theatre.js';
 import {model,sculpture} from './sculpture.js';
 import {level,sign} from './chemistry.js';
 
@@ -34,10 +33,7 @@ const halo=painted(128,128,c=>{
 const marble=image('marble.jpg'),plants=image('plants.png');
 marble.wrapT=marble.wrapS=T.RepeatWrapping;marble.anisotropy=8;
 const stone=0xf2dfc6,brass=0xe7ac57,blue=0x123b47;
-export function spot(s){
-  const row=Math.floor(s.index/2);
-  return {x:s.index%2?3.55:-3.55,z:row?-17.5-8*(row-1):-5.5};
-}
+export function spot(s){return {x:s.x,z:s.z}}
 export function world(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});
   renderer.shadowMap.enabled=true;
@@ -47,16 +43,16 @@ export function world(canvas){
   const budget=frameBudget(mobile,resize);
   // Reuse the 3D objects for picture quizzes. The tiny offscreen stage
   // leaves out all of the answer signs and never moves the walk camera.
-  const studio=new T.Scene(),lens=new T.OrthographicCamera(-1.05,1.05,1.05,-1.05,.1,12);
+  const studio=new T.Scene(),lens=new T.OrthographicCamera(-1.12,1.12,1.12,-1.12,.1,12);
   const size=320;
   const target=new T.WebGLRenderTarget(size,size,{colorSpace:T.SRGBColorSpace,samples:mobile?0:4});
   const pixels=new Uint8Array(size*size*4);
   const key=new T.DirectionalLight(0xffeed7,2.26),rim=new T.DirectionalLight(0x81deff,2.62);
   key.position.set(-3,5,6);rim.position.set(3,3,-3);lens.position.z=5;
   studio.add(key,rim,new T.HemisphereLight(0xfff9f1,0xb4d7fe,1.87));
-  const portraits=new Map(),obstacles=[];
-  function portrait(s,wide=false){
-    const key=(wide?'scene-':'actor-')+s.id;
+  const portraits=new Map();
+  function portrait(s){
+    const key=s.id;
     const card=document.createElement('canvas');
     card.width=card.height=size;card.className='portrait-art';
     card.setAttribute('role','img');card.setAttribute('aria-label',s.cue);
@@ -64,8 +60,7 @@ export function world(canvas){
       card.getContext('2d').drawImage(portraits.get(key),0,0);
       return card;
     }
-    const {group}=wide?theatre(s):sculpture(s);
-    if(wide){group.scale.setScalar(.476);group.position.y=-.019}
+    const {group}=sculpture(s);
     studio.add(group);
     const old=renderer.getRenderTarget(),alpha=renderer.getClearAlpha();
     renderer.setRenderTarget(target);renderer.setClearAlpha(0);
@@ -101,7 +96,7 @@ export function world(canvas){
     const f=level(q),wet=q<0,grove=q===1||q===2,abyss=q<=-2;
     let seed=392+q;
     const random=()=>((seed=seed*16807%2147483647)/2147483647);
-    end=Math.min(-19,spot(f.stops.at(-1)).z-6);
+    end=f.end;
     const tex=image(f.sky+'.jpg');
     tex.mapping=T.EquirectangularReflectionMapping;
     scene.environment=tex;scene.environmentIntensity=wet?1.1:.63;
@@ -244,7 +239,7 @@ export function world(canvas){
     }
     if(![-1,-2].includes(q))shadow(0,-11.5,7.6);
     for(const s of sides){
-      for(const d of [1.66,1.84,5.53])box(s*d,.006,3-length/2,.054,.01,length,brass);
+      box(s*5.53,.006,3-length/2,.054,.01,length,brass);
       box(s*5.82,.15,3-length/2,.4,.3,length,edge);
       box(s*5.82,.86,3-length/2,.085,.086,length,brass);
       for(let z=2;z>end-4;z-=2){
@@ -310,7 +305,7 @@ export function world(canvas){
       }));
       const o=mesh(own(g),m,x,y,z);o.rotation.x=-Math.PI/2;o.castShadow=false;
     }
-    if(q===0||q===-3||q===2)water(new T.PlaneGeometry(135,135),0,-.91,-15);
+    if(q===0||q===-3||q===2)water(new T.PlaneGeometry(135,length+80),0,-.91,end/2);
     const center=-11.5;
     if(q!==-1&&q!==-2){
       disk(0,.23,center,2.17,.46,edge);disk(0,.46,center,2.18,.07,brass);
@@ -423,8 +418,8 @@ export function world(canvas){
         }
       });
     }
-    obstacles.length=0;
-    crossings({q,f,scene,animations,camera,place,box,object,glow,billboard,spot,brass,obstacles});
+    crossings({q,f,scene,animations,camera,place,box,object,glow,billboard,brass,
+      disk,hoop,mesh,own,shadow});
     // Only pose the miniatures near the walker in longer galleries.
     for(const s of f.stops){
       const {x,z}=spot(s);
@@ -432,9 +427,10 @@ export function world(canvas){
       const base=place(new T.Group(),x,0,z);
       base.rotation.y=-Math.sign(x)*.78;
       object('plinth',0,0,0,1.195,base);
-      object('deck',0,1.179,-.181,1.096,base);
-      const stage=place(new T.Group(),0,2.475,0,base);
-      const {group,pose}=theatre(s);
+
+      const stage=place(new T.Group(),0,2.362,0,base);
+      const {group,pose}=sculpture(s);
+      group.scale.setScalar(1.54);
       stage.add(group);
       animations.push(t=>{
         const dz=camera.position.z-z;
@@ -526,5 +522,5 @@ export function world(canvas){
   }
   resize();new ResizeObserver(resize).observe(canvas);
   function count(s,b){focus=s;beat=b}
-  return {build,draw,pick,resize,mark,portrait,hideSigns,count,obstacles,get end(){return end}};
+  return {build,draw,pick,resize,mark,portrait,hideSigns,count,get end(){return end}};
 }

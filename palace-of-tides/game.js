@@ -1,6 +1,6 @@
 import '../mobile-fullscreen.js?v=15';
 import {floors,level,sign,stops,related,atomColors,countAlong} from './chemistry.js';
-import {district} from './crossings.js';
+import {guidePath,viewpoint} from './route.js';
 import {world,spot,clamp} from './world.js';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -100,10 +100,7 @@ function travel(n,entry){
   stopScene();
   q=n;clear();near=gate=walk=null;
   Object.assign(player,{x:0,z:canvas.clientWidth/canvas.clientHeight<1.48?1.98:1.14,yaw:0,pitch:.018,height:0});
-  if(entry){
-    const p=spot(entry);
-    Object.assign(player,{x:p.x*.25,z:p.z+3.94,yaw:Math.sign(p.x)*.594,pitch:.104});
-  }
+  if(entry)Object.assign(player,viewpoint(entry));
   view.build(q);view.mark(visited);view.hideSigns(hiddenSigns);syncFloor();
   $('target').hidden=true;$('note').hidden=true;
   if(!paused()){audio();chime(392*2**(q/12));if(!entry)note(level(q).cue)}
@@ -151,7 +148,7 @@ function lift(){
     node('b',sign(f.q),'',b);node('strong',f.name,'',b);
     node('span',f.stops.filter(s=>visited.has(s.id)).length+' / '+f.stops.length+'   ›','',b);
   }
-  node('p','Positive ions rise. Negative ions dive. A white H hat stands for hydrogen and a red O ring for oxygen. The floor always gives the charge on the whole ion.','fine');
+  node('p','A red ring is O. A white hat is H. Three corners make a triangle and four make a square. The shapes help you count, and the floor gives the charge.','fine');
 }
 function toggleSigns(){
   stopScene();
@@ -163,16 +160,8 @@ function tour(){
   resume();travel(q);guideTo(level(q).stops[0]);
 }
 function guideTo(s){
-  const {x,z}=spot(s);
-  const to={x:x*.25,z:z+3.94};
   if(reduced){travel(q,s);inspect(s);return}
-  const route=[];
-  if(player.z>-8&&to.z<-13&&q!==-1&&q!==-2){
-    const side=player.x<0?-1:1;
-    route.push({x:side*3.159,z:-8.9},{x:side*3.59,z:-11.5},{x:side*3.142,z:-14.38},{x:side*1.2,z:-14.38});
-  }
-  route.push(to);
-  walk={s,route};
+  walk={s,route:guidePath(level(q),player,s)};
   $('note').hidden=true;
   $('target').hidden=false;$('target').textContent='Stop tour';
 }
@@ -182,7 +171,7 @@ function stepTour(dt){
   const speed=route.length===1?clamp(d*2.35,.48,3.8):3.8;
   const frac=d?Math.min(1,speed*dt/d):1;
   p.x+=dx*frac;p.z+=dz*frac;
-  const look=route.length===1&&d<3?spot(s):goal;
+  const look=route.length===1&&d<3?spot(s):route[Math.min(route.length-1,5)];
   const a=Math.atan2(look.x-p.x,p.z-look.z)-p.yaw;
   p.yaw+=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-dt*1.75,dt*1.75);
   p.pitch+=(.104-p.pitch)*Math.min(1,dt*3);
@@ -202,18 +191,30 @@ function inspect(s){
 }
 function directory(f){
   show(f.name,'Floor '+sign(f.q)+'   ·   '+f.stops.length+' stops');
-  node('p',f.cue);
+  node('p',f.cue+' The stops below follow the left and right sides of the path.');
   const row=node('div','','row');
   button('Enter floor',()=>{resume();travel(f.q)},row,'primary');
   button('Practice here',()=>practice(f.stops),row);button('All floors',lift,row);
   let list,last;
   for(const s of f.stops){
-    if(last!==district(s)){
-      last=district(s);
-      node('small',last,'area-title');
+    if(last!==s.section){
+      last=s.section;
+      const area=last;
+      const title=node('div','','row area-title');
+      node('small',area.name,'',title);
+      if(area.first){
+        const b=button('Walk from here →',()=>{
+          resume();travel(f.q);
+          Object.assign(player,{x:0,z:area.z+7.1,pitch:.051});
+          $('note').hidden=true;
+        },title);
+        b.dataset.landmark=area.type;
+      }
+      if(!hiddenSigns)node('p',area.clue,'fine');
       list=node('div','','tiles');
     }
     const b=button('',()=>{resume();travel(f.q,s)},list);
+    b.dataset.stop=s.id;
     node('strong',hiddenSigns?'Stop '+(s.index+1):s.formula,'',b);
     node('span',(visited.has(s.id)?'✓ ':'')+(hiddenSigns?'Visit':s.name),'',b);
   }
@@ -222,7 +223,7 @@ function directory(f){
 function detail(s){
   if(!s)return;
   const f=level(s.q);visited.add(s.id);save();view.mark(visited);view.hideSigns(hiddenSigns);syncFloor();
-  show(s.name,sign(s.q)+'  ·  '+district(s)+'   /   '+(s.index+1)+' of '+f.stops.length,true);
+  show(s.name,sign(s.q)+'  ·  '+s.section.name+'   /   '+(s.index+1)+' of '+f.stops.length,true);
   const story=node('div','','story');
   story.append(view.portrait(s));
   const text=node('div','','',story);
@@ -295,12 +296,12 @@ function round(pool,mode){
     const question=node('div','',mode===5?'picture-question':'');
     if(mode===5){
       const clue=node('div','','clue',question);
-      clue.append(view.portrait(s,true));
+      clue.append(view.portrait(s));
       node('strong','Floor '+sign(s.q)+' · '+level(s.q).name,'',clue);
       const hint=button('Give me a clue',()=>{hint.remove();node('p',s.cue,'cue',clue)},clue);
     }else node('h3',kind===1?s.formula:label(s),kind===1?'symbol':'prompt',question);
     const choices=node('div','','choices',question);
-    const similar=mode===5?[...shuffle(related(s).filter(a=>a.q===s.q)),...shuffle(level(s.q).stops),...shuffle(related(s))]:
+    const similar=mode===5?[...shuffle(related(s).filter(a=>a.q===s.q)),...shuffle(s.section.ids.map(id=>stops[id])),...shuffle(level(s.q).stops),...shuffle(related(s))]:
       shuffle(related(s));
     const alternatives=[...new Set([...similar,...shuffle(stops)].map(answer))].filter(x=>x!==answer(s));
     const options=shuffle([answer(s),...alternatives.slice(0,mode===0?2:3)]);
@@ -390,20 +391,22 @@ function move(dt){
     const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
     if(d<r){p.x=x+(d?dx/d:1)*r;p.z=z+(d?dz/d:0)*r}
   }
-  if(![-1,-2].includes(q)){
-    // Deflect a straight approach around the fountain instead of pinning
-    // the walker at its exact centreline.
-    if(forward&&Math.abs(p.x)<.04&&Math.abs(p.z+11.5)<2.48)p.x=.05;
-    avoid(0,-11.5,2.46);
+  const f=level(q);
+  for(const c of f.islands){
+    if(forward&&Math.abs(p.x-c.x)<.04&&Math.abs(p.z-c.z)<c.r+.1)p.x+=Math.sign(c.bend)*.05;
+    avoid(c.x,c.z,c.r);
   }
   if(q===3)for(const x of [-2.5,2.5])avoid(x,-11.5,.77);
-  for(const post of view.obstacles)avoid(post.x,post.z,post.r);
-  const list=level(q).stops;
+  const list=f.stops;
   let best=5.25;near=null;
   for(const s of list){
     const {x,z}=spot(s);avoid(x,z,1.718);
     const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
-    const score=d-.91*(dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))/d;
+    // A previous row can be closer than the island straight ahead.
+    // Don't offer a stop that is off-screen behind the visitor.
+    const facing=(dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))/d;
+    if(facing<.46)continue;
+    const score=d-.91*facing;
     if(score<best){near=s;best=score}
   }
   const dir=p.x<0?1:-1;

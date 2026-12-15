@@ -69,8 +69,10 @@ h1{font-size:clamp(46px,5.3vw,90px);margin:18px 0 14px;letter-spacing:-.04em}
 .choices button{font-size:18px;padding:14px 10px}
 .choices .ok{border-color:var(--mint);color:var(--mint);background:#164c46}
 .choices .miss{border-color:#ff9c7e;color:#ffc2af}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:7px;margin:7px 0 15px}
-.area-title{display:block;margin-top:17px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:7px 0 15px}
+.area-title{justify-content:space-between;margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+.area-title button{color:var(--mint);font-size:14px}
+#panel .area-title+.fine{margin:6px 0 12px}
 .tiles button{font-size:14px;padding:10px 4px}
 .tiles strong{display:block;color:var(--gold);font-size:25px;font-family:Georgia}
 #panel .beads{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
