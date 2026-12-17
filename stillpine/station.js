@@ -1,6 +1,6 @@
 import {foot,faces} from './mountain.js';
 import {arrive,note} from './ride.js';
-import {routes,drinks,dishes,nearby,room,seats,elapsedTime,enterLodge,tubing,sit,splash,consume,guideTo,destinations} from './valley.js';
+import {routes,drinks,dishes,nearby,room,seats,elapsedTime,enterLodge,tubing,sit,splash,consume,guideTo,destinations,descent} from './valley.js';
 
 export function station(s,{text,display,chair}){
   const $=id=>document.getElementById(id),panel=$('station');
@@ -24,15 +24,18 @@ export function station(s,{text,display,chair}){
   }
   function start(id){tubing(s,id);display();}
   function slides(){
-    menu('Valley station  /  Snow tubing','Pick your slide',routes.map((r,i)=>[
-      r.name,r.description+'  ·  '+r.length+' m'+(s.bests[i]?'  ·  Best '+elapsedTime(s.bests[i]):''),()=>start(i)
+    menu('Valley station  /  Tubing & luge','Pick your run',routes.map((r,i)=>[
+      (r.luge?'Luge · ':'Tube · ')+r.name,r.description+'  ·  '+r.length+' m'+(s.bests[i]?'  ·  Best '+elapsedTime(s.bests[i]):''),()=>start(i)
     ]),base);
+    for(const [i,r] of routes.entries()){
+      $('menu-list').children[i].style.borderLeft='5px solid #'+r.color.toString(16).padStart(6,'0');
+    }
   }
   function finish(){
     const t=s.tube;
     menu(t.r.name+'  /  '+(t.record?'Personal best':'Finish'),elapsedTime(t.time),[
-      ['Ride again',t.hits+' bumps  ·  '+t.jumps+' jumps',()=>start(t.r.id)],
-      ['Other slides','Best  '+elapsedTime(s.bests[t.r.id]),slides],
+      ['Ride again',t.r.luge?Math.round(t.peak*3.6)+' km/h peak  ·  '+t.hits+' scrapes':t.hits+' bumps  ·  '+t.jumps+' jumps',()=>start(t.r.id)],
+      ['Other runs','Best  '+elapsedTime(s.bests[t.r.id]),slides],
       ['Valley station','Lodge & lift',base]
     ],slides);
   }
@@ -114,10 +117,20 @@ export function station(s,{text,display,chair}){
     if(mode==='base'){
       text('region',faces[s.face][0]);text('trail','Valley station');
       text('surface','');text('height',Math.round(2345+s.y)+' m');text('speed',s.board?'Board':'Skis');
-      label('Ride lift','Snow tube','Lodge');
+      label('Ride lift','Tube & luge','Lodge');
       text('tips','');text('toast','');
+    }else if(mode==='tube'&&t.r.luge){
+      const n=t.r.path[Math.floor(t.d)].turn;
+      text('region','Luge  /  '+Math.round(t.d/t.r.length*100)+'%  /  '+(n<=t.r.bends.length?'Turn '+n:'Finish'));
+      text('trail',t.r.name);text('height',elapsedTime(t.time));
+      text('speed',Math.round(t.speed*3.6)+' km/h');text('surface','');
+      text('toast',t.count>0?String(Math.ceil(t.count)):s.ttl>0?s.notice:'');
+      text('tips',t.time<6?'Steer into turns · Up to tuck':t.hits+' scrapes');
+      $('hit').style.opacity=String(t.flash);
+      label('Runs',t.helmet?'Chase':'Helmet','Brake');
     }else if(mode==='tube'){
-      text('region','Tubing  /  '+Math.round(t.d/t.r.length*100)+'%');
+      const angle=Math.round(Math.asin(descent(t.r,t.d))*180/Math.PI);
+      text('region','Tubing  /  '+Math.round(t.d/t.r.length*100)+'%'+(angle>=20?'  /  '+angle+'° drop':''));
       text('trail',t.r.name);text('height',elapsedTime(t.time));
       text('speed',Math.round(t.speed*3.6)+' km/h');text('surface','');
       text('toast',t.count>0?String(Math.ceil(t.count)):s.ttl>0?s.notice:'');

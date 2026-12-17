@@ -1,12 +1,19 @@
-import {clamp,turn,wrap} from './mountain.js';
+import {blend,clamp,smooth,turn,wrap} from './mountain.js';
 import {step,note} from './ride.js';
+import {lugeRuns,lugeCourse,race} from './luge.js';
 
 export const drinks=['Hot cocoa','Coffee','Beer','Red wine','Alpine spritz'];
 export const dishes=['Tomato soup','Grilled cheese','Apple pie'];
 export const routes=[
-  {name:'Switchback',length:1520,top:23,bend:14,period:35,color:0x139884,description:'Thread the winding gates'},
-  {name:'Cloud Nine',length:1790,top:28,bend:10,period:50,color:0xe46b28,description:'Catch air over twelve kickers'},
-  {name:'Straight Lightning',length:2480,top:44,bend:12,period:68,color:0x4560c6,description:'High speed through the narrows'}
+  {name:'Switchback',length:1520,top:23,bend:14,period:35,color:0x139884,description:'Winding gates and three drops',
+    drops:[[142,205,30],[699,782,34],[1290,1366,32]]},
+  {name:'Cloud Nine',length:1790,top:28,bend:10,period:50,color:0xe46b28,description:'Twelve kickers and three drops',
+    drops:[[272,320,32],[848,894,35],[1424,1472,37]]},
+  {name:'Straight Lightning',length:2480,top:44,bend:12,period:68,color:0x4560c6,description:'Five steep drops over half the course',
+    drops:[[108,334,41],[568,812,44],[1038,1298,47],[1530,1772,43],[2020,2288,49]]},
+  {name:'Timberline',length:2180,top:32,bend:15,period:43,color:0x9244bb,description:'Forest tunnels and split jumps',
+    drops:[[200,320,34],[674,815,39],[1250,1390,36],[1720,1900,41]]},
+  ...lugeRuns
 ];
 export function elapsedTime(t){
   const ticks=Math.round(t*100);
@@ -15,17 +22,57 @@ export function elapsedTime(t){
 export function line(r,d){
   return r.bend*Math.sin(d/r.period)+8*Math.sin(d/24+r.period)*.34+18*Math.sin(d/107);
 }
-export function slope(d){return -d*.204+1.75*Math.cos(d/31)+.65*Math.sin(d/14)}
+// Distances are measured on the snow, including turns and changes of pitch.
+// Bake once per route so the rider, obstacles and camera sample the same track.
+const profiles=new Map();
+function profile(r){
+  const count=r.length+310;
+  const y=new Float64Array(count),z=new Float64Array(count);
+  const steep=r===routes[2],threshold=steep?35:25,transition=steep?62:30;
+  const drops=r.drops.map(([start,end,angle])=>{
+    // The given endpoints mark the threshold crossings on a cosine blend.
+    const lead=transition*Math.acos(1-2*(threshold-10)/(angle-10))/Math.PI;
+    return {from:start-lead,to:end+lead,angle};
+  });
+  for(let i=1;i<count;i++){
+    const d=i-.5;
+    let degrees=10,roll=1;
+    for(const {from,to,angle} of drops){
+      const edge=Math.min(d-from,to-d);
+      if(edge<=0){roll=Math.min(roll,smooth(0,24,-edge));continue;}
+      roll=0;
+      const t=Math.min(1,edge/transition);
+      degrees=blend(10,angle,.5-.5*Math.cos(Math.PI*t));
+      break;
+    }
+    degrees+=roll*(2.6*Math.sin(d/31)-2*Math.cos(d/14));
+    const dy=Math.sin(degrees*Math.PI/180),dx=line(r,i)-line(r,i-1);
+    y[i]=y[i-1]-dy;
+    z[i]=z[i-1]-Math.sqrt(1-dy*dy-dx*dx);
+  }
+  return {y,z};
+}
+function sample(values,d){
+  const i=clamp(Math.floor(d),0,values.length-2);
+  return blend(values[i],values[i+1],d-i);
+}
+export const slope=(r,d)=>sample(r.profile.y,d);
+export const depth=(r,d)=>sample(r.profile.z,d);
+export const descent=(r,d)=>(slope(r,d-1)-slope(r,d+1))*.5;
 export function kicker(o,d,x){
   const f=(d-o.d+11)/11;
   return o.ramp&&f>0&&f<=1&&Math.abs(x-o.x)<o.w?o.ramp*f*f:0;
 }
 export function course(id){
   const r=routes[id],items=[];
-  const spacing=[51,72,82][id];
+  if(r.luge)return lugeCourse(r,id);
+  const spacing=[51,72,82,76][id];
   for(let i=0,d=60;d<r.length-44;i++,d+=spacing){
-    const sign=i%2?-1:1;
-    if((id===1&&i%2===0)||(id!==1&&i%6===4)){
+    const sign=(i%2?-1:1)*(id===3&&i%8>=4?-1:1);
+    if(id===3&&i%4===1){
+      // Take the kicker on either side or thread the narrow centre gap.
+      for(const side of [-1,1])items.push({d,x:side*4.9,w:2.7,ramp:side===(i%8===1?1:-1)?2.7:1.65});
+    }else if((id===1&&i%2===0)||(id!==1&&id!==3&&i%6===4)){
       items.push({d,x:id===1?((i/2)%3-1)*2:sign*2,w:id===1?5:4,ramp:id===1?2.25:1.65});
     }else if(id===0||i%3===1){
       const gap=(id===0?4:3)*(id===1?(i%4===1?-1:1):sign);
@@ -34,29 +81,51 @@ export function course(id){
       for(const x of [-5,0,5])if(x!==sign*5)items.push({d,x,w:1.65});
     }
   }
-  return {...r,id,items};
+  if(!profiles.has(id))profiles.set(id,profile(r));
+  return {...r,id,items,profile:profiles.get(id)};
 }
 export function tubing(s,id){
   s.mode='tube';s.ttl=s.angle=s.tilt=s.hit=0;
-  s.tube={r:course(id),d:0,x:0,v:0,speed:0,time:0,count:2.6,height:0,vy:0,air:false,
+  s.tube={r:course(id),d:0,x:0,v:0,speed:0,time:0,count:2.6,height:0,vy:0,air:false,lean:0,peak:0,helmet:false,
     hits:0,jumps:0,cool:0,flash:0,done:false};
 }
 export function slide(s,input,dt=step){
   const t=s.tube,{r}=t;
   if(t.done)return;
+  if(r.luge&&input.jump)t.helmet=!t.helmet;
   if(t.count>0){
     t.count-=dt;
     if(t.count<=0)note(s,'Go!','bell',.52);
     return;
   }
   t.cool-=dt;t.flash=Math.max(0,t.flash-dt);
+  if(r.luge)race(s,input,dt);
+  else tubeStep(s,input,dt);
+  t.time+=dt;
+  if(t.d>=r.length){
+    t.time-=(t.d-r.length)/t.speed;t.d=r.length;
+    t.done=true;t.record=!s.bests[r.id]||t.time<s.bests[r.id];
+    if(t.record)s.bests[r.id]=t.time;
+    note(s,t.record?'Personal best':'Finish','bell');
+  }
+}
+function tubeStep(s,input,dt){
+  const t=s.tube,{r}=t;
   const pace=t.speed/r.top;
-  const target=r.top*(input.brake ? .38:input.push?1:.93);
-  t.speed=clamp(t.speed+dt*((target-t.speed)*.56+.73*Math.sin(t.d/31)),0,r.top*1.04);
+  const grade=descent(r,t.d);
+  // Leave time to pick a line between the big drops on Straight Lightning.
+  const cruise=r.id===2?blend(.8,1,smooth(.22,.56,grade)):1;
+  const target=r.top*(input.brake ? .38:cruise*(input.push?1:.93));
+  // The cruising speed includes the ordinary 10-degree slope. Let gravity
+  // build speed on the headwalls and carry it back into the runout.
+  const gravity=9.81*(grade-Math.sin(Math.PI/18));
+  const drag=input.brake ? .88:pace>1 ? .38:.56;
+  t.speed=clamp(t.speed+dt*((target-t.speed)*drag+gravity),0,r.top*1.34);
   const old=t.d;
   t.d+=t.speed*dt;
   const bend=(line(r,t.d+4)+line(r,t.d-4)-2*line(r,t.d))/16;
-  t.v+=(input.x*(t.air?11:31)-bend*t.speed*t.speed*.81-t.v*(t.air ? .72:2.67))*dt;
+  const steering=t.air?Math.max(11,t.speed*.33):31;
+  t.v+=(input.x*steering-bend*t.speed*t.speed*.81-t.v*(t.air ? .72:2.67))*dt;
   t.x+=t.v*dt;
   if(Math.abs(t.x)>8.2){
     t.x=Math.sign(t.x)*8.19;t.v=-Math.sign(t.x)*3.5;
@@ -76,7 +145,7 @@ export function slide(s,input,dt=step){
       if(o.d>t.d||Math.abs(t.x-o.x)>=o.w)continue;
       if(o.ramp){
         t.air=true;t.vy=5+pace*4;t.height=o.ramp;t.jumps++;
-        t.speed=Math.min(r.top*1.04,t.speed+3);note(s,'Lift off!','jump',.7);
+        t.speed=Math.min(r.top*1.34,t.speed+3);note(s,'Lift off!','jump',.7);
       }else if(!t.flash){
         t.hits++;t.speed*=.43;t.flash=.42;t.v=t.x>o.x?4:-4;
         note(s,'Bumped!','thud',.73);
@@ -86,13 +155,6 @@ export function slide(s,input,dt=step){
     if(input.jump&&!t.air&&t.cool<=0&&t.height===0){
       t.air=true;t.vy=5.35;t.jumps++;s.event++;s.sound='jump';
     }
-  }
-  t.time+=dt;
-  if(t.d>=r.length){
-    t.time-=(t.d-r.length)/t.speed;t.d=r.length;
-    t.done=true;t.record=!s.bests[r.id]||t.time<s.bests[r.id];
-    if(t.record)s.bests[r.id]=t.time;
-    note(s,t.record?'Personal best':'Finish','bell');
   }
 }
 

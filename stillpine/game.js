@@ -6,7 +6,7 @@ import {tap} from './freestyle.js';
 import {world} from './view.js';
 import {atlas,clock} from './atlas.js';
 import {station} from './station.js';
-import {valleyTick} from './valley.js';
+import {routes,valleyTick} from './valley.js';
 import {ambience} from './audio.js';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -16,13 +16,14 @@ const saveKey='stillpine-journal-v1';
 let seen=false,paused=true,first=true,returnGuide=false,auto=0,elapsed=0,anchor=null,jx=0,jy=0,jump=false;
 const keys=new Set(),held=new Map();
 s.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-s.bests=[0,0,0];
+s.bests=routes.map(()=>0);
 const stored=['bests','hour','clock','board','first','explored','tracks','species','spots','vertical','meters','airtime'];
 try{
   seen=sessionStorage.getItem('stillpine-seen')==='1';
   const data=JSON.parse(localStorage.getItem(saveKey));
   if(data)for(const k of stored)if(typeof data[k]===typeof s[k])s[k]=data[k];
 }catch{}
+s.bests=routes.map((_,i)=>Number.isFinite(s.bests?.[i])?s.bests[i]:0);
 function save(){
   try{localStorage.setItem(saveKey,JSON.stringify(Object.fromEntries(stored.map(k=>[k,s[k]]))));}catch{}
 }
@@ -103,6 +104,7 @@ function change(){
   s.board=!s.board;note(s,s.board?'Snowboard':'Skis');save();
 }
 function focusView(){
+  if(s.mode==='tube'&&s.tube.r.luge){jump=true;return;}
   if(valley.active()){valley.button(1);return;}
   if(s.mode==='lift'||s.mode==='still'||s.mode==='base')s.zoom=!s.zoom;
   else{s.first=!s.first;note(s,s.first?'First person':'Follow camera');}

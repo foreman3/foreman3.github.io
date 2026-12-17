@@ -50,8 +50,22 @@ require('../../tests/serve.cjs')(async base=>{
       await p.evaluate(()=>{while(!snowTest.s.tube.done)snowTest.simulate()});
       await p.waitForSelector('#station[open]');
       assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('stillpine-journal-v1')).bests[1]>0));
+      await item(2);
+      assert.equal(await p.locator('#menu-list button').count(),6);
+      for(const id of [4,5,6]){
+        await item(id);
+        await p.evaluate(()=>{while(snowTest.s.tube.d<120)snowTest.simulate()});
+        if(id>4){
+          await secondary();await p.waitForFunction(()=>snowTest.s.tube.helmet);
+          await secondary();await p.waitForFunction(()=>!snowTest.s.tube.helmet);
+        }
+        await p.evaluate(()=>{while(!snowTest.s.tube.done)snowTest.simulate()});
+        await p.waitForSelector('#station[open]');
+        assert(await p.evaluate(i=>JSON.parse(localStorage.getItem('stillpine-journal-v1')).bests[i-1]>0,id));
+        if(id<6)await item(2);
+      }
       await item(3);await primary();await p.waitForFunction(()=>snowTest.s.mode==='lift');
-      await p.close();console.log(width,'lodging and tubing passed');
+      await p.close();console.log(width,'lodging, tubing and luge passed');
     }
     assert.deepEqual(errors,[]);
   }finally{console.log(errors);await b.close()}
