@@ -28,6 +28,7 @@ export function play(game) {
   let data;
   try { data = JSON.parse(get('localStorage',prefix)); } catch {}
   data ||= {level:1,runs:{},best:{}};
+  game.migrate?.(data);
   const save = () => set('localStorage',prefix,JSON.stringify(data));
   let level = data.level, mode, run, question, view, phase = 'menu';
   let wrong, elapsed, lastTick, frame, remaining, paused=false, previousFocus;

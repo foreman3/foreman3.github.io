@@ -7,7 +7,7 @@ const plurals = { butterfly:'butterflies', fish:'fish' };
 
 function make(mode, level) {
   const identify = mode === 'identify';
-  const deck = laps(12, identify ? ['count','word','symbol'] : [mode,mode], identify && level===1);
+  const deck = laps(12, identify ? ['count','word'] : [mode,mode], identify && level===1);
   let previous;
   return deck.map(q => {
     const n = q.value;
@@ -21,7 +21,6 @@ function make(mode, level) {
       q.options = shuffled([n,q.other]);
     } else {
       q.options = choices(n,12,[3,6,12,12,12][level-1]);
-      if (q.type==='symbol' && level>2) q.options = shuffled(q.options);
       if (mode==='add') {
         const small = n===1 ? 0 : 1+Math.floor(Math.random()*Math.min(n-1,level===1 ? 3 : 12));
         q.other = pick([small,n-small]);
@@ -29,6 +28,21 @@ function make(mode, level) {
     }
     return q;
   });
+}
+
+// Older saves include numeral-to-word questions, even as the next prompt.
+function migrate({runs,best}) {
+  for (const [id,run] of Object.entries(runs)) {
+    if (!id.startsWith('identify')) continue;
+    const keep = q => q.type !== 'symbol';
+    run.index = run.deck.slice(0,run.index).filter(keep).length;
+    run.deck = run.deck.filter(keep);
+    run.stars = Math.min(run.stars,run.index);
+    if (run.index===run.deck.length) {
+      best[id] = Math.max(best[id]||0,run.stars);
+      delete runs[id];
+    }
+  }
 }
 
 function group(n, item, color, capacity=n) {
@@ -49,10 +63,6 @@ function render({value:n,type,other,item}, color,level) {
     return {...match,title:'Find the number', say:'Find the number '+answer, prompt:level>2 ? 'Read the word. Find the number.' : '',
       face:`<strong class="word">${answer}</strong>`};
   }
-  if (type==='symbol') {
-    return {...match,title:'Find the word', say:'Find the word for '+answer, prompt:level>2 ? 'Find the word.' : '',
-      face:`<strong class="symbol">${n}</strong>`, label:i=>words[i]};
-  }
   if (type==='compare') {
     return {...match,title:'Which is greater?',say:'Which number is bigger?',
       motto:n+' is greater than '+other, face:'', label:(i,ink)=>
@@ -65,8 +75,8 @@ function render({value:n,type,other,item}, color,level) {
 }
 
 export const numbers = {
-  title:'Number Grove', id:'grove', make, render,
-  intro:'Count the pictures or match a number to its word.',
+  title:'Number Grove', id:'grove', make, render, migrate,
+  intro:'Count the pictures or read the word. Find the matching number.',
   sample:group(3,'apple','#f45d56'),
   modes:[
     {id:'identify', name:'Identify', art:picture('apple')+'<b>1</b>', hint:'Count and match'},
