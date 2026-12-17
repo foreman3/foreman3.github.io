@@ -1,0 +1,306 @@
+{
+  "checks": [
+    "Instruction/library gates, exact categories, all sixteen unlocked, perfect keyboard clears, independent scores and persistence, replay/fail/no progression, picker/help/pause freeze, mute/reset/blur",
+    "Desktop/compact/portrait/three mobile landscape sizes; picker scrolling; all native touch lanes, chord, capture/cancel, hold tail, switching track/shared reset/fullscreen refusal; no page overflow",
+    "Four normal-clock audible arrangements, silence while browsing, unclipped peaks, real frame timing, denied storage/reduced motion"
+  ],
+  "tracks": [
+    {
+      "id": 16,
+      "difficulty": "Very hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 203
+    },
+    {
+      "id": 1,
+      "difficulty": "Easy",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 32
+    },
+    {
+      "id": 8,
+      "difficulty": "Medium",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 85
+    },
+    {
+      "id": 4,
+      "difficulty": "Medium",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 80
+    },
+    {
+      "id": 2,
+      "difficulty": "Easy",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 32
+    },
+    {
+      "id": 9,
+      "difficulty": "Hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 138
+    },
+    {
+      "id": 5,
+      "difficulty": "Medium",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 85
+    },
+    {
+      "id": 10,
+      "difficulty": "Hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 144
+    },
+    {
+      "id": 3,
+      "difficulty": "Easy",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 32
+    },
+    {
+      "id": 6,
+      "difficulty": "Medium",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 85
+    },
+    {
+      "id": 11,
+      "difficulty": "Hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 138
+    },
+    {
+      "id": 7,
+      "difficulty": "Medium",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 85
+    },
+    {
+      "id": 12,
+      "difficulty": "Hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 144
+    },
+    {
+      "id": 13,
+      "difficulty": "Hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 138
+    },
+    {
+      "id": 14,
+      "difficulty": "Very hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 210
+    },
+    {
+      "id": 15,
+      "difficulty": "Very hard",
+      "phase": "won",
+      "accuracy": 100,
+      "misses": 0,
+      "parts": 210
+    }
+  ],
+  "layouts": [
+    {
+      "width": 667,
+      "height": 375,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "w": 649,
+        "h": 184
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 282,
+          "w": 157,
+          "h": 57
+        },
+        {
+          "x": 175,
+          "y": 282,
+          "w": 157,
+          "h": 57
+        },
+        {
+          "x": 335,
+          "y": 282,
+          "w": 157,
+          "h": 57
+        },
+        {
+          "x": 495,
+          "y": 282,
+          "w": 157,
+          "h": 57
+        }
+      ]
+    },
+    {
+      "width": 740,
+      "height": 390,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "w": 722,
+        "h": 199
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 297,
+          "w": 175.25,
+          "h": 57
+        },
+        {
+          "x": 193.25,
+          "y": 297,
+          "w": 175.25,
+          "h": 57
+        },
+        {
+          "x": 371.5,
+          "y": 297,
+          "w": 175.25,
+          "h": 57
+        },
+        {
+          "x": 549.75,
+          "y": 297,
+          "w": 175.25,
+          "h": 57
+        }
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "w": 826,
+        "h": 199
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 297,
+          "w": 201.25,
+          "h": 57
+        },
+        {
+          "x": 219.25,
+          "y": 297,
+          "w": 201.25,
+          "h": 57
+        },
+        {
+          "x": 423.5,
+          "y": 297,
+          "w": 201.25,
+          "h": 57
+        },
+        {
+          "x": 627.75,
+          "y": 297,
+          "w": 201.25,
+          "h": 57
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "canvas": {
+        "x": 9,
+        "y": 94,
+        "w": 372,
+        "h": 642
+      },
+      "pads": [
+        {
+          "x": 15,
+          "y": 740,
+          "w": 87.75,
+          "h": 68
+        },
+        {
+          "x": 105.75,
+          "y": 740,
+          "w": 87.75,
+          "h": 68
+        },
+        {
+          "x": 196.5,
+          "y": 740,
+          "w": 87.75,
+          "h": 68
+        },
+        {
+          "x": 287.25,
+          "y": 740,
+          "w": 87.75,
+          "h": 68
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "audio": [
+    {
+      "id": 1,
+      "peak": 0.21751630306243896
+    },
+    {
+      "id": 10,
+      "peak": 0.18478107452392578
+    },
+    {
+      "id": 14,
+      "peak": 0.16782401502132416
+    },
+    {
+      "id": 16,
+      "peak": 0.15511536598205566
+    }
+  ],
+  "frames": {
+    "mean": 17.710000000000004,
+    "p95": 18.19999999999709
+  }
+}

@@ -1,43 +1,42 @@
-# Metro Measure — release verification
+# Metro Measure — The Singles Collection
 
-Agent Yoda · 2026-12-15
+Agent Yoda · 2026-12-17
 
-One new four-lane rhythm arcade, inspired by classic dance and keyboard rhythm cabinets. Original synthesized music and Canvas/CSS artwork use a vintage city transit / record-sleeve direction. The preceding new game was Sunvault, an aerial collection platformer. The catalog and root directories contained no existing four-lane timing game.
+Replaces the seven-stop progression with sixteen independently selectable tracks. All tracks are unlocked at launch: **3 Easy, 5 Medium, 5 Hard, 3 Very hard**. Four records represent each decade from the 1960s through the 1990s. Each chart has an independent accuracy tally and locally stored personal best; restart/replay retains the chosen record, while the library can select any other record. There is no next-level progression or banked route score.
 
-## Challenge curve
+The soundtrack consists of original instrumental compositions inspired by the listed hits' era and genre. It does not reproduce their melodies, lyrics, or recordings, and should not be represented as sixteen covers. Distinct original motifs, keys, harmony, instrument envelopes, bass patterns, drum grooves, swing, and section variations provide soul, soft rock, guitar pop, disco, funk, R&B, synth-pop, house, arena rock and grunge arrangements. Audio is synthesized locally without external assets. Notes and score use the same tempo clock; game charts start two beats into each arrangement.
 
-| Stop | BPM | Notes / scored parts | Outer hit window | Clear goal | Introduced pressure |
-| --- | ---: | ---: | ---: | ---: | --- |
-| 1 First service | 72 | 24 / 24 | ±230 ms | 50% | Spacious singles and two-beat phrase rests |
-| 2 Market shuffle | 80 | 35 / 35 | ±215 ms | 55% | Longer alternating phrases |
-| 3 Viaduct groove | 88 | 41 / 47 | ±200 ms | 60% | One-beat holds; head and tail score separately |
-| 4 Cross-town swing | 96 | 47 / 53 | ±185 ms | 65% | Simultaneous two-lane hits |
-| 5 Midnight express | 104 | 71 / 79 | ±175 ms | 70% | Short half-beat runs mixing every mechanic |
-| 6 Last connection | 118 | 79 / 87 | ±135 ms | 85% | First mastery benchmark, denser mixed phrases |
-| 7 Perfect arrival | 132 | 87 / 95 | ±105 ms | 96% | Near-perfect timing and coverage |
+| # | Record | Difficulty | Era | Stylistic influence | BPM | Clear target |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Velvet Platform | Easy | 1960s | Stand by Me | 78 | 50% |
+| 2 | Golden Window | Easy | 1970s | Dreams | 88 | 50% |
+| 3 | Sunday Ticket | Easy | 1990s | Wonderwall | 84 | 50% |
+| 4 | Cavern Express | Medium | 1960s | Twist and Shout | 112 | 65% |
+| 5 | Boardwalk Radio | Medium | 1960s | Good Vibrations | 102 | 65% |
+| 6 | Mirrorball Local | Medium | 1970s | Stayin’ Alive | 108 | 65% |
+| 7 | Midnight Pavement | Medium | 1980s | Billie Jean | 116 | 65% |
+| 8 | Uptown Transfer | Medium | 1990s | No Diggity | 92 | 65% |
+| 9 | Motor City Line | Hard | 1960s | My Girl | 118 | 78% |
+| 10 | Clavinet Crossing | Hard | 1970s | Superstition | 104 | 78% |
+| 11 | Silver Ballroom | Hard | 1970s | Dancing Queen | 122 | 78% |
+| 12 | Glass After Dark | Hard | 1980s | Sweet Dreams | 124 | 78% |
+| 13 | Warehouse Sunrise | Hard | 1990s | Rhythm Is a Dancer | 128 | 78% |
+| 14 | Skyline Cassette | Very hard | 1980s | Take On Me | 142 | 92% |
+| 15 | Stadium Departure | Very hard | 1980s | Don’t Stop Believin’ | 136 | 92% |
+| 16 | Static Terminal | Very hard | 1990s | Smells Like Teen Spirit | 148 | 92% |
 
-Timing bands award 100 / 85 / 60 points; a missed part awards zero. Empty taps deduct 50 points, and holding a key does not auto-hit later notes. Accuracy resets at each stop; earlier chart scores stay banked on retry. No sudden mid-chart death. Even stop 5 permits substantial recovery: with otherwise perfect play, 23 of its 79 scored parts may be missed while meeting 70%. Stop 7 allows at most three missed parts with every other part perfect.
+## Gameplay and interface
 
-Browser-driven keyboard controller with hit offsets cycling through -120 / 0 / +120 ms cleared stops 1–5 at 90.00 / 90.14 / 91.38 / 91.23 / 91.08%. It failed 6 at 74.25% and 7 at 4.21%. Stop 5 additionally cleared at 82.78% after five deliberately omitted notes and two deliberately broken holds (seven lost parts). A tighter ±35 ms controller cleared 6 and 7 at 100%. These are repeatable mechanical/input benchmarks, not human play-time or difficulty-study results. The user instruction moving mastery from 5 to 6 supersedes the older five-level wording in the repository standards.
+Easy uses 32 widely spaced singles and a 230 ms timing window. Medium introduces holds and occasional pairs with a 195 ms window. Hard adds offbeats, more pairs, and longer holds with a 155 ms window. Very hard combines long mixed phrases at 136–148 BPM with a 115 ms window and 92% clear target. Every track lasts approximately 44–55 seconds; a chart always finishes before its result rather than ending at the first mistake. Timing bands award 100 / 85 / 60 points, empty taps cost 50, and early hold releases miss the tail. Bests are per track and store both accuracy and points. Earlier seven-stop baseline reports remain historical evidence only.
 
-## Build and two independent improvement passes
+The picker has difficulty filters, era/influence/groove labels, BPM, duration, target and personal bests. Clicking a record starts it directly; gameplay and audio wait behind both the instructions and picker. Browsing during play freezes time and releases input, with a three-beat lead-in on resume. Tracks is available in desktop tools and mobile tools; mobile retains native four-pad multitouch. Keyboard navigation stays inside the library while it is open, and Escape resumes an active chart. Instructions remain session-scoped. Sound, help, pause, blur clearing and shared Reset are preserved.
 
-- Functional baseline: seven complete charts, scoring, holds, pairs, original music, first-session guide, help, pause/resume, result/retry/progression, keyboard, native multitouch pads, responsive layout and arcade integration.
-- Pass 1: reviewed opening, all later charts, result/retry flow and every required layout. Moved timing feedback below the tracks so it cannot obscure approaching notes, made receptor arrows readable by painting the line behind them, added a four-beat lamp/bar counter and record-sleeve detail, and fixed a one-pixel document overflow. Replayed the full suite; baseline and pass1 reports retained.
-- Pass 2: fresh review found a musical alignment defect: note timestamps used a fixed one-second offset while drums used the beat grid. Aligned all note heads and tails to the same whole/half-beat grid as the music and visual bars. Added persistent HOLD labels at active receptors and a compact desktop treatment. Replayed the full suite; final report retained. Focused checks prove paused holds can be picked up during the three-beat resume lead-in without losing their tail.
+## Verification
 
-## Verification performed
-
-- `node --check` for all runtime/test JavaScript; `node metro-measure/tests/rules.cjs`; `git diff --check`.
-- Local HTTP origin, installed Chrome / Playwright. Complete browser suite in `tests/verify.cjs`, focused suite in `tests/focused.cjs`. Supply Playwright through the normal Node module path or `NODE_PATH`; no dependency install is required in the game.
-- Initial instructions freeze simulation and audio. Desktop guide is session-scoped; `?` pauses and reopens it. Help and pause freeze gameplay; return provides three beats of preparation. Blur clears input and pauses. Sound/mute, R restart, failed chart retry, replay, all transitions, and final journey restart pass.
-- All D/F/J/K and arrow lanes tested. Native four-pad touch hits, simultaneous two-finger chords, held tails, pointer capture outside controls, pointer cancellation, context-menu suppression, shared Reset, fullscreen refusal, returning mobile launch and Review controls pass.
-- Visual inspections: 1440×900 desktop; 1024×700 compact desktop; 667×375, 740×390, 844×390 mobile landscape; 390×844 portrait. Mobile pads remain below the playfield, at least 57 px tall (68 px portrait), with no playfield overlap or document overflow. Desktop does not show or reserve mobile pads. Guide scrolls on short screens and its Play button is reachable.
-- Actual Web Audio waveform sampled after the Play gesture (peak about 0.16); no autoplay before the guide closes. Original musical backing and chart melody use the same timing clock. Sound can remain off, with visual beat lamps and note motion sufficient for play.
-- Real-clock desktop frames: mean 17.87 ms, p95 18.60 ms; mobile: mean 18.04 ms, p95 18.50 ms. These measurements describe this host's headless Chrome, not a physical-phone latency or Bluetooth-audio assessment.
-- Storage-denied and reduced-motion configurations work. Game runtime and arcade card have clean JavaScript/browser consoles. Existing Google Fonts on the arcade page was fulfilled with empty CSS in the test environment; the new game has no external assets or font dependency.
-- Active stop-5 screenshot: `screenshots/gameplay.png`, 25 successful parts, 25 combo, 2,500 points; authored chart state at 12.45 seconds. No visible debug UI. Per-layout screenshots and machine-readable evidence are under `tests/`.
-
-## Explicit scope limitation
-
-The scheduled task explicitly permits only Games.md and index.html changes outside this new directory. Therefore shared sidebar.html and offline-assets.js are preserved, overriding the conflicting generated-file requirement in GAME_STANDARDS.md. `node scripts/build-offline.cjs --check` reports those two shared files stale. The main arcade card and direct online game link work; the new game is not added to the shared flyout catalog or installed offline inventory by this scoped release. Updating those shared generated files requires expanded scope. No existing game or shared runtime file was changed.
+- Rules suite: exactly 16 unique charts and musical arrangements, exact 3/5/5/3 split, four records per decade, all charts on the musical grid, releasable same-lane hold spacing, early-release penalty, and all sixteen perfect clears.
+- Full browser suite: all sixteen selected directly through the picker (starting at record 16), controlled keyboard clears at +/-25 ms, independent scores/persistence, failure/replay, no progression, help/picker/pause freeze, lead-in, sound/restart/blur, native mobile lanes/chords/holds/capture/slide/cancel, fullscreen refusal and storage denial/reduced motion. No console errors.
+- Layouts inspected: 1440x900, 1024x700, 667x375, 740x390, 844x390 and 390x844. The library scrolls internally on short screens; pads stay below the playfield, at least 57 px high (68 px portrait), without document overflow.
+- Four normal-clock audio checks sampled soul/funk/synth-pop/grunge output: peaks approximately .218/.185/.168/.155 with silence after returning to the picker. An offline 24-second four-decade preview was rendered from the actual instrument function for review; automated amplitude checks do not establish subjective musical quality or similarity to a hit recording.
+- Host desktop frame mean 17.71 ms / p95 18.20 ms; focused mobile 17.67 / 18.20 ms. Physical-phone latency, speakers and human difficulty ratings remain unmeasured.
+- Focused checks: paused-hold regrab/count-in, all four arrow mappings, compact desktop, real mobile frame timing. Active record-10 screenshot shows 41 hits/combo and 4,100 points at 16.45 seconds.
+- Re-run: resolve bundled Playwright via NODE_PATH, then node metro-measure/tests/rules.cjs, node metro-measure/tests/verify.cjs, node metro-measure/tests/focused.cjs. Set METRO_OUT for browser artifacts outside the repository. Current machine-readable reports are in tests/library/; earlier baseline/pass1/final reports describe the previous seven-stop version.

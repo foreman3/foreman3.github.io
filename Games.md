@@ -43,7 +43,7 @@ This repository hosts simple arcade-style video games.
 
 ## In Work
 
-- [Metro Measure](metro-measure/) - Tap four rhythm tracks, sustain striped notes, and connect seven stops of original city grooves.
+- [Metro Measure](metro-measure/) - Choose any of 16 classic-hit-inspired rhythm tracks across four decades and four difficulties.
 - [Stillpine](stillpine/) - Ski or snowboard a private mountain, ride six lifts and trace your tracks across 24 trails from sunrise to starlight.
 - [Breakwater GP](breakwater-gp/) - Race five rivals over moving waves, time ramp jumps and earn turbo across seven 3D circuits.
 - [Summit Circuit](summit-circuit/) - Fly five events across three alpine rounds, from precision landings to a six-shot drone portfolio.
