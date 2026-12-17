@@ -1,6 +1,6 @@
 {
   "checks": [
-    "Paused hold regrab/count-in, four arrow mappings, authored active funk-track screenshot, compact desktop, real mobile frame timing"
+    "Paused hold regrab/count-in, four arrow mappings, authored active funk-track screenshot, compact desktop, real mobile frame timing, returning mobile Play/Review and library gate"
   ],
   "errors": [],
   "screenshot": {
@@ -11,7 +11,7 @@
     "score": 4100
   },
   "mobileFrames": {
-    "mean": 17.665833333333335,
+    "mean": 17.663333333333334,
     "p95": 18.200000000000045,
     "max": 18.899999999999636
   }
