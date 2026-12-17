@@ -132,7 +132,9 @@ export function play(game) {
     unlock();
     mode=activity;
     const id = mode.id+level;
-    if (fresh || !data.runs[id]) data.runs[id] = {deck:game.make(mode.id,level),index:0,stars:0};
+    if (fresh || !data.runs[id] || (mode.id==='compare' && !data.runs[id].index)) {
+      data.runs[id] = {deck:game.make(mode.id,level),index:0,stars:0};
+    }
     run = data.runs[id];
     data.level=level;
     save();
@@ -201,7 +203,14 @@ export function play(game) {
       wrong=true;
       btn.classList.add('miss');
       btn.setAttribute('aria-disabled','true');
-      $('response').textContent='Try again';
+      if (view.reveal) {
+        // Keep both buttons in place, with the same focus and tap targets.
+        question.options.forEach((n,index)=>{
+          $('answers').children[index].innerHTML=view.reveal(n);
+        });
+        speak(view.say);
+      }
+      $('response').textContent=view.reveal ? 'Count and try again' : 'Try again';
       chime([330,294]);
       return;
     }
@@ -253,7 +262,7 @@ export function play(game) {
       if (seconds) {
         $('time').firstChild.style.transform='scaleX('+Math.max(0,1-elapsed/seconds)+')';
         if (elapsed>=seconds) {
-          $('response').textContent='Keep going!';
+          if (!wrong) $('response').textContent='Keep going!';
           return;
         }
       }

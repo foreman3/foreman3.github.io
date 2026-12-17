@@ -129,6 +129,10 @@ serve(async base=>{
             const deck=state().runs[mode+level].deck;
             for(const q of deck) {
               const buttons=document.querySelectorAll('.choice');
+              if (mode==='compare') {
+                if ($('#title').textContent!=='Which is '+q.relation+'?') throw Error('comparison prompt');
+                if (document.querySelectorAll('.choice .set').length!==(level<=2 ? 2 : 0)) throw Error('initial pictures');
+              }
               const btn=buttons[q.options.indexOf(q.value)];
               if (!btn || btn.scrollWidth>btn.clientWidth+2) throw Error('choice '+mode+level+' '+q.value);
               btn.click();
@@ -176,10 +180,28 @@ serve(async base=>{
         await fits(m);
         if (slug==='number-grove') {
           await m.tap('#home');
-          await m.tap('#compare');
-          await fits(m);
-          assert((await m.locator('.set').first().boundingBox()).height>height*.15);
-          if(width===390||width===667) await shot(m,'compare'+width);
+          for(const level of [1,2,3,4,5]) {
+            await m.locator('#levels button').nth(level-1).tap();
+            await m.tap('#compare');
+            const q=await m.evaluate(level=>JSON.parse(localStorage.getItem('vibecade-grove-v1')).runs['compare'+level].deck[0],level);
+            await fits(m);
+            assert.equal(await m.locator('.choice .set').count(),level<=2 ? 2 : 0);
+            if (level===4 && (width===390||width===667)) await shot(m,'numbers'+width);
+            const tiles=m.locator('.choice');
+            await tiles.nth(q.options.indexOf(q.other)).tap();
+            await m.waitForSelector('.miss');
+            await fits(m);
+            for (const [i,n] of q.options.entries()) {
+              assert.equal(await tiles.nth(i).locator('.piece').count(),n);
+              assert.equal(await tiles.nth(i).locator('b').textContent(),String(n));
+            }
+            assert((await m.locator('.set').first().boundingBox()).height>height*.15);
+            if (level===4 && (width===390||width===667)) await shot(m,'compare'+width);
+            await tiles.nth(q.options.indexOf(q.value)).tap();
+            await m.waitForSelector('.win');
+            assert.match(await m.textContent('#response'),new RegExp(q.value+' is '+q.relation+' than '+q.other));
+            await m.tap('#home');
+          }
         }
       }
       console.log('PASS mobile',width,height);
