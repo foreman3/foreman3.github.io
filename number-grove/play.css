@@ -150,8 +150,6 @@ em{color:var(--cue);font-style:normal}
 }
 .choice[style]{color:#142537}
 #answers:not([data-count="3"]) .choice{height:min(11.5dvh,8vw);font-size:min(6.5dvh,5vw)}
-[data-type=symbol] #answers .choice{font-size:min(4.2vw,7dvh)}
-[data-type=symbol] #answers[data-count="12"] .choice{font-size:min(2.1vw,3.8dvh)}
 #round[data-type=compare] .paper{height:auto;padding:1.5dvh 0 2dvh;width:85%}
 [data-type=compare] #face{display:none}
 [data-type=compare] #time{bottom:.6dvh;height:5px}
@@ -195,8 +193,6 @@ body.touch-device .keys,body:not([data-screen=round]) .vibecade-mobile-restart{d
   .choice{height:13dvh;font-size:10vw}
   #answers:not([data-count="2"],[data-count="3"]) .choice{height:10dvh;font-size:min(9vw,6dvh)}
   #answers[data-count="12"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-  [data-type=symbol] #answers .choice{font-size:6vw}
-  [data-type=symbol] #answers[data-count="12"] .choice{font-size:4.8vw}
   #answers[data-count="2"] .choice{height:32dvh}
   [data-count="2"] b{font-size:6dvh;width:70%}
   .art{font-size:9vw}
@@ -222,7 +218,6 @@ body.touch-device .keys,body:not([data-screen=round]) .vibecade-mobile-restart{d
   .mode strong{align-self:end}
   .mode small{align-self:start;font-size:.62em}
   .arrow{position:static;grid-column:3;grid-row:1/3;transform:none}
-  [data-type=symbol] #answers[data-count="12"] .choice{letter-spacing:-.03em}
 }
 @media(max-height:550px) and (orientation:landscape){
   #menu{width:69vw;padding:0}
@@ -245,8 +240,6 @@ body.touch-device .keys,body:not([data-screen=round]) .vibecade-mobile-restart{d
   #answers{gap:10px}
   #answers:not([data-count="2"]) .choice{height:13dvh;border-radius:14px;border-width:2px;font-size:8dvh;box-shadow:0 4px var(--edge),0 7px 9px var(--shadow)}
   #answers[data-count="3"] .choice{height:17dvh}
-  [data-type=symbol] #answers[data-count="12"] .choice{font-size:4.5dvh}
-  [data-type=symbol] #answers[data-count="6"] .choice{font-size:6dvh}
   #response{font-size:17px;height:7dvh;min-height:22px}
   .track{width:10vw}
   .reward{font-size:13dvh}

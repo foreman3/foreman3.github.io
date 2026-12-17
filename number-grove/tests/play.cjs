@@ -64,15 +64,26 @@ serve(async base=>{
     assert.equal(await p.locator('.win').count(),1);
     await p.click('#instruction-close');
     await p.waitForSelector('.win',{state:'detached'});
-    assert.match(await p.textContent('#status'),/1 \/ 36/);
+    assert.match(await p.textContent('#status'),/1 \/ 24/);
+    // Simulate an old save with a completed and a pending word-choice question.
+    await p.evaluate(()=>{
+      const key='vibecade-grove-v1';
+      const data=JSON.parse(localStorage.getItem(key));
+      const run=data.runs.identify1;
+      run.deck.splice(1,0,{type:'symbol'},{type:'symbol'});
+      run.index=2;
+      localStorage.setItem(key,JSON.stringify(data));
+    });
     await p.reload();
     await p.waitForSelector('#identify');
     assert.match(await p.textContent('#identify'),/Continue/);
     await p.click('#identify');
+    assert.match(await p.textContent('#status'),/1 \/ 24/);
+    assert.match(await p.textContent('#title'),/^(How many\?|Find the number)$/);
     await p.keyboard.press('m');
     assert.equal(await p.getAttribute('#sound','aria-pressed'),'false');
     await p.keyboard.press('r');
-    assert.match(await p.textContent('#status'),/0 \/ 36/);
+    assert.match(await p.textContent('#status'),/0 \/ 24/);
     await p.click('#home');
     await p.locator('#levels button').nth(1).click();
     await p.click('#add');
@@ -93,7 +104,7 @@ serve(async base=>{
     await p.close();
     console.log('PASS desktop controls, keyboard, session guide, save, timer, hint and pause');
 
-    // Advance the animation clock in fixed steps to play all 1,200 questions.
+    // Advance the animation clock in fixed steps to play every question.
     const fast=await page(1440,900);
     await fast.addInitScript(()=>{
       const real=requestAnimationFrame;

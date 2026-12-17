@@ -11,7 +11,7 @@ for (const game of [numbers, letters]) {
       const patterns=new Set();
       for (let sample=0;sample<30;sample++) {
         const deck=game.make(id,level);
-        const laps=id==='identify'?3:2;
+        const laps=2;
         assert.equal(deck.length,laps*size);
         patterns.add(deck.map(q=>q.value).join(','));
         for (const lap of range(laps)) {
@@ -20,7 +20,7 @@ for (const game of [numbers, letters]) {
         }
         for (const n of range(size)) {
           const tasks=deck.filter(q=>q.value===n);
-          if (id==='identify') assert.deepEqual(tasks.map(q=>q.type).sort(),['count','symbol','word']);
+          if (id==='identify') assert.deepEqual(tasks.map(q=>q.type).sort(),['count','word']);
           if (game===letters) assert.equal(tasks[0].capitals,!tasks[1].capitals);
         }
         deck.forEach((q,i)=>{
@@ -30,6 +30,10 @@ for (const game of [numbers, letters]) {
           assert.equal(options.length,new Set(options).size);
           assert(options.includes(value));
           const v=game.render(q,undefined,level,id);
+          if (id==='identify') {
+            assert.equal(v.title,q.type==='count' ? 'How many?' : 'Find the number');
+            assert.deepEqual(options.map(v.label),options.map(String));
+          }
           assert(!v.face.includes('undefined'));
           if (id==='compare') assert(other>=0 && other<value && options.includes(other));
           if (id==='add') assert(other>=0 && other<=value);
