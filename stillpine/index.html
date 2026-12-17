@@ -25,6 +25,7 @@
 </main>
 <aside>
   <button id="map" title="Trail map (Tab)" aria-label="Trail map"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg><span>Map</span></button>
+  <button id="directory" hidden>Directory</button>
   <button id="camera" title="Change view (C)" aria-label="Change view"><svg viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3.6"/></svg></button>
   <button id="sound" title="Sound (M)" aria-label="Toggle sound" aria-pressed="true">♫</button>
   <button id="restart-button" title="Return to trailhead (R)" aria-label="Return to trailhead">↻</button>
@@ -43,7 +44,7 @@
     <div id="guide">
       <div><b>Carve</b><span class="desk">A / D or arrows to turn. Up to tuck, down to brake.</span><span class="touch">Steer with the stick. Push up to tuck or pull down to brake.</span></div>
       <div><b>Explore</b><span class="desk">Space to jump. F to stop or go. Drag to look around.</span><span class="touch">Tap Jump or Stop. Drag across the snow to look around.</span></div>
-      <div><b>Map</b><span>Check the snow, change gear or set the time. Ride a chair back up.</span></div>
+      <div><b>Map</b><span>Check the snow, change gear or set the time. Visit Valley Station for lifts, tubing and the lodge.</span></div>
     </div>
     <div class="buttons"><button class="primary" id="instruction-close">Start skiing</button><button id="guide-map">Trail map</button></div>
     <div id="signature">Stillpine  /  Elevation 2,840 m</div>
@@ -60,7 +61,7 @@
       <div id="faces"></div>
       <p id="description"></p>
       <div id="runs"></div>
-      <button id="ride"></button>
+      <div id="transit"><button id="ride"></button><button id="valley">Valley station</button></div>
     </div>
   </div>
   <div id="gear">
@@ -69,6 +70,10 @@
     <button id="mute">Sound on</button>
   </div>
   <div id="notes"></div>
+</dialog>
+<dialog id="station" aria-labelledby="menu-name">
+  <header><div><div id="venue" class="kicker"></div><h2 id="menu-name"></h2></div><button id="menu-back">Back</button></header>
+  <div id="menu-list"></div>
 </dialog>
 <dialog id="portrait" aria-label="Rotate device">Turn your device sideways to ski</dialog>
 <script src="../flyout.js"></script>
