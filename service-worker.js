@@ -21,22 +21,27 @@ self.addEventListener('install', event => {
     const cache = await caches.open(cacheName);
     let completed = 0;
     let next = 0;
+    let failed = false;
     await broadcast(status(0));
     try {
       // A failed download leaves the previous release active. Only a complete
       // release activates, and at most four requests run at once on mobile.
       await Promise.all(Array.from({ length: 4 }, async () => {
-        while (next < assetURLs.length) {
+        while (!failed && next < assetURLs.length) {
           const url = assetURLs[next++];
           const response = await fetch(url, { cache: 'reload' });
           if (!response.ok) throw Error(`Offline asset unavailable: ${url}`);
           await cache.put(url, response);
+          // A sibling request may have failed while this write was in flight.
+          // Keep its retry prompt visible instead of reporting more progress.
+          if (failed) return;
           completed++;
           if (completed % 8 === 0 || completed === assetURLs.length) await broadcast(status(completed));
         }
       }));
       await broadcast(status(completed, 'ready'));
     } catch (error) {
+      failed = true;
       await broadcast(status(completed, 'error'));
       throw error;
     }

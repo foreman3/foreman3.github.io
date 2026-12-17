@@ -19,7 +19,7 @@ A new game should:
 - A game lives in one root directory named with a lowercase kebab-case slug: `/<game-slug>/index.html`.
 - Keep its JavaScript, styles, SVG, raster artwork, audio, and other assets inside that directory unless an existing shared facility is the correct home.
 - `Games.md` is the canonical list of games and links.
-- `index.html` is the main arcade menu. New games enter the **In Work** section unless the user specifies another status.
+- `index.html` is the main arcade menu. New games enter the **Testing** section unless the user specifies another status.
 - A one-game creation task creates exactly one game directory.
 - Do not modify another game's files or directory during a new-game task.
 - Outside the new directory, change only the registration files required by the task—normally `Games.md` and `index.html`.
@@ -98,7 +98,7 @@ Reference implementations:
 | Cardinal digging movement | `deep-core/` |
 | Free analog movement | `mushroom-moon/` |
 | Horizontal movement plus one action | `space-invaders/` |
-| Horizontal steering plus several actions | `pole/` |
+| Horizontal steering plus several actions | `sunvault/` |
 | Analog movement plus several actions | `ultra-tanks/` |
 
 ### Buttons and direct manipulation
@@ -219,7 +219,7 @@ At minimum:
 ## 11. Registration and Release
 
 - Add the new entry to `Games.md` in the correct section.
-- Add one matching card to the **In Work** section of `index.html` unless instructed otherwise.
+- Add one matching card to the **Testing** section of `index.html` unless instructed otherwise.
 - Verify both links resolve to the new game.
 - Before committing, fetch the configured remote and confirm the branch can be synchronized safely.
 - After changing the catalog, a game, or a shared runtime file, run `node scripts/build-offline.cjs`. Include changes to the generated `sidebar.html` and `offline-assets.js` so the desktop flyout and installed arcade include the full catalog. Verify both with `node scripts/build-offline.cjs --check`.

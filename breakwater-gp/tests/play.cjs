@@ -13,7 +13,7 @@ serve(async base=>{
     page.setDefaultTimeout(20000);
     const snap=name=>page.screenshot({path:path.resolve(process.env.GP_SHOTS||path.join(__dirname,'../screenshots'),name+'.jpg'),quality:94});
     await page.goto(base+'/index.html');
-    await page.click('.game-section[data-status="work"] a[href="breakwater-gp/"]');
+    await page.click('.game-section[data-status="n64"] a[href="breakwater-gp/"]');
     await page.waitForSelector('#instruction-modal.is-visible');
     await page.goto(base+'/breakwater-gp/?test');
     await page.waitForSelector('#instruction-modal.is-visible');

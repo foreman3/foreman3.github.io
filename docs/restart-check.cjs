@@ -6,10 +6,21 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
+// These games exercise mobile restart through their own launch and selection flows.
+const restartSuites = {
+  'metro-measure': 'metro-measure/tests/verify.cjs',
+  'stillpine': 'stillpine/tests/mobile.cjs',
+  'breakwater-gp': 'breakwater-gp/tests/mobile.cjs',
+  'summit-circuit': 'summit-circuit/tests/mobile.cjs',
+  'lagoon-links': 'lagoon-links/tests/play.cjs',
+  'number-grove': 'number-grove/tests/play.cjs',
+  'letter-lagoon': 'number-grove/tests/play.cjs'
+};
 function progress(prefix, level = 'level') {
   return [`${prefix}${level}=4;${prefix}score=900`, `[${prefix}${level},${prefix}score]`, [1,0]];
 }
 const cases = {
+  'palace-of-tides': ['q=2;player.x=5', '[q,player.x]', [0,0]],
   'canopy-caper': progress('s.'),
   'clockwork-blast': progress('state.', 'room'),
   'copper-spire': progress('s.'),
@@ -39,37 +50,26 @@ const cases = {
   'harbor-bastion': progress('s.'),
   'hollow-signal': ['roomTime=20;transitionLock=0', '[roomTime,transitionLock]', [0,0.45]],
   'alpine-line': progress('state.'),
-  'rally-club': progress(''),
   'prism-panic': progress('s.'),
   frostline: progress('state.'),
   'periscope-pursuit': progress('state.'),
   arkanoid: ['levelIndex=3;score=900;lives=1;bricks.forEach(b=>b.alive=false);checkLevelComplete()', '[levelIndex,score,lives]', [0,0,3]],
   asteroids: ['score=900;lives=1', '[score,lives]', [0,3]],
-  balance: ['score=9', 'score', 0],
-  'barrel-brigade': ['state.level=4;state.score=900;state.hats=1', '[state.level,state.score,state.hats]', [1,0,4]],
-  boxing: ['state.opponentIndex=3;state.score=900;player.health=10', '[state.opponentIndex,state.score,player.health]', [0,0,100]],
-  burger: ['levelNumber=3;score=900;lives=1;handleLevelComplete()', '[levelNumber,score,lives]', [0,0,3]],
   'deep-core': ['state.stage=4;state.score=900;state.lives=1', '[state.stage,state.score,state.lives]', [1,0,3]],
-  excitebike: ['state.stage=3;state.score=900', '[state.stage,state.score]', [1,0]],
   flappy: ['f.score=900;f.passed=9', '[f.score,f.passed,f.phase]', [0,0,'ready']],
   'galactic-wing': ['wave=4;score=900;lives=1', '[wave,score,lives]', [1,0,3]],
-  joust: ['state.wave=4;state.score=900;state.lives=1', '[state.wave,state.score,state.lives]', [1,0,3]],
   'lunar-lander': ['state.level=4;state.score=900;state.hull=1', '[state.level,state.score,state.hull]', [1,0,3]],
   'missile-command': ['wave=4;score=900', '[wave,score]', [1,0]],
   'mushroom-moon': ['state.wave=4;state.score=900;state.lives=1', '[state.wave,state.score,state.lives]', [1,0,3]],
   'neon-flight': ['score=900;distance=900', '[score,distance]', [0,0]],
   'number-munchers': ['level=4;score=900;lives=1', '[level,score,lives]', [1,0,4]],
-  pacman: ['level=4;score=900;lives=1', '[level,score,lives]', [1,0,3]],
   'paper-route-rush': ["state.phase=4;state.score=900;state.mode='failed'", '[state.phase,state.score,state.health]', [1,0,3]],
-  pinball: ['state.stage=3;state.score=900;state.lives=1;state.ballSave=1;drainBall()', '[state.stage,state.score,state.lives,ball.ready]', [0,0,3,true]],
   pitfall: ['state.screenIndex=4;state.score=900;state.lives=1', '[state.screenIndex,state.score,state.lives]', [0,0,3]],
-  pole: ['state.lap=3;state.score=900;state.raceDistance=900', '[state.lap,state.score,state.raceDistance]', [1,0,0]],
   qbert: ['begin(3);state.lives=1;state.hops=4', '[state.index,state.lives,state.hops]', [3,3,0]],
   'river-run': ['state.stage=4;state.score=900;state.lives=1', '[state.stage,state.score,state.lives]', [1,0,3]],
   'scorched-earth': ['roundNumber=5', 'roundNumber', 1],
   'soda-shift': ['state.phaseIndex=3;state.score=900;state.lives=1', '[state.phaseIndex,state.score,state.lives]', [0,0,3]],
   'space-invaders': ['wave=4;score=900;lives=1', '[wave,score,lives]', [1,0,3]],
-  'space-invaders-command': ['wave=4;score=900;missiles.push({x:1,y:1,tx:1,ty:1})', '[wave,score,missiles.length,explosions.length]', [1,0,0,0]],
   tanks: ['level=4;lives=1;transitionTicks=80', '[level,lives,transitionTicks,enemies.length]', [1,3,0,2]],
   tetris: ['score=900;lines=20', '[score,lines]', [0,0]],
   'trap-the-mouse': ["begin(3);history.push({});outcome='escaped'", '[stage,history.length,outcome]', [3,0,'']],
@@ -109,7 +109,10 @@ module.exports = { instrument };
 if (require.main === module) require('../tests/serve.cjs')(async base => {
   const failures = [];
   const listed = [...fs.readFileSync(path.join(root,'Games.md'),'utf8').matchAll(/\]\(([a-z0-9-]+)\/\)/g)].map(m=>m[1]);
-  assert.deepEqual(Object.keys(cases).sort(), listed.sort(), 'Every local canonical game is covered');
+  assert.deepEqual([...Object.keys(cases), ...Object.keys(restartSuites)].sort(), listed.sort(), 'Every local canonical game is covered');
+  for (const suite of new Set(Object.values(restartSuites))) {
+    assert.match(fs.readFileSync(path.join(root, suite), 'utf8'), /vibecade-mobile-restart/, suite);
+  }
   for (const slug of process.argv.slice(2)) assert(Object.hasOwn(cases, slug), 'Unknown game: ' + slug);
   const browser = await chromium.launch({ channel:process.env.BROWSER_CHANNEL || 'msedge', headless:true });
   try {
@@ -120,10 +123,6 @@ if (require.main === module) require('../tests/serve.cjs')(async base => {
     await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(Error('Unavailable')); });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     try {
-      if (slug === 'balance' && process.env.VIBECADE_MATTER_PATH) {
-        await page.route('https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js', route =>
-          route.fulfill({path:process.env.VIBECADE_MATTER_PATH,contentType:'text/javascript'}));
-      }
       await instrument(page, slug);
       await page.goto(`${base}/${slug}/`, {waitUntil:'load'});
       await page.waitForFunction(()=>typeof window.__audit==='function' && document.querySelector('.vibecade-mobile-restart, #restartBtn'));
@@ -142,7 +141,6 @@ if (require.main === module) require('../tests/serve.cjs')(async base => {
       }, {mutate, snapshot});
       await reset.tap();
       assert.deepEqual(await page.evaluate(() => window.__afterReset), expected);
-      if (slug === 'pinball') await page.evaluate(()=>__audit('ball.ready=false;paused=true'));
       if (slug === 'tetris') {
         const scheduled = await page.evaluate(()=>{
           const original=window.requestAnimationFrame;let count=0;
@@ -153,11 +151,10 @@ if (require.main === module) require('../tests/serve.cjs')(async base => {
         });
         assert.equal(scheduled,0,'Restart must not create additional animation loops');
       }
-      if (['arkanoid','burger','pinball'].includes(slug)) await page.waitForTimeout(1600);
+      if (slug === 'arkanoid') await page.waitForTimeout(1600);
       else await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       assert.equal(errors.length,0,errors.join('\n'));
-      if(['arkanoid','burger'].includes(slug)) assert.deepEqual(await page.evaluate(s=>window.__audit(s),snapshot),expected,'Old transition must not change restarted run');
-      if(slug==='pinball')assert.equal(await page.evaluate(()=>__audit('ball.ready')),false,'Old ball-save timer must not replace the new ball');
+      if(slug === 'arkanoid') assert.deepEqual(await page.evaluate(s=>window.__audit(s),snapshot),expected,'Old transition must not change restarted run');
       console.log(`PASS ${slug}`);
     } catch(e) { failures.push(slug);console.log(`FAIL ${slug}: ${e.message.slice(0,900)}; errors=${errors.join(';')}`); }
     finally { await page.close(); }

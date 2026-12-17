@@ -4,13 +4,13 @@ Initialized by Agent Yoda on 2026-11-20. This is the shared record for the six-h
 
 ## Scope and selection
 
-- Each run updates the graphics of exactly one existing, locally hosted game listed under **Ready to Play** in `Games.md`.
+- Each run updates the graphics of exactly one existing, locally hosted game listed under **Arcade Classics** in `Games.md`.
 - Before selecting, inspect this register, automation memory, the game's full Git history (including former root HTML paths), existing artwork, and any active work. An absent row is not proof that a game has never been updated. Add newly discovered historical upgrades here and skip those games.
 - Games with a completed first graphics pass are excluded for this entire effort. Never start a second pass automatically, even after the eligible list is exhausted. A later second-pass effort requires the owner's separate instruction.
 - Preserve gameplay, controls, physics, timing, collisions, hitboxes, scoring, difficulty, progression, level counts, endless modes, saved progress, and instruction behavior exactly. Existing departures from the new-game five/seven-level guidance are intentional. This is not a game redesign or difficulty-tuning task.
 - Choose an individual art direction suited to the game. Record its palette, materials, and theme. Vary directions across runs; copper steampunk and neon are occasional choices, not defaults. Do not replace intentional, polished art just to produce a change.
 - Use Blender when modeled or rendered assets improve the result; retain reproducible source files and optimized local runtime assets. Diagnose and fix visual defects within scope.
-- Exclude external games, In Work games, `boxing/`, and `scorched-earth/`. Skip games with unrelated uncommitted work or another active owner. Preserve all unrelated changes.
+- Exclude external games, games outside Arcade Classics, and `scorched-earth/`. Skip games with unrelated uncommitted work or another active owner. Preserve all unrelated changes.
 - Record a reservation with a unique run ID, timestamp, and Agent Yoda before editing. Inspect an existing reservation before reclaiming it; do not duplicate a running or interrupted pass. Resume unfinished work before selecting another game.
 - Mark a new pass completed only after desktop/mobile visual inspection, appropriate regression checks, before/after gameplay screenshots, syntax checks, and offline inventory checks pass. Keep blocked or unfinished work separate from completed work. Record delivery/publication status accurately; follow the repository's authorization rules for commits and publishing.
 - When no eligible game remains, report that the first-pass effort is exhausted and make no game changes.

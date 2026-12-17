@@ -12,7 +12,7 @@ serve(async base=>{
     page.setDefaultTimeout(8000);
     const snap=async name=>page.screenshot({path:path.resolve(process.env.SC_SHOTS||path.join(__dirname,'../screenshots'),name+'.jpg'),quality:93});
     await page.goto(base+'/index.html');
-    const card=page.locator('.game-section[data-status="work"] a[href="summit-circuit/"]');
+    const card=page.locator('.game-section[data-status="n64"] a[href="summit-circuit/"]');
     await card.click();
     await page.waitForSelector('#instruction-modal.is-visible');
     await page.goto(base+'/summit-circuit/?test');

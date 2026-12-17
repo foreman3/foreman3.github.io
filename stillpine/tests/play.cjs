@@ -15,7 +15,7 @@ serve(async base=>{
     const press=k=>page.keyboard.press(k);
     await page.goto(base+'/index.html');
 
-    await page.click('[data-status="work"] a[href="stillpine/"]');
+    await page.click('[data-status="n64"] a[href="stillpine/"]');
     await page.waitForSelector('#instruction-modal[open]');
     await page.goto(base+'/stillpine/?test');
     await page.waitForFunction(()=>window.snowTest);

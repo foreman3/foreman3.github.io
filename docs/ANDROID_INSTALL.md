@@ -7,7 +7,7 @@
 
 The installed app requests fullscreen at launch, including when navigating to games under the arcade's URL scope. Opening a regular browser tab still uses the existing gesture-based fullscreen behavior. Android may temporarily reveal system controls when you swipe from an edge. Browser support determines whether fullscreen is honored; the manifest's standard fallback is standalone mode.
 
-On the first visit, keep the arcade open until it reports **games ready offline**. It saves all games hosted in this repository, shared controls, artwork, and the Block Balance physics library. They can then load and play without internet, even if you have never opened a particular game. Audio Assault is hosted on a separate website and still needs internet. Optional Google Fonts fall back to system fonts offline.
+On the first visit, keep the arcade open until it reports **games ready offline**. It saves all games hosted in this repository, shared controls and artwork. They can then load and play without internet, even if you have never opened a particular game. Audio Assault is hosted on a separate website and still needs internet. Optional Google Fonts fall back to system fonts offline.
 
 The browser can reclaim website storage under storage pressure, and clearing site data removes downloads. Reopening online downloads missing releases again. Installation itself needs internet.
 

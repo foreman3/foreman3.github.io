@@ -12,8 +12,11 @@ const inventoryContext = { self: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, 'offline-assets.js'), 'utf8'), inventoryContext);
 const inventory = inventoryContext.self.VIBECADE_OFFLINE;
 const games = inventory.assets.filter(asset => /^[a-z0-9-]+\/index\.html$/.test(asset));
-const catalog = [...fs.readFileSync(path.join(root, 'Games.md'), 'utf8').matchAll(/^- \[[^\]]+\]\(([^)]+)\)/gm)]
-  .map(([, href]) => href);
+const sections = fs.readFileSync(path.join(root, 'Games.md'), 'utf8').split(/^## /m).slice(1).map(section => ({
+  title: section.split(/\r?\n/, 1)[0],
+  games: [...section.matchAll(/^- \[[^\]]+\]\(([^)]+)\)/gm)].map(([, href]) => href)
+}));
+const catalog = sections.flatMap(section => section.games);
 let failingAsset = null;
 let updateVersion = false;
 const server = http.createServer((req, res) => {
@@ -115,10 +118,21 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.title(), title, game);
         assert.deepEqual(errors.slice(before), [], game);
       }
+      await page.evaluate(() => localStorage.setItem('vibecade-last-game-v1',
+        JSON.stringify({ href: 'removed-game/', title: 'Removed game' })));
       await page.goto(base);
-      assert.match(await page.locator('#offline-status').textContent(), /games ready offline/);
+      await page.waitForFunction(() => document.getElementById('offline-status').textContent.includes('games ready offline'));
+      assert.equal(await page.locator('#recent-section').isVisible(), false);
       const homeCards = page.locator('.game-section a.card');
       assert.deepEqual(await homeCards.evaluateAll(cards => cards.map(card => card.href).sort()), catalogURLs);
+      for (const section of sections) {
+        await page.getByRole('button', { name: section.title, exact: true }).tap();
+        assert.deepEqual(await page.locator('.game-section:visible .section-title span:first-child').allTextContents(), [section.title]);
+        assert.deepEqual(await page.locator('.game-section a.card:visible').evaluateAll(
+          cards => cards.map(card => card.getAttribute('href'))), section.games);
+        assert.equal(await page.locator('#result-count').textContent(), section.games.length + ' games');
+      }
+      await page.locator('[data-filter="all"]').tap();
       await page.locator('#game-search').fill('bowling');
       const bowlingCard = page.locator('.game-section a.card:visible');
       assert.equal(await bowlingCard.count(), 1);
@@ -146,6 +160,7 @@ const server = http.createServer((req, res) => {
       await menuPage.locator('#instruction-close').click();
       await menuPage.locator('#flyout-nav.is-ready .flyout-toggle').click();
       const flyoutLinks = menuPage.locator('#flyout-panel #sidebar li a');
+      assert.deepEqual(await menuPage.locator('#flyout-panel #sidebar h3').allTextContents(), sections.map(s => s.title));
       assert.deepEqual(await flyoutLinks.evaluateAll(links => links.map(link => link.href).sort()), catalogURLs);
       await flyoutLinks.getByText('Pocket Lanes (Bowling)', { exact: true }).click();
       await menuPage.waitForURL(base + 'pocket-lanes/');
@@ -158,7 +173,7 @@ const server = http.createServer((req, res) => {
     // must leave the saved release usable; a complete update waits for exit.
     const recovery = await browser.newContext();
     let recoveryPage = await recovery.newPage();
-    failingAsset = '/vendor/matter-0.19.0.min.js';
+    failingAsset = '/sunvault/engine.js';
     await recoveryPage.goto(origin + '/');
     await recoveryPage.locator('#offline-retry').waitFor({ state: 'visible' });
     assert.equal(await recoveryPage.evaluate(() => navigator.serviceWorker.controller), null);
@@ -167,12 +182,12 @@ const server = http.createServer((req, res) => {
     await recoveryPage.waitForFunction(() => document.getElementById('offline-status').textContent.includes('games ready offline'));
     await recoveryPage.waitForFunction(() => navigator.serviceWorker.controller);
     updateVersion = true;
-    failingAsset = '/vendor/matter-0.19.0.min.js';
+    failingAsset = '/sunvault/engine.js';
     await recoveryPage.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await recoveryPage.locator('#offline-retry').waitFor({ state: 'visible' });
     await recovery.setOffline(true);
-    await recoveryPage.goto(origin + '/balance/');
-    assert.equal(await recoveryPage.evaluate(() => typeof Matter.Engine.create), 'function');
+    await recoveryPage.goto(origin + '/sunvault/');
+    assert.equal(await recoveryPage.evaluate(() => typeof Sunvault.create), 'function');
     await recovery.setOffline(false);
     failingAsset = null;
     await recoveryPage.goto(origin + '/');

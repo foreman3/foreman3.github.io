@@ -56,7 +56,7 @@ function collect(directory) {
     }
   }
 }
-for (const directory of [...new Set(games), 'images', 'vendor']) collect(directory);
+for (const directory of [...new Set(games), 'images']) collect(directory);
 const assets = [...files].sort();
 const hash = crypto.createHash('sha256');
 let bytes = 0;
