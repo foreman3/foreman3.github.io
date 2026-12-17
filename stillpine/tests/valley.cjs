@@ -1,36 +1,87 @@
 const assert=require('node:assert/strict');
 const {session,arrive,go,update}=require('../ride.js');
 const {foot}=require('../mountain.js');
-const {elapsedTime,tubing,slide,enterLodge,nearby,sit,walk,room,guideTo,splash,consume}=require('../valley.js');
+const {elapsedTime,routes,tubing,slide,course,slope,depth,line,enterLodge,nearby,sit,walk,room,guideTo,splash,consume}=require('../valley.js');
+const {frame,surface,rim}=require('../luge.js');
 const {score}=require('../music.js');
 assert.equal(elapsedTime(59.999),'1:00.00');
 const s=session();
-s.bests=[0,0,0];
+s.bests=routes.map(()=>0);
 for(let i=0;i<6;i++){
   arrive(s,i*4,foot-.04);go(s);
   for(let j=0;j<100&&s.mode==='ski';j++)update(s,{});
   assert.equal(s.mode,'base');
 }
-for(let i=0;i<3;i++){
+for(let i=0;i<4;i++){
+  // Measure the built surface, independently of the course definitions.
+  const r=course(i),threshold=i===2?35:25;
+  let drops=0,metres=0,peak=0,previous=0;
+  for(let d=1;d<=r.length;d++){
+    const fall=slope(r,d-1)-slope(r,d),forward=depth(r,d-1)-depth(r,d);
+    const cross=line(r,d)-line(r,d-1);
+    assert(fall>0&&forward>0&&Math.abs(Math.hypot(fall,forward,cross)-1)<1e-6);
+    const degrees=Math.asin(fall)*180/Math.PI;
+    if(degrees>=threshold){
+      if(previous<threshold)drops++;
+      metres++;
+    }
+    if(d>1)assert(Math.abs(degrees-previous)<1.65);
+    peak=Math.max(peak,degrees);previous=degrees;
+  }
+  assert.equal(drops,[3,3,5,4][i]);
+  if(i===2)assert(metres===r.length/2&&peak>=48);
+  else if(i===3)assert(metres===581&&peak>=40);
+  else assert(metres<r.length*.16&&peak<38);
   const times=[];
   for(const drive of [0,1]){
     tubing(s,i);const t=s.tube;let speed=0;
     for(let n=0;n<12000&&!t.done;n++){
       const gate=t.r.items.find(o=>o.d>t.d),row=gate?t.r.items.filter(o=>o.d===gate.d):[];
       let goal=0;
-      if(gate)goal=gate.ramp?gate.x:row.length===2?(row[0].x<0?5:-5):(gate.x<-5?4:-4);
+      if(gate?.ramp)goal=row.reduce((a,b)=>a.ramp>b.ramp?a:b).x;
+      else if(gate)goal=-Math.sign(row.reduce((sum,p)=>sum+p.x,0))*(row.length===2?5:4);
       slide(s,{x:drive*Math.max(-1,Math.min(1,(goal-t.x)*.37-t.v*.125)),push:drive});
       assert(Math.abs(t.x)<=8.21);
       speed=Math.max(speed,t.speed);
     }
     assert(t.done&&t.time>50&&t.time<160);
     if(!drive)assert(t.hits>0);
+    else assert.equal(t.hits,0);
     if(drive&&i===1)assert.equal(t.jumps,12);
-    if(drive&&i===2)assert(speed>42);
+    if(drive&&i===2)assert(speed>52);
+    if(drive&&i===3)assert.equal(t.jumps,7);
     assert(t.record);times.push(t.time);
   }
   assert(times[0]>times[1]);assert.equal(s.bests[i],times[1]);
-  console.log(s.tube.r.name,times);
+  console.log(r.name,{drops,metres,peak:Math.round(peak),times});
+}
+for(const i of [4,5]){
+  const r=course(i);
+  assert(r.luge&&r.length>2000);
+  assert.equal(r.bends.length,i===4?13:17);
+  for(const sign of [-1,1]){
+    const banked=r.path.find(f=>sign*f.bank>.85);
+    assert(banked&&surface(banked,-sign*rim).y>surface(banked,sign*rim).y+3);
+  }
+  const times=[];
+  for(const drive of [-1,0,1]){
+    tubing(s,i);const t=s.tube;
+    slide(s,{jump:true});assert(t.helmet&&!t.air);
+    slide(s,{jump:true});assert(!t.helmet);
+    for(let n=0;n<9000&&!t.done;n++){
+      const f=frame(r,t.d);
+      const compensate=(f.curve*t.speed*t.speed*Math.cos(f.bank)-9.81*Math.sin(f.bank))/11;
+      const x=drive===1?Math.min(1,Math.max(-1,compensate-.27*t.x-.2*t.v)):drive;
+      slide(s,{x,push:drive===1});
+      assert(Math.abs(t.x)<rim&&t.speed<=r.top);
+    }
+    assert(t.done&&t.record);
+    if(drive===-1)assert(t.hits>0);
+    if(drive===1)assert(!t.hits&&t.peak*3.6>(i===4?150:160));
+    times.push(t.time);
+  }
+  assert(times[0]>times[1]&&times[1]>times[2]&&s.bests[i]===times[2]);
+  console.log(r.name,{times});
 }
 enterLodge(s);const l=s.lodge;
 const tick=(count=1,input={})=>{for(let j=0;j<count;j++)walk(s,{x:0,y:0,look:0,pitch:0,...input})};

@@ -50,8 +50,10 @@ export function ambience(){
       hiss.gain.setTargetAtTime(0,t,.06);return;
     }
     if(s?.mode==='tube'){
-      wind.gain.setTargetAtTime(.075+s.tube.speed*.011,t,.08);
-      hiss.gain.setTargetAtTime(s.tube.air?0:.018*s.tube.speed,t,.064);hiss.tone.value=1420;return;
+      const {r,speed,v,air,flash}=s.tube;
+      wind.gain.setTargetAtTime(.075+speed*.011,t,.08);
+      hiss.gain.setTargetAtTime(air?0:r.luge?speed*.005+Math.abs(v)*.023+flash*.34:.018*speed,t,.064);
+      hiss.tone.setTargetAtTime(r.luge?2150+speed*38:1420,t,.07);return;
     }
     wind.gain.setTargetAtTime(!s?0:s.mode==='lift' ? .18:.086+s.speed*.009,t,.28);
     const scrape=s&&!s.air?Math.abs(s.skid)*s.snow.ice:0;

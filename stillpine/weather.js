@@ -3,19 +3,19 @@ import {sunAngle} from './conditions.js';
 import * as T from './vendor/three.module.min.js';
 import {ground,smooth,PI} from './mountain.js';
 
-export function weather(scene,redraw){
+export function weather(scene,redraw,valleyMist=false){
   const tex=new T.TextureLoader().load('range.jpg',redraw);
   const peaks=new T.TextureLoader().load("peaks.jpg",redraw);
   const uniforms={field:weatherField(T,redraw),skier:{value:new T.Vector4()},peaks:{value:peaks},sky:{value:tex},sun:{value:new T.Vector3()},light:{value:1},gold:{value:0},clock:{value:0},
-    haze:{value:new T.Color()},snow:{value:new T.Color()},eye:{value:new T.Vector3()}};
+    haze:{value:new T.Color()},mistLine:{value:0},snow:{value:new T.Color()},eye:{value:new T.Vector3()}};
   const dome=new T.Mesh(new T.SphereGeometry(3900,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
     vertexShader:`varying vec3 d;
       void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:atmosphere+`varying vec3 d;
       uniform sampler2D sky,peaks;
-      uniform float light,gold,clock;
-      uniform vec3 sun;
+      uniform float light,gold,clock,mistLine;
+      uniform vec3 sun,haze;
       float rand(vec2 p){return fract(sin(dot(p,vec2(33.77,96.59)))*43758.54);}
       void main(){
         vec3 n=normalize(d);
@@ -63,6 +63,7 @@ export function weather(scene,redraw){
         vec3 col=mix(night,day,light);
         float halo=.19*exp(-spot*6.)+.48*exp(-spot*19.)+1.-smoothstep(.022,.025,spot);
         col+=vec3(1.,.91,.65)*halo*smoothstep(-.045,.02,sun.y)*smoothstep(-.045,.055,n.y);
+        ${valleyMist?'col=mix(haze,col,smoothstep(mistLine,mistLine+.16,v));':''}
         gl_FragColor=vec4(col,1.);
       }`
   }));
@@ -81,6 +82,7 @@ export function weather(scene,redraw){
     const sun=uniforms.sun.value;
     sun.set(Math.sin(az)*Math.cos(elev),Math.sin(elev),-Math.cos(az)*Math.cos(elev));
     uniforms.light.value=day;uniforms.gold.value=gold;uniforms.clock.value=s.time;
+    uniforms.mistLine.value=valleyMist&&s.tube.r.luge ? .32:0;
     uniforms.skier.value.set(s.x,s.z,s.y-ground(s),!s.first&&(s.mode==='ski'||s.mode==='hit')?1:0);
     uniforms.eye.value.copy(camera.position);dome.position.copy(camera.position);
     uniforms.snow.value.setRGB(.45+.47*day,.59+.37*day,.87+.13*day);
