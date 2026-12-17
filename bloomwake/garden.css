@@ -1,0 +1,52 @@
+*{box-sizing:border-box}
+body{margin:0;background:#152f34;color:#fff8d3;font:600 16px/1.45 system-ui;overflow:hidden;user-select:none}
+#playfield{position:fixed;inset:0}
+body canvas{display:block;width:100%;height:100%;touch-action:none!important;outline:none}
+button{border:1px solid #fff5ac75;padding:10px 17px;color:inherit;background:#10312fe8;font:inherit;border-radius:25px;cursor:pointer;min-width:44px;touch-action:none!important}
+button:hover,button:active,button.on,#instruction-close,#rush{background:#ffcd50;color:#422515}
+button:active,button.on{transform:scale(.93)}
+:focus-visible{outline:3px solid #fe7247}
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud header,footer,#toast,aside,#aim,#load{position:absolute}
+#hud header,footer,#toast,#load{background:#10312fed;box-shadow:0 4px 24px #17444230;border-radius:22px;padding:9px 18px}
+#hud header{left:max(72px,5%);top:3%;display:grid}
+strong{font:bold 24px Georgia}
+#stats,small{color:#ffdb81;font-size:13px}
+aside{right:2%;top:3%;display:flex;gap:7px}
+#help-button{background:#13242c91;color:white}
+#aim{transform:translate(-50%,-50%);color:#fff192;font-size:24px;text-shadow:0 0 4px #540c31,0 2px 3px #540c31}
+footer,#toast,#load{left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}
+#arrow{display:inline-block;color:#ffdb69;font-size:1.25em}
+footer{bottom:3%}
+#toast{top:18%;background:#fff6ce;color:#312537}
+#toast:empty,.touch,.paused :is(aside,#hud,.touch-controls,.vibecade-mobile-restart,.vibecade-mobile-options),.touch-device .desk,.touch-device aside{visibility:hidden!important;pointer-events:none!important}
+.touch{display:none}
+.touch-device .touch{display:block;visibility:visible!important}
+#load{top:50%}
+dialog{width:min(470px,96vw);border:1px solid #ffec9869;color:#fff8d7;background:linear-gradient(150deg,#245043fa,#102f33fa);border-radius:28px;padding:32px;max-height:94dvh;box-shadow:0 12px 80px #10312f88}
+dialog::backdrop{background:#15213052}
+h1,h2{font:italic bold 54px/1 Georgia;margin:6px 0;letter-spacing:-2px}
+h2{font-size:32px}
+small{letter-spacing:3px}
+@media(max-width:900px),(pointer:coarse){
+body{font-size:13px}#hud header{left:2%;top:2%;padding:6px 12px}strong{font-size:17px}#stats{font-size:11px}
+footer,#toast{padding:6px 10px}dialog{padding:18px 24px}h1{font-size:38px}
+.touch-controls{position:fixed;bottom:10px;width:100%;align-items:center;justify-content:space-around;pointer-events:none}
+.actions{pointer-events:auto;display:grid;gap:6px}
+.actions button{width:100px;min-height:54px;font-size:16px}
+}
+@media(orientation:portrait),(max-width:599px){.touch-device #playfield{bottom:152px}.touch-device header{max-width:62%}}
+
+body{height:100dvh}
+body.touch-device.vibecade-joystick-rails #playfield{--vibecade-playfield-height:100dvh!important;--vibecade-playfield-width:calc(100vw - 2 * var(--vibecade-control-rail))!important}
+#atlas{width:min(780px,96vw)}
+#atlas[open]{display:grid;grid-template-columns:40% 1fr;gap:20px}
+#atlas svg{background:#10312f;width:100%;border-radius:25px;max-height:36dvh}
+#paths{display:flex;align-content:start;align-items:start;gap:6px;flex-wrap:wrap}
+#paths button{font-size:14px;padding:10px 14px}
+#paths button.active,#paths button:first-child{background:#ffdb72;color:#221822}
+#paths button:disabled{opacity:.56}
+#playfield{overflow:hidden}
+.touch-device #toast{top:20%}
+@media(max-height:500px){#paths button{padding:9px;font-size:12px}#atlas p{margin:6px 0}}
+@media(max-width:540px){#atlas[open]{display:block}}

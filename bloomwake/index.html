@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bloomwake · VibeCade</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../flyout.css"><link rel="stylesheet" href="garden.css"></head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+<button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+<div id="flyout-panel" class="flyout-panel"></div></nav>
+<main id="playfield"><canvas width="1200" height="800" aria-label="Bloomwake garden. Fly with arrows or hold a point to follow it." tabindex="0"></canvas>
+<div id="hud"><header><strong id="region"></strong><span id="stats"></span></header>
+<div id="toast" role="status"></div><div id="aim">◆</div><footer><span id="arrow">↑</span> <span id="task"></span></footer></div></main>
+<aside><button id="chart">Map</button><button id="sound" title="Toggle sound (M)">Sound on</button><button id="restart-button" title="Return to hive (R)">Home</button><button id="help-button" aria-label="Instructions">?</button></aside>
+<div class="touch-controls"><div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+<div class="actions"><button id="rush">Rush</button><button id="map">Map</button></div></div>
+<dialog id="instruction-modal" aria-labelledby="title"><small>THE HONEY GARDEN</small><h1 id="title">Bloomwake</h1>
+<p>Wake the giant sunflower. Carry pollen from a white daisy to the folded buds.</p>
+<p class="desk">Fly with WASD, arrows or hold the mouse. Hold Space to rush. Tab opens your map. R returns home and M toggles sound.</p>
+<p class="touch">Steer with your left thumb. Hold Rush to zip ahead. Map pauses flight. Reset returns home.</p>
+<button id="instruction-close" autofocus>Take flight</button></dialog>
+<dialog id="atlas" aria-label="Garden map"></dialog>
+<div id="load">Growing the garden…</div>
+<script src="../flyout.js"></script>
+<script>window.addEventListener('error',()=>{document.getElementById('load').textContent='Garden unavailable. Check WebGL 2 and reload.'},true)</script>
+<script type="module" src="game.js"></script>
+</body></html>

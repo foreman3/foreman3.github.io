@@ -41,6 +41,7 @@ This repository hosts simple arcade-style video games.
 
 ## N-64 ish
 
+- [Bloomwake](bloomwake/) - Fly a bumblebee through six gardens, race the wind, rescue a swarm and wake a giant sunflower.
 - [Echo Pavilion](echo-pavilion/) - Repeat an ever-growing musical sequence, take your time, and beat your longest melody.
 - [Harbor Bastion](harbor-bastion/) - Build one persistent castle, unlock five upgrades, and defend thirteen sieges with fitted walls and cannon fire.
 - [Breakwater GP](breakwater-gp/) - Race five rivals over moving waves, time ramp jumps and earn turbo across seven 3D circuits.
