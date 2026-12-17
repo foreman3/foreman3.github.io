@@ -37,6 +37,9 @@ for (const game of [numbers, letters]) {
           if (id==='identify') {
             assert.equal(v.title,q.type==='count' ? 'How many?' : 'Find the number');
             assert.deepEqual(options.map(v.label),options.map(String));
+            assert.equal(v.clip,level<=3 ? 'voice/'+value+'.wav' : undefined);
+            const name='zero one two three four five six seven eight nine ten eleven twelve'.split(' ')[value];
+            assert.equal(v.say.includes('number '+name+'.'),level<=3);
           }
           assert(!v.face.includes('undefined'));
           if (id==='compare') {
@@ -58,7 +61,16 @@ for (const game of [numbers, letters]) {
             const correct=v.label(value).replace(/<[^>]+>/g,'');
             assert.equal(correct.toLowerCase(),words[value-1][0]);
             assert.equal(correct===correct.toUpperCase(),q.capitals);
-            if (id==='first') assert.equal(v.description,words[value-1]);
+            assert.equal(v.clip,'voice/'+correct.toUpperCase()+'.wav');
+            if (level>=4) {
+              assert(v.listening);
+              assert.equal(v.face,'');
+              assert.equal(v.description,undefined);
+              assert.equal(v.title,'Listen and choose');
+            } else {
+              assert(v.face);
+              if (id==='first') assert.equal(v.description,words[value-1]);
+            }
           }
         });
       }
