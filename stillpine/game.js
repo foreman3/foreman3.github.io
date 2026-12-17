@@ -5,6 +5,8 @@ import {snowName} from './conditions.js';
 import {tap} from './freestyle.js';
 import {world} from './view.js';
 import {atlas,clock} from './atlas.js';
+import {station} from './station.js';
+import {valleyTick} from './valley.js';
 import {ambience} from './audio.js';
 
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
@@ -13,7 +15,9 @@ const portrait=$('portrait'),upright=matchMedia('(orientation:portrait) and (max
 const saveKey='stillpine-journal-v1';
 let seen=false,paused=true,first=true,returnGuide=false,auto=0,elapsed=0,anchor=null,jx=0,jy=0,jump=false;
 const keys=new Set(),held=new Map();
-const stored=['hour','clock','board','first','explored','tracks','species','spots','vertical','meters','airtime'];
+s.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+s.bests=[0,0,0];
+const stored=['bests','hour','clock','board','first','explored','tracks','species','spots','vertical','meters','airtime'];
 try{
   seen=sessionStorage.getItem('stillpine-seen')==='1';
   const data=JSON.parse(localStorage.getItem(saveKey));
@@ -46,6 +50,7 @@ function display(panel=null){
   if(portrait.open)portrait.close();
   if(guide.open)guide.close();
   if(map.open)map.close();
+  if($('station').open)$('station').close();
   document.body.classList.toggle('paused',paused);
   $('hud').hidden=paused;
   guide.classList.toggle('is-visible',panel===guide);
@@ -82,54 +87,63 @@ function back(){
   if(returnGuide)help();
   else{if(s.mode==='summit')s.mode='still';display();}
 }
+const valley=station(s,{text,display,chair});
 function action(){
+  if(valley.button(0))return;
   if(s.mode==='lift')skip(s);
-  else if(s.mode==='base')chair(s);
   else if(s.mode==='ski')stop(s);
   else if(s.mode==='still')go(s);
   s.zoom=false;
   if(s.mode==='summit')openMap();
 }
 function change(){
+  if(valley.active()){valley.button(2);return;}
   if(s.mode==='lift'||s.air)return;
   if(s.mode==='ski')stop(s);
   s.board=!s.board;note(s,s.board?'Snowboard':'Skis');save();
 }
 function focusView(){
+  if(valley.active()){valley.button(1);return;}
   if(s.mode==='lift'||s.mode==='still'||s.mode==='base')s.zoom=!s.zoom;
   else{s.first=!s.first;note(s,s.first?'First person':'Follow camera');}
 }
-function pan(){s.angle=s.tilt=0;s.zoom=false;}
+function pan(){
+  if(s.mode==='lodge'&&s.lodge.seat==='sauna')s.angle=Math.PI;
+  else s.angle=0;
+  s.tilt=0;s.zoom=false;
+}
 function mute(){
   const on=sound.toggle();text('mute',on?'Sound on':'Sound off');
   $('sound').setAttribute('aria-pressed',on);
 }
 function reset(){
   if(paused)return;
-  pick(s.trail);
+  if(!valley.restart())pick(s.trail);
 }
 function hud(){
   if(s.mode==='ski'||s.mode==='hit')scenic();
-  const t=trails[s.trail],lift=s.mode==='lift',base=s.mode==='base',moving=s.mode==='ski';
-  const free=Math.abs(s.loc.side)>s.loc.w+3;
-  text('region',faces[s.face][0]+(lift?' · Lift':base?' · Base':free?' · Off piste':' · '+(t.id+1)));
-  text('trail',lift||base?faces[s.face][1]+' chair':free?'Backcountry':t.name);
   text('time',clock(s.hour));
-  text('surface',lift?'':snowName(s.snow));
   text('sun',s.hour<6||s.hour>18?'☾':'☀');
-  text('height',Math.round(2345+s.y)+' m');
-  text('speed',lift?Math.ceil((1-s.ride)*116)+' s':moving?Math.round(3.6*s.speed)+' km/h':s.board?'Board':'Skis');
   text('toast',s.ttl>0?s.notice:'');
   $('hit').style.opacity=String(s.hit/1.3);
-  const a=base?'Ride lift':lift?'Skip ride':moving?'Stop':'Glide';
+  valley.hud();
+  if(valley.active())return;
+  const t=trails[s.trail],lift=s.mode==='lift',moving=s.mode==='ski';
+  const free=Math.abs(s.loc.side)>s.loc.w+3;
+  text('region',faces[s.face][0]+(lift?' · Lift':free?' · Off piste':' · '+(t.id+1)));
+  text('trail',lift?faces[s.face][1]+' chair':free?'Backcountry':t.name);
+  text('surface',lift?'':snowName(s.snow));
+  text('height',Math.round(2345+s.y)+' m');
+  text('speed',lift?Math.ceil((1-s.ride)*116)+' s':moving?Math.round(3.6*s.speed)+' km/h':s.board?'Board':'Skis');
+  const a=lift?'Skip ride':moving?'Stop':'Glide';
   text('action-key',a+'  ·  F');text('action',a);
   text('change',s.board?'Skis':'Snowboard');
   text('look',s.angle||s.tilt||s.zoom?'Recenter':moving?(s.first?'Follow camera':'First person'):s.zoom?'Recenter':'Zoom');
   $('change').hidden=lift;
   const mobil=document.body.classList.contains('touch-device');
-  const hint=lift||base||!moving?(mobil?'Drag to look · Tap to hide HUD':'Drag to look · Click snow to hide controls'):mobil?'Stick to carve':'Space · Jump';
-  text('tips',s.mode==='hit'?'':moving&&free?(s.loc.side>0?'‹  '+s.loc.tr.name:s.loc.tr.name+'  ›')+' · '+Math.ceil(Math.abs(s.loc.side)-s.loc.w)+' m':moving&&s.loc.r>foot-140?'Valley station ahead':s.angle||s.tilt?(mobil?'Double tap to recenter':'X · Recenter'):s.time<10||lift||base||!moving&&s.stopTime<7?hint:'');
-  text('jump',moving?'Jump':lift||base?'Center':'Gear');
+  const hint=lift||!moving?(mobil?'Drag to look · Tap to hide HUD':'Drag to look · Click snow to hide controls'):mobil?'Stick to carve':'Space · Jump';
+  text('tips',s.mode==='hit'?'':moving&&free?(s.loc.side>0?'‹  '+s.loc.tr.name:s.loc.tr.name+'  ›')+' · '+Math.ceil(Math.abs(s.loc.side)-s.loc.w)+' m':moving&&s.loc.r>foot-140?'Valley station ahead':s.angle||s.tilt?(mobil?'Double tap to recenter':'X · Recenter'):s.time<10||lift||!moving&&s.stopTime<7?hint:'');
+  text('jump',moving?'Jump':lift?'Center':'Gear');
   text('brake',moving?'Brake':'Zoom');
   $('camera').title=moving?'Change view (C)':'Zoom (C)';
 }
@@ -138,8 +152,12 @@ $('guide-map').onclick=$('map').onclick=openMap;
 $('resume').onclick=back;
 $('action-key').onclick=$('action').onclick=action;
 $('change').onclick=change;
-$('look').onclick=()=>{if(s.angle||s.tilt||s.zoom)pan();else focusView();};
+$('look').onclick=()=>{if(s.mode==='tube'){jump=true;return;}if(!valley.active()&&(s.angle||s.tilt||s.zoom))pan();else focusView();};
 $('camera').onclick=focusView;
+$('change').addEventListener('pointerdown',e=>{
+  if(s.mode==='tube'){e.target.setPointerCapture(e.pointerId);held.set('brake',e.pointerId);}
+});
+$('change').onlostpointercapture=()=>held.delete('brake');
 $('help-button').onclick=help;
 $('restart-button').onclick=reset;
 $('sound').onclick=$('mute').onclick=mute;
@@ -157,9 +175,9 @@ window.addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','Slash','Escape'].includes(k))e.preventDefault();
   if(e.repeat)return;
   keys.add(k);tap(s,bindings[k]);
-  if(k==='KeyH'&&s.mode!=='ski')scenic(!document.body.classList.contains('scenic'));
+  if(k==='KeyH'&&s.mode!=='ski'&&s.mode!=='tube')scenic(!document.body.classList.contains('scenic'));
   if(k==='KeyM')mute();
-  if(k==='KeyF'||k==='Enter')action();
+  if(k==='KeyF'||k==='Enter'){e.preventDefault();action();}
   if(k==='KeyC')focusView();
   if(k==='KeyB')change();
   if(k==='KeyR')reset();
@@ -167,7 +185,7 @@ window.addEventListener('keydown',e=>{
   if(k==='Slash'||k==='KeyP'||k==='Escape')help();
   if(k==='KeyX')pan();
   if(k==='Space'){
-    if(s.mode==='ski')jump=true;else action();
+    if(s.mode==='ski'||s.mode==='tube')jump=true;else action();
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -184,17 +202,21 @@ function moveStick(x,y){
 window.VibeCadeJoystick(document.querySelector('[data-joystick]'),{mode:'analog',profile:'precision',onChange:moveStick});
 for(const id of ['action','jump','brake']){
   const b=$(id);
+  // Complete the tap before opening a dialog under the same finger.
+  if(id!=='action')b.onclick=()=>{
+    if(!paused&&valley.active()&&s.mode!=='tube')valley.button(id==='jump'?1:2);
+  };
   b.onpointerdown=e=>{
     // A skip opens the map. Consume the complete tap before changing panels.
-    if(id==='action'||paused)return;
+    if(id==='action'||paused||(valley.active()&&s.mode!=='tube'))return;
     e.preventDefault();
     b.setPointerCapture(e.pointerId);held.set(id,e.pointerId);b.classList.add('held');
     tap(s,id==='jump'?'J':'D');
     if(id==='jump'){
-      if(s.mode==='ski')jump=true;
+      if(s.mode==='ski'||s.mode==='tube')jump=true;
       else if(s.mode==='still')change();else pan();
     }
-    if(id==='brake'&&s.mode!=='ski')focusView();
+    if(id==='brake'&&s.mode!=='ski'&&s.mode!=='tube')focusView();
   };
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
     if(held.get(id)===e.pointerId){b.classList.remove('held');held.delete(id);
@@ -202,19 +224,20 @@ for(const id of ['action','jump','brake']){
   };
 }
 canvas.onpointerdown=e=>{
-  if(paused)return;
+  if(paused||s.mode==='tube')return;
   sound.start();
   canvas.setPointerCapture(e.pointerId);
   anchor={start:performance.now(),id:e.pointerId,x:e.clientX,y:e.clientY,h:s.angle,v:s.tilt};
 };
 canvas.onpointermove=e=>{
   if(anchor?.id!==e.pointerId)return;
+  if(s.mode==='lodge')s.lodge.manualLook=true;
   s.angle=turn(anchor.h-(e.clientX-anchor.x)*4.1/canvas.clientWidth);
   s.tilt=clamp(anchor.v+(e.clientY-anchor.y)*1.85/canvas.clientHeight,-1,1);
 };
 canvas.onpointerup=e=>{
   if(anchor?.id!==e.pointerId)return;
-  if(s.mode!=='ski'&&s.mode!=='hit'&&performance.now()-anchor.start<440&&Math.hypot(e.clientX-anchor.x,e.clientY-anchor.y)<6){
+  if(s.mode!=='ski'&&s.mode!=='hit'&&s.mode!=='base'&&performance.now()-anchor.start<440&&Math.hypot(e.clientX-anchor.x,e.clientY-anchor.y)<6){
     scenic(!document.body.classList.contains('scenic'));
   }
   anchor=null;
@@ -232,7 +255,12 @@ function simulate(){
   const steering=(down('KeyD')||down('ArrowRight'))-(down('KeyA')||down('ArrowLeft'));
   const push=down('KeyW')||down('ArrowUp'),brake=down('KeyS')||down('ArrowDown');
   const ski=s.mode==='ski';
-  update(s,{x:steering||jx,push:push||(ski&&jy<-.42),brake:brake||jy>.4||held.has('brake'),jump,
+  if(s.mode==='lodge'||s.mode==='tube'){
+    valleyTick(s,{x:s.mode==='tube'?steering||jx:down('KeyD')-down('KeyA'),
+      y:(push?1:brake?-1:-jy),look:down('ArrowRight')-down('ArrowLeft')+down('KeyE')-down('KeyQ')+jx,
+      pitch:down('KeyI')-down('KeyK'),jump,push:push||jy<-.42,brake:brake||jy>.4||held.has('brake')});
+    if(s.mode==='tube'&&s.tube.done)valley.finish();
+  }else update(s,{x:steering||jx,push:push||(ski&&jy<-.42),brake:brake||jy>.4||held.has('brake'),jump,
     look:down('KeyE')-down('KeyQ')+(ski?0:steering||jx),pitch:down('KeyI')-down('KeyK')+(ski?0:-jy)});
   jump=false;
   if(s.event!==id)sound.sound(s.sound);

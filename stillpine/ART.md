@@ -29,3 +29,21 @@ blender --background --factory-startup --python-exit-code 1 --python stillpine/a
 ```
 
 The shared exporter in `scripts/model-shop.py` bakes ambient occlusion and packs indexed meshes. Run `node tests/outdoors.cjs` to check them. The local shader texture `weather-field.png` is rebuilt using `python scripts/weather-field.py` with NumPy and Pillow.
+
+## Lodge characters
+
+The two original material sheets were created with the built-in ImageGen tool and encoded as WebP. Blender builds the meshes, fits the UVs to each quadrant and exports the character parts for Three.js.
+
+Run from the repository root with Blender 5.2. Omit the optional argument after `--` to generate just the runtime model data.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python stillpine/art/people.py -- Stillpine-People.blend
+```
+
+### terrace.webp
+
+Create one square, seamless 2 by 2 material atlas for a realistic alpine ski lodge video game, no borders, no captions, no gutters. It consists of four exactly equal square tiles in a grid. Each tile fills its entire quadrant. Orthographic, soft neutral flat studio lighting, photographic material detail, no shadows on background, no lettering or logos. TOP LEFT quadrant: a tightly framed straight-on front headshot of a fictional 40 year old mountain guide, a man with warm olive skin, full short brown beard and mustache, outdoorsy cheekbones, twinkling eyes, relaxed closed lips and rust orange ribbed beanie. TOP RIGHT quadrant: similarly tightly framed straight-on front headshot of a fictional 35 year old woman with brown skin, warm brown eyes, relaxed small smile, long dark curly hair at sides and a cream cable-knit beanie. Both faces completely straight, looking directly at camera, identical scaling, ears near tile edges, eyes halfway down each tile, bottom of chin nearly touching bottom edge, hats cropped off at top, background solid dark brown. BOTTOM LEFT quadrant is a close up flat lay of just the front torso fabric of a realistic deep petrol teal quilted puffer ski jacket. BOTTOM RIGHT is a similar close up of the front torso of a burnt red orange quilted puffer ski jacket. Both jackets laid flat, central vertical zipper, horizontal down baffles, small diagonal zipped chest pocket, realistic subtle creases and seams; fabric fills each square completely from edge to edge with no collars, neck, hands, head or sleeves. This is for wrapping textures onto 3D models.
+
+### cedar.webp
+
+Create a perfectly square game texture atlas with FOUR equal square tiles, a 2 by 2 grid. No lines or borders. Art direction: sophisticated hand-painted feature animation for a mountain adventure game. Deliberately stylized, painterly animated character shading, clearly illustrated, not photographic. Top left quadrant: an orthographic perfectly front-facing close up FACE of a fictional adult woman in her mid thirties. Amber brown skin, warm hazel expressive eyes, defined dark eyebrows, arched nose, sculpted cheeks, freckles, warm closed lips, relaxed expression. Dark chestnut hair brushed back away from her forehead into a high bun, ears exposed. Center her face symmetrically in the square, eyes halfway down, chin near the bottom edge, close crop at the hairline so the bun is out of view. Solid brown background. Top right quadrant: the SAME stylized face and head in exact 90 degree side profile looking to the LEFT, ear clearly visible, aligned eyes and chin with first head. These two tiles show only the head and face. Bottom left quadrant: seamless uniform texture of ivory thick terrycloth towel material seen very close with one horizontal woven teal stripe near the upper edge. Bottom right quadrant: seamless texture of neatly combed chestnut dark brown wavy hair strands all running vertically from top to bottom, with soft painterly highlights. Fill each quadrant precisely edge to edge. Only the four tiles, no text anywhere.

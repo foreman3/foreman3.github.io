@@ -146,3 +146,49 @@ body.scenic canvas{cursor:none}
   #where{left:68px}
   #skyInfo{top:15%;right:2%}
 }
+
+#transit{display:flex;gap:.45em;margin-top:.72em}
+#transit button{flex:1;padding:.45em}
+#transit #ride{margin-top:0}
+#transit #valley{background:#184d46;color:white}
+#station{background:#102e34f5;border:1px solid #d9ece342;width:min(720px,94vw);border-radius:20px;padding:clamp(14px,3vw,32px);color:#fff9e9;box-shadow:0 24px 85px #00192366}
+#station::backdrop{background:#05171c78;backdrop-filter:blur(5px)}
+#station h2{margin:.25em 0 .45em}
+#menu-list{display:grid;grid-template-columns:repeat(2,1fr);gap:.64em}
+#menu-list button{background:#20454a;display:grid;text-align:left;font-weight:700;padding:.73em 1em;color:#fff7df}
+#menu-list button:hover{background:#376561}
+#menu-list button:nth-child(3):last-child{grid-column:1/-1}
+#menu-list small{font-weight:450;margin-top:.25em;color:#afdbd4}
+[data-scene=base] #commands{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;bottom:11%}
+[data-scene=base] #commands button{padding:1em 1.7em;font-size:1.1em}
+[data-scene=base] #commands #look{background:#146057}
+[data-scene=base] #commands #change{background:#773a20}
+[data-scene=lodge] #info:has(#height:empty):has(#speed:empty){display:none}
+[data-scene=lodge] #info span:empty{display:none}
+[data-scene=lodge] #tips{bottom:21%}
+[data-scene=lodge] #where,[data-scene=lodge] #skyInfo,[data-scene=lodge] #info{background:#24160ec4}
+[data-scene=lodge] #info{flex-wrap:wrap}
+[data-scene=tube] #info{font-weight:bold}
+@media(max-height:540px){
+  #station{padding:12px 19px;font-size:14px}
+  #station h2{font-size:1.8em}
+  #menu-list{gap:.45em}
+  #menu-list button{padding:.52em .88em}
+  #menu-list small{margin-top:0}
+  [data-scene=lodge] #info{max-width:95%}
+  [data-scene=lodge] #tips{bottom:17%;max-width:86%}
+  #toast{max-width:94%}
+}
+#directory{font-size:.91em;padding:0 1em}
+.touch-device #directory{padding:0 .57em;font-size:12px}
+[data-scene=lodge] #commands{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+[data-scene=lodge] #info{bottom:13%}
+@media(max-width:900px){
+  [data-scene=lodge] #info{bottom:3%}
+  [data-scene=tube] #tips{bottom:14%;max-width:94%}
+  [data-scene=tube] #trail{font-size:1.06em}
+}
+@media(max-width:620px){
+  [data-scene=lodge] #skyInfo{top:17%}
+  [data-scene=tube] #skyInfo{display:none}
+}
