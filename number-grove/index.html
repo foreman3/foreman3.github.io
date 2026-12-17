@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Number Grove · VibeCade</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="scene.webp" as="image">
+  <link rel="stylesheet" href="../flyout.css">
+  <link rel="stylesheet" href="../number-grove/play.css">
+</head>
+<body class="grove" style="background-image:url(scene.webp)">
+  <nav class="flyout-nav" id="flyout-nav" aria-label="Arcade" aria-hidden="true">
+    <button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+    <div id="flyout-panel" class="flyout-panel"></div>
+  </nav>
+  <main aria-label="Number Grove"></main>
+  <dialog id="instruction-modal" aria-labelledby="guide-title"></dialog>
+  <script src="../flyout.js"></script>
+  <script type="module">
+    import { play } from '../number-grove/play.js';
+    import { numbers } from './numbers.js';
+    play(numbers);
+  </script>
+</body>
+</html>

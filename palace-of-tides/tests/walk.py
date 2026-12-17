@@ -33,10 +33,10 @@ with sync_playwright() as pw:
     p=browser.new_page(viewport={'width':1440,'height':900})
     monitor(p)
     p.goto(url)
-    assert not p.locator('a[href*="palace-of-tides/"]').count()
+    assert p.locator('#educational a[href="palace-of-tides/"]').count() == 1
     assert p.goto(url+'palace-of-tides/').ok
     p.wait_for_selector('#flyout-nav.is-ready',state='attached')
-    assert not p.locator('#flyout-panel a[href*="palace-of-tides/"]').count()
+    assert p.locator('#flyout-panel a[href="../palace-of-tides/"]').count() == 1
     snap('guide')
     try:
         p.keyboard.press('w')

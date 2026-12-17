@@ -488,6 +488,11 @@
       }
     }
 
+    @media (max-width: 500px) {
+      .filter-row { flex-wrap: wrap; gap: 5px; }
+      .filter-chip { padding: 0 8px; }
+    }
+
     .install-card {
       margin: 0 0 24px;
       padding: 16px 18px;
@@ -562,6 +567,7 @@
         <button class="filter-chip" data-filter="all" aria-pressed="true" type="button">All</button>
         <button class="filter-chip" data-filter="ready" aria-pressed="false" type="button">Ready</button>
         <button class="filter-chip" data-filter="work" aria-pressed="false" type="button">In Work</button>
+        <button class="filter-chip" data-filter="educational" aria-pressed="false" type="button">Educational</button>
         <span class="result-count" id="result-count" aria-live="polite"></span>
       </div>
     </div>
@@ -866,6 +872,24 @@
         <a class="card" data-icon="💥" style="--delay: 0.4s" href="scorched-earth/">
           <div class="card-title">Scorched Skies</div>
           <div class="card-meta">Artillery duels in the clouds.</div>
+        </a>
+      </div>
+    </section>
+
+    <section class="section game-section" data-status="educational" id="educational">
+      <div class="section-title"><span>Educational</span><span class="section-count" data-section-count>3</span></div>
+      <div class="grid">
+        <a class="card" data-icon="🍎" style="--delay: 0.05s" href="number-grove/">
+          <div class="card-title">Number Grove</div>
+          <div class="card-meta">Count, match words and numbers, compare, and add up to 12.</div>
+        </a>
+        <a class="card" data-icon="🐙" style="--delay: 0.1s" href="letter-lagoon/">
+          <div class="card-title">Letter Lagoon</div>
+          <div class="card-meta">Match letters A–Z, pair capitals with lowercase, and spot the first letter of a word.</div>
+        </a>
+        <a class="card" data-icon="🏛️" style="--delay: 0.15s" href="palace-of-tides/">
+          <div class="card-title">Palace of Tides</div>
+          <div class="card-meta">Walk a 3D chemistry memory palace for elements, ions, symbols, and charges.</div>
         </a>
       </div>
     </section>

@@ -79,3 +79,9 @@ This repository hosts simple arcade-style video games.
 - [Pinball](pinball/) - A treasure hunt pinball adventure with mini-tables and unlocks.
 - [Pole Position](pole/) - Steer and dodge rival racers.
 - [Scorched Skies](scorched-earth/) - Artillery duels in the clouds.
+
+## Educational
+
+- [Number Grove](number-grove/) - Count, match words and numbers, compare, and add up to 12.
+- [Letter Lagoon](letter-lagoon/) - Match big and little letters and find the first letter of picture words from A to Z.
+- [Palace of Tides](palace-of-tides/) - Explore a 3D chemistry memory palace with 100 stops for elements, ions, symbols, and charges.
