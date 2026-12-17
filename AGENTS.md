@@ -1,11 +1,11 @@
 # Repository Guidance for Agents
 
-This repository is the VibeCade collection of small browser arcade games. Interpret ambiguous repository requests as referring to the games and arcade unless the user says otherwise.
+VibeCade is a collection of browser games. New games are expansive original Three.js experiences for desktop and mobile. Interpret ambiguous repository requests as referring to the games and arcade unless the user says otherwise.
 
 ## Required References
 
 - For any work that creates a game or changes arcade gameplay, controls, layout, registration, testing, or release behavior, read [`docs/GAME_STANDARDS.md`](docs/GAME_STANDARDS.md) completely before editing.
-- For end-to-end creation of a new game, use the `vibecade-game-builder` skill when it is available. Its version-controlled source is [`skills/vibecade-game-builder/SKILL.md`](skills/vibecade-game-builder/SKILL.md).
+- To create or resume a new game, use the `vibecade-game-builder` skill when available. Its version-controlled source is [`skills/vibecade-game-builder/SKILL.md`](skills/vibecade-game-builder/SKILL.md). Finish the current project and at least two post-build improvement passes before release in **N-64 ish**.
 - `Games.md` is the canonical game list. `index.html` is the main arcade page.
 
 ## Repository Structure
@@ -14,15 +14,15 @@ This repository is the VibeCade collection of small browser arcade games. Interp
 - Shared navigation is in `sidebar.html`, `sidebar.css`, `flyout.js`, and `flyout.css`.
 - Shared mobile behavior is in `mobile-fullscreen.js`.
 - Shared arcade artwork is in `images/`.
-- Pinball keeps its Phaser entry, scenes, and assets under `pinball/`.
+- `scripts/model-shop.py` exports Blender geometry through a game's own `art/build.py`.
 - Root files such as `embedding.html` and `simple.html` are standalone demos, not arcade games.
 
 ## Guardrails
 
 - Preserve unrelated user changes and never discard or overwrite work merely to simplify a task.
 - Do not change an existing game's files while creating a new game unless the user explicitly expands the scope.
-- Outside a new game directory, game-creation work may change only the canonical registration files required by the task.
-- `boxing/` and `scorched-earth/` are intentionally held for separate overhaul work.
+- Outside the new or resumed project directory, game creation may change only `Games.md`, `index.html` and generated `sidebar.html` and `offline-assets.js` for registration.
+- `scorched-earth/` is held for separate overhaul work.
 - Do not force-push, rewrite shared history, or commit unrelated files.
 
 ## Current UX Direction

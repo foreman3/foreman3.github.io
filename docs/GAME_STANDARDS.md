@@ -1,68 +1,58 @@
 # VibeCade Game Standards
 
-This document is the authoritative implementation and release standard for VibeCade games. `AGENTS.md` contains repository-level guardrails; this document contains the detailed game requirements. If a user gives an explicit conflicting instruction, follow the user while preserving repository safety.
+Read these standards with `AGENTS.md` before editing. The creative direction and production workflow below apply to new games. Maintain existing games in their own style and preserve their mechanics unless the user requests changes. Explicit user instructions take precedence.
 
-## 1. Product Goal
+## 1. Creative direction
 
-Create polished, recognizable arcade experiences that are immediately understandable, visually distinctive, responsive, and fun to replay. Each game should feel designed for its source concept rather than reskinned from a generic neon template.
+Build an original, expansive 3D game with a strong sense of place. Stillpine and Summit Circuit demonstrate the desired depth and polish. Choose any genre or inventive combination. The player might master a craft, investigate a mystery, change an ecosystem or find a route no map reveals. Give each new project its own identity.
 
-A new game should:
+- Let the player do something satisfying early, see a reason to venture farther and learn through safe experimentation.
+- Make scale tangible through distinctive regions, landmarks, changes in elevation or perspective and meaningful journeys between them. Give places different activities, inhabitants, hazards or rules.
+- Connect systems so that actions have consequences. A change in weather could reveal a passage, alter how a vehicle handles and bring out a rare creature. Choose interactions that belong in this world.
+- Reward curiosity with clues, hidden interactions, shortcuts, new abilities, stories or surprising views. Let players discover something by paying attention. Build toward a memorable payoff and reasons to return.
+- Choose progression freely. There is no required level count, scoring system, difficulty ladder or genre. An open world can offer purpose through personal goals and changes the player brings about.
 
-- teach through its opening play rather than several slow tutorial levels;
-- build challenge across five meaningful levels, waves, stages, or phases, with the first mastery-grade test at 5;
-- reward mastery through scoring, timing, positioning, routes, combos, resources, or risk;
-- provide clear feedback for success, danger, damage, scoring, transitions, and game over;
-- restart quickly without requiring a page reload unless the game architecture genuinely needs one.
+## 2. Repository and scope
 
-## 2. Repository and Scope
+Read `Games.md`, the catalog in `index.html`, recent Git history, root game directories and relevant task memory. Select a distinct premise, primary activity and visual direction. For scheduled work, resume the current unfinished project first using the builder skill's checkpoint procedure.
 
-- A game lives in one root directory named with a lowercase kebab-case slug: `/<game-slug>/index.html`.
-- Keep its JavaScript, styles, SVG, raster artwork, audio, and other assets inside that directory unless an existing shared facility is the correct home.
-- `Games.md` is the canonical list of games and links.
-- `index.html` is the main arcade menu. New games enter the **Testing** section unless the user specifies another status.
-- A one-game creation task creates exactly one game directory.
-- Do not modify another game's files or directory during a new-game task.
-- Outside the new directory, change only the registration files required by the task—normally `Games.md` and `index.html`.
-- Preserve unrelated working-tree changes and stage only intended files.
-- Standalone root demos are not arcade entries.
+- One project lives at `<lowercase-kebab-slug>/index.html`. Keep code, dependencies, licenses, art, audio, build sources, tests and verification notes there. Use existing shared arcade facilities.
+- Preserve other games and unrelated work, including local catalog edits. The only shared files allowed for new game registration are listed in section 11.
+- Keep incomplete projects off public menus. Work can span multiple scheduled runs. Save a checkpoint before stopping and resume in the same directory.
 
-Before selecting a concept, inspect `Games.md`, `index.html`, root game directories, recent Git history, and automation memory when supplied. The concept must not duplicate an existing game under another name. Across runs, vary genre, control model, pacing, and art direction.
+## 3. Three.js, Blender and image generation
 
-## 3. Architecture Choice
+### Make the world playable
 
-Choose the rendering model from the game rather than habit.
+Use Three.js for real-time geometry, lighting, animated actors and a camera appropriate to the game. Keep simulation, world data, rendering and input separate enough to test independently. Keep the Three.js modules and license local, as in `summit-circuit/vendor/`. Serve runtime assets from the game with relative URLs so they work under a subpath and offline.
 
-### Canvas
+Prototype the signature action in a representative location. Check scale, acceleration, turning, camera tracking, occlusion and perceived speed on desktop and touch before expanding. Shape the world around recognizable silhouettes, purposeful sight lines and navigable routes. Model surfaces and collision boundaries together. Keep depth cues and camera motion comfortable at low and high speeds.
 
-Prefer Canvas when the game has many moving actors, tile or terrain rendering, particles, projectiles, screen shake, dynamic lighting, or frequent full-scene changes. Canvas usually gives the simplest stable frame budget for dense action.
+### Produce original art
 
-Good reference: `deep-core/` uses a Canvas world and rasterizes reusable SVG actor artwork on mobile.
+Establish a consistent palette, material language, scale, lighting direction and atmosphere. Plan for the view from the player's camera, including close approaches and moving shadows.
 
-### DOM and SVG
+- **Blender** — Author distinctive focal models such as vehicles, creatures, buildings, equipment or landmarks. Preserve reproducible Blender sources. Check silhouettes, pivots, normals, scale, contact with the ground, moving joints and lower-detail variants in the actual game. Use animation and physics suited to the subject.
+- **Image generation** — Create bespoke, high-quality game assets such as sky panoramas, terrain materials, foliage, murals, maps or signs of past events. Use the available image generation tool and follow its skill. Plan the aspect ratio and intended projection. Inspect seams, tiling, transparency, lighting and compression in motion. Keep nearby interactive objects and traversable scenery in real 3D.
+- **Composition** — Combine foreground detail, mid-distance activity and atmosphere at the horizon. Use sound, animation and environmental reactions to draw attention and explain consequences. Keep navigation and interaction cues legible against the richest scenery.
+- **Provenance** — Document the asset prompts, sources, licenses, build steps and runtime outputs in the game directory. If a production tool is unavailable, continue independent work and record what remains. Resolve missing assets before release.
 
-Prefer DOM-SVG when the scene is structured, illustration-heavy, and composed of a modest number of independently positioned actors. It is useful for crisp lanes, signs, characters, and UI-like stage layouts.
+### Use the local production tools
 
-Good reference: `soda-shift/` uses an SVG diner and independent patrons, glasses, and feedback elements.
+Study `stillpine/art/build.py`, `summit-circuit/art/build.py` and `scripts/model-shop.py`. A game-local Blender build script specifies source files and the output module. Run Blender in background mode with the new game's script, using the installed executable path if needed.
 
-DOM-SVG is not free. Avoid updating many attributes every display frame, using filters on numerous moving elements, or creating large quantities of short-lived nodes.
+```text
+blender --background --factory-startup --python-exit-code 1 --python <slug>/art/build.py
+```
 
-### Hybrid
+The shared exporter packs mesh data into a local JavaScript module that the offline builder includes. Match the game-side decoder to that layout. See `summit-circuit/models.js` and the art notes in `summit-circuit/ART.md` and `stillpine/ART.md`. Check supported runtime extensions in `scripts/build-offline.cjs` before selecting asset formats. Use packed modules or another supported format for any assets the inventory would omit. Keep raw masters and test images out of runtime downloads.
 
-Use a hybrid when static illustration benefits from SVG authoring but repeated rendering is performance-sensitive. Pre-render static or reusable SVG layers into bitmap canvases or sprites, keep gameplay in Canvas, and use HTML for HUD and modal UI.
+## 4. Desktop arcade UX
 
-Prefer inline or local assets. Do not introduce a network dependency when a self-contained implementation is practical.
-
-## 4. Desktop Arcade UX
-
-- Use the shared flyout navigation conventions; do not add a fixed desktop sidebar.
-- Maximize the playfield while preserving its intended aspect ratio and readable HUD.
-- Provide keyboard controls appropriate to the concept. Arrow keys and familiar alternates such as WASD or Space are preferred when they fit.
-- Prevent browser scrolling for gameplay keys.
-- Give the playfield an accessible label and useful focus behavior.
-- If instructions exist, show a session-scoped modal on the first load in that browser tab session.
-- Gameplay, timers, enemies, and audio must remain paused until instructions are dismissed.
-- Provide a translucent desktop-only `?` button that pauses and reopens instructions.
-- Restart and sound controls should follow existing conventions, normally `R` and `M` when applicable.
+- Use shared flyout navigation and maximize the 3D viewport, including in browser fullscreen. Update projection and renderer size on resize without stretching the scene or obscuring the HUD.
+- Provide intuitive keyboard and pointer controls. Use familiar bindings where they fit. Support returning focus, exiting pointer lock if used and pausing when focus is lost. Prevent page scrolling for active gameplay keys.
+- Label the playfield accessibly. Show concise, session-scoped instructions on first load. Freeze simulation, timers, input effects and game audio until dismissal. Pause and reopen instructions with the translucent desktop-only `?` control.
+- Support restart and sound controls, normally `R` and `M`. Make their effects clear and consistent with the mobile equivalents.
 
 ## 5. Mobile UX and Controls
 
@@ -73,33 +63,32 @@ Mobile play must never require a keyboard.
 - Load the shared flyout and `mobile-fullscreen.js` behavior instead of recreating device detection, fullscreen entry, context-menu suppression, and joystick mechanics.
 - Touch UI is conditional on viewport size and must not appear or reserve space on desktop.
 - Hide desktop navigation and the desktop `?` button on mobile.
-- Enter fullscreen after an eligible user gesture when the browser supports it; handle refusal without blocking play.
+- Enter fullscreen after an eligible user gesture when supported. Keep the game playable if refused.
 - Prevent touch callouts, selection, unintended dragging, and browser gestures on gameplay controls.
-- Hide gameplay controls while the instructions modal is visible.
+- Hide gameplay controls while instructions are visible. Test the returning-player Play and Instructions choices and the installed fullscreen launch.
+- Route the shared Reset button and keyboard restart through the same logic. Handle `vibecade:restart` with `preventDefault()` when supplying a custom handler and clear held actions on `vibecade:reset-input`. Preserve earned progress unless the user explicitly chooses to erase it.
+- Support simultaneous movement, looking and actions where needed. Make every core activity, menu, recovery and optional discovery possible by touch.
 
 ### Joysticks
 
-Use `window.VibeCadeJoystick` for continuous directional input:
+Use `window.VibeCadeJoystick` for continuous directional input. Choose the mode that fits the action.
 
-- `analog` for free angular movement;
-- `cardinal` for four-way maze, digging, and grid movement;
-- `horizontal` for paddle, ship, racing, or balance movement.
+- `analog` for free angular movement.
+- `cardinal` for four-way grid movement.
+- `horizontal` for steering along one axis.
 
-The shared helper puts the mobile **Joystick / Buttons** preference inside an **Options** popup, opened by a gear beside Reset in the upper right. Reserve the popup for current and future settings; do not place preference toggles beside gameplay controls. It saves `vibecade-mobile-controls` in local storage, so the preference follows the player across games and reloads on the same browser and origin. Horizontal joysticks offer left/right buttons; cardinal and analog joysticks offer four directions. Analog buttons allow simultaneous directions with normalized diagonal speed; cardinal buttons keep one direction active. Keep this behavior in the shared helper rather than adding per-game preferences. Switching modes, releasing or cancelling a pointer, losing capture, hiding the page, restarting, and window blur must clear held input. The Options button inherits instruction visibility; direction buttons stay in the control rail.
+The shared helper puts the mobile **Joystick / Buttons** preference inside an **Options** popup, opened by a gear beside Reset in the upper right. Keep preferences inside that popup. It saves `vibecade-mobile-controls` in local storage, so the preference follows the player across games and reloads on the same browser and origin. Horizontal joysticks offer left/right buttons. Cardinal and analog joysticks offer four directions. Analog buttons allow simultaneous directions with normalized diagonal speed. Cardinal buttons keep one direction active. Keep this behavior in the shared helper. Switching modes, releasing or cancelling a pointer, losing capture, hiding the page, restarting, and window blur must clear held input. The Options button inherits instruction visibility. Direction buttons stay in the control rail.
 
-The shared joystick is currently 126 px and supports two response profiles. Cardinal maze, digging, and grid games use a 7 px (about 11%) neutral dead zone. Games that depend on steering finesse or continuous motion use `profile: 'precision'`: no hard dead zone, a continuous `|input|^1.6` response curve, and full force at the knob's maximum visual travel. A player must be able to hold, slide to a new direction, slide diagonally in analog games, and return to neutral without lifting the thumb. Pointer capture must prevent context menus or dropped movement when the thumb drifts.
+The shared joystick is currently 126 px and supports two response profiles. Cardinal maze, digging, and grid games use a 7 px (about 11%) neutral dead zone. Games that depend on steering finesse or continuous motion use `profile: 'precision'` with no hard dead zone, a continuous `|input|^1.6` response curve, and full force at the knob's maximum visual travel. A player must be able to hold, slide to a new direction, slide diagonally in analog games, and return to neutral without lifting the thumb. Pointer capture must prevent context menus or dropped movement when the thumb drifts.
 
 In mobile landscape, the shared layout reserves a 136–150 px rail on each side and fits the playfield proportionally between them. The joystick belongs in the left rail. Actions belong in the right rail and stack vertically when there is more than one. Controls must not cover the playfield.
 
-Reference implementations:
-
 | Need | Reference |
 | --- | --- |
-| Cardinal digging movement | `deep-core/` |
-| Free analog movement | `mushroom-moon/` |
-| Horizontal movement plus one action | `space-invaders/` |
-| Horizontal steering plus several actions | `sunvault/` |
-| Analog movement plus several actions | `ultra-tanks/` |
+| Skiing, camera and contextual actions | `stillpine/` |
+| Flight and multi-action control | `summit-circuit/` |
+| Racing and precision steering | `breakwater-gp/` |
+| Direct touch, camera orbit and shot control | `lagoon-links/` |
 
 ### Buttons and direct manipulation
 
@@ -111,139 +100,81 @@ Reference implementations:
 
 ## 6. Responsive Layout
 
-- Design for desktop and mobile landscape deliberately; do not depend on incidental CSS shrinking.
+- Size the game to the usable desktop or mobile viewport. Update the camera, canvas, HUD and controls on resize, rotation and fullscreen changes.
 - Preserve the playfield's logical aspect ratio unless the game intentionally uses a fluid world.
 - Keep HUD text readable without covering hazards or objectives.
 - Account for safe-area insets where controls touch screen edges.
 - Portrait may use a purposeful layout or an orientation prompt, but it must not leave the user with an unusable keyboard-only state.
 - Verify that instructions can scroll on short screens and that their dismiss button remains reachable.
 
-Required visual test sizes for joystick games:
+Verify every new game at these sizes.
 
-- 667 × 375 mobile landscape;
-- 740 × 390 mobile landscape;
-- 844 × 390 mobile landscape;
+- 667 × 375 mobile landscape
+- 740 × 390 mobile landscape
+- 844 × 390 mobile landscape
 - 1440 × 900 desktop.
 
-Add portrait coverage when the game claims portrait support.
+Also check phone portrait and rotation back to landscape, including any rotate prompt.
 
-## 7. Performance Standards
+## 7. Performance
 
-Gameplay state and visual presentation may run at different rates. Preserve responsive simulation even when reducing visual cost.
+Measure the game during actual travel, dense scenes and transitions. Record the browser, hardware or emulation, frame timing, visible stalls and download size. Aim for smooth 60 fps where feasible and stable, responsive play on modest mobile hardware. Separate real-device observations from desktop emulation and software rendering.
 
-### General
+- Use a bounded simulation step and cap catch-up after interruptions. Keep movement and physics independent of frame rate. Pause expensive work behind blocking overlays and in hidden tabs.
+- Choose mobile pixel ratio, resolution, shadows, texture sizes, particles, reflections and postprocessing from measurements. Preserve gameplay, useful visibility and accurate touch targeting when reducing visual cost.
+- Use instancing, culling, levels of detail, baked lighting and shared materials where effective. Preload essential assets and stream or prepare distant areas before arrival. Check transitions for stalls, seams, pop-in and missing terrain.
+- Revisit areas and restart repeatedly. Release unused GPU resources, avoid per-frame allocations and verify that listeners, audio, memory and animation loops remain bounded.
+- Give useful loading feedback. Handle asset failures and unavailable WebGL gracefully. Test a cold load and an offline launch.
 
-- Use delta time or a fixed simulation step; cap accumulated catch-up work after a stalled frame.
-- Avoid allocating large arrays, gradients, paths, or DOM nodes every frame.
-- Pool or cap particles and transient effects.
-- Preload and cache art before it is needed.
-- Pause expensive work while instructions, help, or game-over overlays block play.
-- Respect `prefers-reduced-motion` where animation is decorative.
+## 8. Gameplay and discovery
 
-### Canvas mobile profile
+Make the primary action rewarding in its own right. Tune responsiveness, momentum, traction, collision forgiveness and camera behavior to fit the fantasy. Offer readable consequences and ways to recover from mistakes, including getting stuck, straying off course or missing an important clue.
 
-For graphically dense Canvas games, consider:
+Vary the experience through new interactions, terrain, tools, characters, routes or changing conditions. Let the player choose goals and discover connections. Verify that multiple destinations have genuinely different things to do. Give an optional discovery a consequence the player can notice later. Leave room for quiet exploration as well as spectacle.
 
-- a reduced backing resolution, commonly around 0.75 scale, while retaining logical coordinates;
-- rasterized caches for repeatedly drawn SVG actors;
-- smaller particle bursts;
-- reduced shadow blur, glow, trail nodes, and layered gradients;
-- cached static backgrounds when profiling shows they dominate rendering.
-
-### DOM-SVG mobile profile
-
-For DOM-SVG games, consider:
-
-- keeping simulation at 60 Hz while applying visual DOM updates at 30 Hz;
-- disabling expensive filters and backdrop filters on moving elements;
-- hiding decorative glows that do not affect play;
-- reducing particles and short-lived DOM elements;
-- pre-rendering static scenery or repeated characters into bitmap layers.
-
-Do not assume SVG is slow merely because it is SVG. The expensive cases are usually large node counts, repeated attribute writes, filters, blur, and layered compositing. Measure the actual game.
-
-## 8. Gameplay Quality
-
-The first segment should be easy enough to learn controls through play, but it must still contain meaningful decisions. Use a five-step mastery curve instead of front-loading the difficulty spike:
-
-- Level 1 is a forgiving introduction with enough room to learn through mistakes.
-- Levels 2 and 3 add challenge progressively while remaining reasonably accomplishable for a developing player.
-- Level 4 is demanding and should reward strong play, but a skilled player must be able to clear it without near-perfect execution.
-- Level 5 is the first mastery or perfection benchmark. Challenge may continue escalating after it.
-
-Distribute increases in enemy behavior, speed, density, timing windows, resource pressure, terrain, and combined mechanics across that curve. Avoid stacking several major pressure jumps into levels 2 or 3. When converting an older three- or four-step curve, move its former level-3 peak to approximately level 5 and insert gentler intermediate steps.
-
-Before release, tune:
-
-- movement acceleration, turning, and stopping;
-- hit boxes and collision forgiveness;
-- fire rate, cooldowns, resource recovery, and invulnerability windows;
-- scoring values, bonuses, combos, and risk/reward;
-- wave length and transition timing;
-- lives, checkpoints, and game-over flow;
-- restart speed and clarity;
-- audio and visual feedback without sensory overload.
-
-Use deterministic query parameters or debug hooks when they make later-phase testing practical, but do not expose intrusive debug UI in normal play.
+For extended play, preserve meaningful progress locally. Make continuing, restarting an activity and starting over easy to distinguish. Handle missing, corrupt or unavailable storage safely. Test returning after a reload and recovering from an interrupted activity. Keep deterministic test hooks out of normal play.
 
 ## 9. Accessibility
 
-- Use semantic buttons for controls and modal actions.
-- Give icon-only controls useful `aria-label` text.
-- Ensure keyboard focus is visible on desktop and not trapped incorrectly.
-- Maintain readable contrast for critical HUD and instructions.
-- Do not communicate essential state through color alone.
-- Keep instructions concise and state both desktop and mobile controls.
-- Avoid autoplaying gameplay or audio before the user dismisses instructions.
+- Use semantic buttons, meaningful labels for icons, visible focus and keyboard-accessible menus and dialogs.
+- Keep instructions concise and describe both desktop and touch controls. Provide clear objectives and readable feedback without clutter.
+- Use contrast, shape, text and sound together. Never rely solely on color or audio. Respect reduced-motion preferences, especially for decorative camera effects, shake and transitions.
+- Keep audio user-initiated, muteable and paused with play.
 
-## 10. Iterative Verification
+## 10. Verification and two improvement passes
 
-Do not stop at the first functional draft. Repeat implementation, static checks, browser play, and visual inspection until another change would not materially improve playability, responsiveness, challenge, accessibility, or presentation.
+First finish a playable experience from entry through substantial exploration, payoff and return. Keep reproducible checks in the game directory. Build fixes and initial testing do not count toward the two passes.
 
-At minimum:
+**Pass 1 — Play through and improve the whole game.** Follow a natural route from a fresh start on desktop and mobile. Look for empty stretches, missed opportunities, unclear goals, unfair physics, weak rewards, confusing controls, camera issues, visual defects and performance problems. Make substantive improvements to the experience and presentation. Retest changed behavior and its surroundings.
 
-1. Run syntax or parsing checks appropriate to the files changed.
-2. Serve the repository locally rather than opening files directly.
-3. Verify the first-load modal and that gameplay remains paused behind it.
-4. Play the opening segment and confirm controls teach themselves.
-5. Reach or jump to levels 2 and 3 and verify they progress without an abrupt difficulty wall.
-6. Reach or jump to level 4 and verify a strong player has meaningful miss or recovery margin rather than needing near-perfect execution.
-7. Reach or jump to level 5 and verify it delivers the intended mastery-grade challenge.
-8. Test keyboard controls, mobile controls, restart, pause/help, and sound behavior.
-9. For joysticks, test hold, slide, diagonal input when applicable, return-to-neutral, release, and context-menu suppression.
-10. Inspect desktop and required mobile viewport sizes.
-11. Confirm mobile controls do not overlap the playfield and multi-action controls stack vertically.
-12. Confirm the game and arcade link load without browser console errors.
-13. Capture a clear active-gameplay screenshot for the completion report.
+**Pass 2 — Review the improved game afresh.** Start again with a different route and different choices. Explore boundaries, revisit places after changes, try to break interactions, interrupt activities and recover. Reassess both gameplay and graphics across the whole game, including the opening, most complex scene and payoff. Improve what still feels thin, confusing or unfinished. Repeat regression checks on the revised build.
 
-## 11. Registration and Release
+For each pass record the build or milestone, routes, inputs, observations, actual fixes, before/after evidence and retest results in `<slug>/VERIFICATION.md`. Explain any area where further changes would not improve the experience. A checklist or two screenshot captures alone cannot establish completion. Continue refining when defects remain. A substantial redesign needs both reviews of the resulting experience.
 
-- Add the new entry to `Games.md` in the correct section.
-- Add one matching card to the **Testing** section of `index.html` unless instructed otherwise.
-- Verify both links resolve to the new game.
-- Before committing, fetch the configured remote and confirm the branch can be synchronized safely.
-- After changing the catalog, a game, or a shared runtime file, run `node scripts/build-offline.cjs`. Include changes to the generated `sidebar.html` and `offline-assets.js` so the desktop flyout and installed arcade include the full catalog. Verify both with `node scripts/build-offline.cjs --check`.
-- Do not discard unrelated changes, rewrite history, or force-push.
-- Stage only the new directory and intended registration files.
-- Use a descriptive commit message and push only when the user or automation explicitly requests publishing.
-- If synchronization or push is unsafe, stop and report the exact divergence or conflict.
-- When the task requests email or another external notification, perform it only after a successful push. If the connection is unavailable, preserve the pushed work and report what permission or connector is needed.
+### Browser checks
 
-## 12. Completion Checklist
+1. Run syntax, asset and simulation checks. Serve the repository over local HTTP. Inspect rendered gameplay, console errors and failed requests.
+2. Play with real keyboard and pointer events, then touch input at the sizes in section 6. Verify first and returning launches, pause, help, sound, focus loss, orientation changes, fullscreen acceptance where supported, refusal and restart.
+3. Test both shared joystick and button modes where applicable. Exercise hold, slide, diagonals, neutral, multitouch, cancellation, release and context-menu suppression. Verify that controls stay out of the playfield and that menus remain reachable.
+4. Travel from the opening to distant content, complete meaningful goals and find an optional secret through normal play. Exercise alternate routes, consequences, failure or recovery, saving and returning. Use deterministic setups for additional edge cases.
+5. Inspect gameplay images on desktop and mobile. Check horizons, contact shadows, clipping, camera obstruction, animation, text and HUD contrast. Measure the busiest scene. Fix and replay failures.
+6. Capture a clear screenshot of active gameplay for the release report. Document what was actually tested and any device limitations.
 
-- Exactly one new game concept, directory, and registration entry.
-- No existing game files changed.
-- Recognizable concept not already present.
-- Distinct, concept-appropriate visual direction.
-- Instructions gate the first play session.
-- Desktop `?` help pauses and reopens instructions.
-- Desktop keyboard play works.
-- Mobile play needs no keyboard.
-- Touch controls appear only on mobile and never cover the playfield.
-- Fullscreen attempt is graceful.
-- The five-step challenge curve is verified: an approachable level 1, attainable growth through 2 and 3, a demanding but forgiving level 4, and a mastery-grade level 5.
-- Scoring, collisions, restart, audio, and feedback are tuned.
-- Mobile performance profile is appropriate to the renderer.
-- Desktop and mobile browser checks pass without console errors.
-- Active-gameplay screenshot captured.
-- Only intended files staged, committed, and pushed when requested.
+## 11. Registration and release
+
+After both passes and gameplay checks succeed, register the finished game directly in **N-64 ish**.
+
+If other work is present, isolate the intended release before generating or testing the menus and offline inventory. The builder reads every listed game's runtime files, including untracked assets. Use a clean local snapshot of the intended base plus only the project and its registration edits. Leave unrelated files, catalog edits and staged changes intact. If safe separation is impossible, save a checkpoint and report the conflict.
+
+1. Add one entry under `## N-64 ish` in `Games.md` and one matching card inside the `data-status="n64"` section of `index.html`. Keep names, relative URLs, ordering and the static section count consistent. Check for an existing entry before resuming a release.
+2. Run `node scripts/build-offline.cjs` and then `node scripts/build-offline.cjs --check`. Include generated `sidebar.html` and `offline-assets.js`. Verify that all runtime dependencies are present and that unrelated files have stayed out.
+3. Verify the desktop flyout, mobile filter, search and game link. Run `node tests/pwa.cjs` with Playwright and a supported browser. Launch offline and reach a distant area that uses additional assets. Check that models, textures, sound and controls still work.
+4. When publication is authorized, fetch and compare the remote again. Reconcile safely, rebuild and retest the exact intended release if the base or inventory changes. Stage only the project and the four registration files. Inspect the staged diff, commit descriptively, push without rewriting history and verify the remote commit. Preserve unrelated work. If unsafe, retain the project and record the exact blocker.
+5. Send requested release notifications only after a verified push. Include the game, what to try and discover, both improvement passes, verification results, branch and commit, play link when available and a gameplay screenshot. Report delivery failures without undoing a good release.
+
+## 12. Ready to release
+
+- One distinct, fully playable 3D world with original Blender models, generated artwork, satisfying activities and discoveries worth seeking out.
+- Two documented post-build passes, tested improvements and no unresolved material gameplay, presentation or performance issues.
+- Desktop and touch play, full viewport layout, pause, recovery, replay and offline operation verified.
+- One matching N-64 ish entry across menus, correct offline inventory and no unrelated changes included.
