@@ -156,6 +156,9 @@ em{color:var(--cue);font-style:normal}
 #answers[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:4%}
 #answers[data-count="2"] .choice{height:40dvh;padding:1vw;display:grid;grid-template-rows:70% 30%;align-items:center;background:var(--rim);border:6px solid var(--tile)}
 [data-count="2"] b{background:var(--tile);border-radius:22px;width:52%;margin:auto;font-size:min(6dvh,5vw)}
+#answers[data-count="2"] b:first-child{grid-row:1 / -1;width:100%;background:none;font-size:min(18dvh,14vw);line-height:1}
+#answers[data-count="2"] .miss{opacity:1;border-color:#e79d56}
+#answers[data-count="2"] .miss b{background:#ffe3bc}
 #response{height:5dvh;min-height:32px;gap:8px;background:var(--dark);color:white;border-radius:100px;font-size:clamp(21px,2.2vw,36px);padding:.15em .85em}
 #response:empty{visibility:hidden}
 #response svg{width:1.2em;height:1.2em}

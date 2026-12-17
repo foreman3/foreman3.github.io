@@ -13,6 +13,10 @@ for (const game of [numbers, letters]) {
         const deck=game.make(id,level);
         const laps=2;
         assert.equal(deck.length,laps*size);
+        if (id==='compare') {
+          assert.equal(deck.filter(q=>q.options.includes(0)).length,level<4 ? 2 : 0);
+          assert.equal(deck.filter(q=>q.relation==='less').length,level<4 ? 0 : 12);
+        }
         patterns.add(deck.map(q=>q.value).join(','));
         for (const lap of range(laps)) {
           const values=deck.slice((lap-1)*size,lap*size).map(q=>q.value);
@@ -35,7 +39,19 @@ for (const game of [numbers, letters]) {
             assert.deepEqual(options.map(v.label),options.map(String));
           }
           assert(!v.face.includes('undefined'));
-          if (id==='compare') assert(other>=0 && other<value && options.includes(other));
+          if (id==='compare') {
+            assert(other>=0 && other<=12 && other!==value && options.includes(other));
+            const relation=value<other ? 'less' : 'greater';
+            assert.equal(q.relation,relation);
+            assert.equal(v.title,'Which is '+relation+'?');
+            assert.equal(v.motto,value+' is '+relation+' than '+other);
+            assert.equal(!!v.reveal,level>=3);
+            for (const n of options) {
+              const pieces=html=>(html.match(/class="piece"/g)||[]).length;
+              assert.equal(pieces(v.label(n)),level<=2 ? n : 0);
+              if (v.reveal) assert.equal(pieces(v.reveal(n)),n);
+            }
+          }
           if (id==='add') assert(other>=0 && other<=value);
           if (id==='add'||q.type==='count') assert.equal(v.face.match(/class="piece"/g).length,value);
           if (game===letters) {
@@ -51,3 +67,15 @@ for (const game of [numbers, letters]) {
     console.log('PASS',game.title,id,'all five levels');
   }
 }
+
+// Old rounds were all greater-than and could contain too many zeroes.
+const legacy = numbers.make('compare',4).map(({value,type,item})=>({value,type,item,other:0,options:[0,value]}));
+const saved = {runs:{compare4:{deck:legacy,index:5,stars:4}}};
+numbers.migrate(saved);
+assert.equal(saved.runs.compare4.index,5);
+assert.equal(saved.runs.compare4.stars,4);
+assert.equal(legacy.filter(q=>q.relation==='less').length,12);
+assert(!legacy.some(q=>q.options.includes(0)));
+const migrated=JSON.stringify(saved);
+numbers.migrate(saved);
+assert.equal(JSON.stringify(saved),migrated);
