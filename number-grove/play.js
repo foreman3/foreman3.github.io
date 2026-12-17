@@ -33,7 +33,8 @@ export function play(game) {
   let level = data.level, mode, run, question, view, phase = 'menu';
   let wrong, elapsed, lastTick, frame, remaining, paused=false, previousFocus;
   const synth = window.speechSynthesis;
-  let audio;
+  const clips = new Map();
+  let audio, source, speechId=0, audioFailed=false, loadingPrompt=false;
   const [a,b] = game.title.split(' ');
   const logo = `<h1>${a} <span>${b}</span></h1>`;
   main.innerHTML = `<header>
@@ -79,25 +80,88 @@ export function play(game) {
       wave.start(t); wave.stop(t+.28);
     });
   }
+  function stopVoice() {
+    speechId++;
+    loadingPrompt=false;
+    source?.stop();
+    source=null;
+    synth?.cancel();
+  }
   function speak(text) {
+    stopVoice();
     if (!synth || data.muted || paused || guide.open) return;
-    synth.cancel();
     const voice = new SpeechSynthesisUtterance(text);
     voice.lang = 'en-US';
     voice.rate = .87;
+    const id=speechId;
+    voice.onerror=()=>{if (id===speechId && phase==='ask' && view.listening) retrySound();};
     synth.speak(voice);
   }
+  function retrySound() {
+    audioFailed=true;
+    soundState();
+  }
+  // Decode each short prompt once. A late fetch must never speak over a
+  // new question, a pause, or the child's latest replay.
+  async function playPrompt() {
+    stopVoice();
+    audioFailed=false;
+    soundState();
+    if (data.muted || paused || guide.open || phase!=='ask') return;
+    if (!view.clip || !audio) {
+      if (!synth && view.listening) retrySound();
+      else speak(view.say);
+      return;
+    }
+    const id=speechId, file=view.clip;
+    loadingPrompt=true;
+    try {
+      if (!clips.has(file)) {
+        clips.set(file,fetch(file).then(response=>{
+          if (!response.ok) throw Error('Prompt unavailable');
+          return response.arrayBuffer();
+        }).then(bytes=>audio.decodeAudioData(bytes)));
+      }
+      const buffer=await clips.get(file);
+      if (speechId!==id) return;
+      loadingPrompt=false;
+      if (audio.state!=='running') throw Error('Audio paused');
+      source=audio.createBufferSource();
+      source.buffer=buffer;
+      source.connect(audio.destination);
+      source.start();
+    } catch {
+      clips.delete(file);
+      if (speechId!==id) return;
+      loadingPrompt=false;
+      if (synth) speak(view.say);
+      else if (view.listening) retrySound();
+    }
+  }
+  const needsSound=()=>view?.listening && (data.muted || audioFailed);
   function soundState() {
     $('sound').innerHTML = icon(data.muted ? 'quiet' : 'speaker');
     $('sound').setAttribute('aria-pressed',String(!data.muted));
-    $('listen').hidden = !synth || data.muted;
+    const listening=view?.listening;
+    const label=data.muted ? 'Turn on sound' : audioFailed ? 'Try sound again' : 'Hear again';
+    $('listen').hidden = !listening && (data.muted || (!synth && !view?.clip));
+    $('listen').innerHTML = listening ? icon('speaker')+label : icon('listen');
+    $('listen').setAttribute('aria-label',label);
+    $('listen').title=label;
+    $('answers').inert=!!needsSound();
   }
   $('sound').onclick = () => {
     data.muted = !data.muted;
-    synth?.cancel(); soundState(); save(); unlock();
-    chime([523,659]);
+    stopVoice(); soundState(); save(); unlock();
+    if (!data.muted && phase==='ask') playPrompt();
+    else chime([523,659]);
   };
-  $('listen').onclick = () => speak(phase==='won' ? view.answer : view.say);
+  $('listen').onclick = () => {
+    if (data.muted) return $('sound').click();
+    unlock();
+    if (phase==='ask') playPrompt();
+    else if (phase==='won') speak(view.answer);
+  };
   soundState();
 
   function show(section) {
@@ -108,10 +172,11 @@ export function play(game) {
   }
   function menu() {
     cancelAnimationFrame(frame);
-    synth?.cancel();
+    stopVoice();
     phase='menu';
     show('menu');
-    $('tip').textContent = hints[level-1];
+    const listening=game.listeningOnly?.(level);
+    $('tip').textContent = listening ? 'Listen for the letter' : hints[level-1];
     [...$('levels').querySelectorAll('button')].forEach((button,i)=>{
       button.setAttribute('aria-pressed',String(i+1===level));
       button.onclick = () => {
@@ -121,7 +186,8 @@ export function play(game) {
     });
     $('modes').innerHTML = game.modes.map(m=>{
       const id=m.id+level, saved=data.runs[id], best=data.best[id];
-      const subtitle = saved?.index ? 'Continue · '+saved.index+' / '+saved.deck.length : best!=null ? '★ '+best+' · Play again' : m.hint;
+      const hint=listening ? 'Sound only' : m.hint;
+      const subtitle = saved?.index ? 'Continue · '+saved.index+' / '+saved.deck.length : best!=null ? '★ '+best+' · Play again' : hint;
       return `<button class="mode" id="${m.id}"><span class="art" aria-hidden="true">${m.art}</span><strong>${m.name}</strong><small>${subtitle}</small><span class="arrow">${icon('go')}</span></button>`;
     }).join('');
     game.modes.forEach(m=>$(m.id).onclick = ()=>start(m));
@@ -156,7 +222,7 @@ export function play(game) {
     const color = inks[options.indexOf(value)];
     view = game.render(question,color,level,mode.id);
     status();
-    $('round').dataset.type=type;
+    $('round').dataset.type=view.listening ? 'listen' : type;
     $('round').style.setProperty('--cue',color || 'var(--ink)');
     $('response').textContent='';
     $('title').textContent=view.title;
@@ -171,8 +237,8 @@ export function play(game) {
     for (const [i,btn] of [...$('answers').children].entries()) btn.onclick=()=>answer(i,btn);
     $('time').hidden=!clock[level-1];
     $('time').firstChild.style.transform='scaleX(1)';
-    focus($('answers').firstChild);
-    speak(view.prompt || view.say);
+    playPrompt();
+    focus(needsSound() ? $('listen') : $('answers').firstChild);
     resumeClock();
   }
   // Mark each object only once, even if a child double taps it.
@@ -198,7 +264,7 @@ export function play(game) {
     }
   }
   function answer(i,btn) {
-    if (phase!=='ask'||paused||btn.classList.contains('miss')) return;
+    if (phase!=='ask'||paused||needsSound()||btn.classList.contains('miss')) return;
     if (question.options[i]!==question.value) {
       wrong=true;
       btn.classList.add('miss');
@@ -253,7 +319,7 @@ export function play(game) {
       remaining-=dt;
       if (remaining<=0) return next();
     } else {
-      elapsed+=dt;
+      if (!needsSound() && !(view.listening && loadingPrompt)) elapsed+=dt;
       if (level===2 && elapsed>=5) {
         $('answers').children[question.options.indexOf(question.value)].classList.add('glow');
         return;
@@ -294,12 +360,13 @@ export function play(game) {
     previousFocus=document.activeElement;
     paused=true;
     cancelAnimationFrame(frame);
-    synth?.cancel();
+    stopVoice();
     const playing=['ask','won'].includes(phase);
+    const demo=game.listeningOnly?.(level) ? '' : `<div class="example" aria-hidden="true">${game.sample}<span>→</span><b>${example}</b></div>`;
     guide.classList.add('is-visible');
     guide.innerHTML=`<div class="instructions">
       <div id="guide-title">${brief ? '<h2>Paused</h2>' : logo}</div>
-      ${brief ? '' : `<div class="example" aria-hidden="true">${game.sample}<span>→</span><b>${example}</b></div>
+      ${brief ? '' : `${demo}
       <p>${game.intro} Tap the answer.</p>
       <small>Get a star on your first try. From level 3, beat the timer for a star. You can always finish.</small>${keyboard}`}
       <button id="instruction-close" class="primary">${playing ? 'Keep playing' : 'Let’s play'} ${icon('go')}</button>
@@ -310,7 +377,7 @@ export function play(game) {
       unlock(); paused=false;
       if (playing) {
         resumeClock();
-        if (phase==='ask') speak(view.prompt || view.say);
+        if (phase==='ask') playPrompt();
       }
       focus(previousFocus===document.body ? $(game.modes[0].id) : previousFocus);
     };

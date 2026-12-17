@@ -248,6 +248,16 @@ body.touch-device .keys,body:not([data-screen=round]) .vibecade-mobile-restart{d
   .reward{font-size:13dvh}
   #finish{padding:10px}
 }
+#round[data-type=listen] .paper{height:clamp(122px,31dvh,310px);justify-content:center}
+[data-type=listen] .caption{flex-direction:column;gap:clamp(8px,2.2dvh,24px)}
+[data-type=listen] #face{display:none}
+[data-type=listen] #listen{
+  display:flex;justify-content:center;gap:.48em;align-items:center;
+  color:white;background:var(--accent);box-shadow:0 5px var(--dark),0 9px 14px var(--shadow);
+  height:auto;width:auto;border-radius:60px;font-size:clamp(21px,min(3.3vw,4dvh),38px);
+  font-weight:600;padding:.45em 1.05em
+}
+[data-type=listen] #listen svg{height:1.3em;width:1.3em}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .win i{display:none}

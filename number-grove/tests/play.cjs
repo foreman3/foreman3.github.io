@@ -117,7 +117,7 @@ serve(async base=>{
     for (const [slug,key,modes] of [['number-grove','grove',['identify','add','compare']],['letter-lagoon','lagoon',['match','pairs','first']]]) {
       await fast.goto(base+'/'+slug+'/');
       await fast.click('#instruction-close');
-      await fast.click('#sound');
+      if (key==='grove') await fast.click('#sound');
       for (const mode of modes) {
         const count=await fast.evaluate(({key,mode})=>{
           const $=s=>document.querySelector(s);
@@ -129,6 +129,7 @@ serve(async base=>{
             const deck=state().runs[mode+level].deck;
             for(const q of deck) {
               const buttons=document.querySelectorAll('.choice');
+              if(key==='lagoon' && level>=4 && ($('#face').innerHTML || $('#listen').hidden)) throw Error('listening prompt');
               if (mode==='compare') {
                 if ($('#title').textContent!=='Which is '+q.relation+'?') throw Error('comparison prompt');
                 if (document.querySelectorAll('.choice .set').length!==(level<=2 ? 2 : 0)) throw Error('initial pictures');
@@ -169,6 +170,8 @@ serve(async base=>{
         await m.tap('#'+mode);
         await fits(m);
         await m.tap('.vibecade-mobile-restart');
+        // Measure layout only after the shared reset button finishes spinning.
+        await m.locator('.vibecade-mobile-restart').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
         await m.locator('.choice').first().tap();
         await m.waitForSelector('.win,.miss');
         await m.tap('#pause');

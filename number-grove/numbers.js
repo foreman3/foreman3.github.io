@@ -83,12 +83,13 @@ function render({value:n,type,other,item,relation}, color,level) {
   const name = n===1 ? item : plurals[item] || item+'s';
   const answer = words[n];
   const match = { answer, label:String, motto:n+' = '+answer };
+  const cue = level<=3 ? {clip:'voice/'+n+'.wav',say:'Find the number '+answer+'.'} : {};
   if (type==='count') {
-    return {...match,title:'How many?', say:'Count the '+name+'. Tap the number.',
+    return {...match,title:'How many?', say:'Count the '+name+'. Tap the number.', ...cue,
       face:group(n,item,color), description:n+' '+name, motto:n+' '+name};
   }
   if (type==='word') {
-    return {...match,title:'Find the number', say:'Find the number '+answer, prompt:level>2 ? 'Read the word. Find the number.' : '',
+    return {...match,title:'Find the number', say:'Read the word. Find the number.', ...cue,
       face:`<strong class="word">${answer}</strong>`};
   }
   if (type==='compare') {
