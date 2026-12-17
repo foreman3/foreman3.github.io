@@ -74,11 +74,18 @@ export function race(s,input,dt){
   const t=s.tube,{r}=t;
   const f=frame(r,t.d),bank=tilt(f.bank,t.x);
   const lateral=t.speed*t.speed*f.curve;
-  // Resolve centrifugal force and gravity along the curved ice. Counter
-  // steer into the bend to avoid riding up over the fastest line.
-  const drift=-lateral*Math.cos(bank)-9.81*Math.sin(bank);
-  t.lean+=(input.x-t.lean)*Math.min(1,dt*7);
-  t.v+=dt*(drift+11*t.lean-2.9*t.v);
+  // The bank supports the runners, but the sled still wants to travel
+  // straight. Steering the runners into the curve counters that skid.
+  const bend=smooth(0,.012,Math.abs(f.curve));
+  const load=Math.min(50,Math.abs(lateral));
+  const skid=Math.sign(f.curve)*bend*(5+.14*load);
+  const drift=(-lateral*Math.cos(bank)-9.81*Math.sin(bank))*(1-.65*bend)-skid;
+  // The inside runner unloads low on the bank. This gives held keys
+  // room to carve without snapping across to the opposite wall.
+  const inside=smooth(.75,2.7,Math.sign(f.curve)*t.x);
+  const grip=(10+bend*(.24*load-1))*(1-.38*bend*inside);
+  t.lean+=((input.x||0)-t.lean)*Math.min(1,dt*8);
+  t.v+=dt*(drift+grip*t.lean-2.9*t.v);
   t.x+=dt*t.v;
   const limit=rim-.38;
   if(Math.abs(t.x)>limit){
@@ -88,8 +95,17 @@ export function race(s,input,dt){
       note(s,'Wall scrape','thud',.5);
     }
     t.flash=.5;
-    t.v=-Math.sign(t.x)*.42;
-  }
+    t.v=0;
+    // A brush costs speed. Only time pinned against the rail counts
+    // toward a wipeout, so a last-second correction can save the run.
+    t.pressure+=dt;
+    if(t.pressure>=.75){
+      t.crash=t.done=true;
+      t.speed=0;
+      note(s,'Wipeout','thud');
+      return;
+    }
+  }else t.pressure=Math.max(0,t.pressure-2*dt);
   const drag=(input.push ? .00049:.00074)*t.speed*t.speed;
   const resistance=.12+.08*Math.abs(t.v)+.23*t.lean*t.lean+.035*t.x*t.x;
   const launch=t.d<30?4*(1-t.d/30):0;

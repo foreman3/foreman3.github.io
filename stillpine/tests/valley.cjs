@@ -64,23 +64,39 @@ for(const i of [4,5]){
     assert(banked&&surface(banked,-sign*rim).y>surface(banked,sign*rim).y+3);
   }
   const times=[];
-  for(const drive of [-1,0,1]){
+  for(const drive of ['coast','tuck','brake','left','right','release','recover','keys','analog']){
+    const best=s.bests[i];
     tubing(s,i);const t=s.tube;
     slide(s,{jump:true});assert(t.helmet&&!t.air);
     slide(s,{jump:true});assert(!t.helmet);
+    let x=0;
     for(let n=0;n<9000&&!t.done;n++){
-      const f=frame(r,t.d);
-      const compensate=(f.curve*t.speed*t.speed*Math.cos(f.bank)-9.81*Math.sin(f.bank))/11;
-      const x=drive===1?Math.min(1,Math.max(-1,compensate-.27*t.x-.2*t.v)):drive;
-      slide(s,{x,push:drive===1});
+      // Sample every 200 ms, with a short delay entering and exiting turns.
+      if(n%12===0){
+        const dir=Math.sign(frame(r,t.d-5).curve);
+        if(drive==='left')x=-1;
+        if(drive==='right')x=1;
+        if(drive==='release')x=t.d<600?dir:0;
+        if(drive==='recover')x=t.hits?dir:0;
+        if(drive==='keys')x=dir;
+        if(drive==='analog')x=dir*.68;
+      }
+      slide(s,{x,push:['tuck','analog','release','recover'].includes(drive),brake:drive==='brake'});
       assert(Math.abs(t.x)<rim&&t.speed<=r.top);
     }
-    assert(t.done&&t.record);
-    if(drive===-1)assert(t.hits>0);
-    if(drive===1)assert(!t.hits&&t.peak*3.6>(i===4?150:160));
-    times.push(t.time);
+    assert(t.done);
+    if(['recover','keys','analog'].includes(drive)){
+      assert(!t.crash&&t.d===r.length);
+      if(drive==='recover')assert(t.hits>0);
+      else assert.equal(t.hits,0);
+      if(drive==='analog')assert(t.peak*3.6>(i===4?150:160));
+      times.push(t.time);
+    }else{
+      assert(t.crash&&t.hits>0&&!t.record&&t.d<r.length);
+      assert.equal(s.bests[i],best);
+    }
   }
-  assert(times[0]>times[1]&&times[1]>times[2]&&s.bests[i]===times[2]);
+  assert(times[0]>times[2]&&times[1]>times[2]&&s.bests[i]===times[2]);
   console.log(r.name,{times});
 }
 enterLodge(s);const l=s.lodge;

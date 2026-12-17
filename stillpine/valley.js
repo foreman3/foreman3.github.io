@@ -87,7 +87,7 @@ export function course(id){
 export function tubing(s,id){
   s.mode='tube';s.ttl=s.angle=s.tilt=s.hit=0;
   s.tube={r:course(id),d:0,x:0,v:0,speed:0,time:0,count:2.6,height:0,vy:0,air:false,lean:0,peak:0,helmet:false,
-    hits:0,jumps:0,cool:0,flash:0,done:false};
+    hits:0,jumps:0,cool:0,flash:0,pressure:0,crash:false,done:false};
 }
 export function slide(s,input,dt=step){
   const t=s.tube,{r}=t;

@@ -61,6 +61,28 @@ require('../../tests/serve.cjs')(async base=>{
         }
         await p.evaluate(()=>{while(!snowTest.s.tube.done)snowTest.simulate()});
         await p.waitForSelector('#station[open]');
+        if(id>4){
+          assert.equal(await p.textContent('#menu-name'),'Wipeout');
+          assert(await p.evaluate(()=>!snowTest.s.bests[snowTest.s.tube.r.id]));
+          await item(1);
+          // Retry with a held arrow through each banked turn.
+          await p.evaluate(()=>{
+            const t=snowTest.s.tube;
+            let key='';
+            for(let i=0;i<9000&&!t.done;i++){
+              const turn=t.r.path[Math.floor(t.d)].curve;
+              const next=turn>0?'ArrowRight':turn<0?'ArrowLeft':'';
+              if(key!==next){
+                if(key)window.dispatchEvent(new KeyboardEvent('keyup',{code:key}));
+                key=next;
+                if(key)window.dispatchEvent(new KeyboardEvent('keydown',{code:key}));
+              }
+              snowTest.simulate();
+            }
+          });
+          await p.waitForSelector('#station[open]');
+          assert(await p.evaluate(()=>snowTest.s.tube.record&&!snowTest.s.tube.crash));
+        }
         assert(await p.evaluate(i=>JSON.parse(localStorage.getItem('stillpine-journal-v1')).bests[i-1]>0,id));
         if(id<6)await item(2);
       }

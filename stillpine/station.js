@@ -2,6 +2,8 @@ import {foot,faces} from './mountain.js';
 import {arrive,note} from './ride.js';
 import {routes,drinks,dishes,nearby,room,seats,elapsedTime,enterLodge,tubing,sit,splash,consume,guideTo,destinations,descent} from './valley.js';
 
+const scrapes=t=>t.hits===1?'1 scrape':t.hits+' scrapes';
+
 export function station(s,{text,display,chair}){
   const $=id=>document.getElementById(id),panel=$('station');
   const active=()=>['tube','lodge','base'].includes(s.mode);
@@ -33,8 +35,16 @@ export function station(s,{text,display,chair}){
   }
   function finish(){
     const t=s.tube;
+    if(t.crash){
+      menu(t.r.name+'  /  '+Math.floor(t.d/t.r.length*100)+'%','Wipeout',[
+        ['Try again','Steer away from the wall to recover',()=>start(t.r.id)],
+        ['Other runs','Tubing & luge',slides],
+        ['Valley station','Lodge & lift',base]
+      ],slides);
+      return;
+    }
     menu(t.r.name+'  /  '+(t.record?'Personal best':'Finish'),elapsedTime(t.time),[
-      ['Ride again',t.r.luge?Math.round(t.peak*3.6)+' km/h peak  ·  '+t.hits+' scrapes':t.hits+' bumps  ·  '+t.jumps+' jumps',()=>start(t.r.id)],
+      ['Ride again',t.r.luge?Math.round(t.peak*3.6)+' km/h peak  ·  '+scrapes(t):t.hits+' bumps  ·  '+t.jumps+' jumps',()=>start(t.r.id)],
       ['Other runs','Best  '+elapsedTime(s.bests[t.r.id]),slides],
       ['Valley station','Lodge & lift',base]
     ],slides);
@@ -124,9 +134,11 @@ export function station(s,{text,display,chair}){
       text('region','Luge  /  '+Math.round(t.d/t.r.length*100)+'%  /  '+(n<=t.r.bends.length?'Turn '+n:'Finish'));
       text('trail',t.r.name);text('height',elapsedTime(t.time));
       text('speed',Math.round(t.speed*3.6)+' km/h');text('surface','');
-      text('toast',t.count>0?String(Math.ceil(t.count)):s.ttl>0?s.notice:'');
-      text('tips',t.time<6?'Steer into turns · Up to tuck':t.hits+' scrapes');
-      $('hit').style.opacity=String(t.flash);
+      const danger=Math.abs(t.x)>2.15&&t.x*t.v>=0;
+      const steer=t.x>0?'← Steer left':'Steer right →';
+      text('toast',danger?steer:t.count>0?String(Math.ceil(t.count)):s.ttl>0?s.notice:'');
+      text('tips',t.pressure>0?'Wall scrape':t.time<6?'Steer into turns · Up to tuck':scrapes(t));
+      $('hit').style.opacity=String(Math.min(1,t.flash+t.pressure*.65));
       label('Runs',t.helmet?'Chase':'Helmet','Brake');
     }else if(mode==='tube'){
       const angle=Math.round(Math.asin(descent(t.r,t.d))*180/Math.PI);
