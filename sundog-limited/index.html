@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sundog Limited · VibeCade</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css"><link rel="stylesheet" href="style.css"></head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+<button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+<div id="flyout-panel" class="flyout-panel"></div></nav>
+<main id="playfield"><canvas width="1280" height="720" aria-label="Sundog steam railway. Use arrow keys or driving buttons." tabindex="0"></canvas>
+<div id="hud"><header><small id="line"></small><strong id="town"></strong></header>
+<output id="note"></output><footer><b id="mph"></b><span id="cue"></span></footer>
+</div></main>
+<aside><button id="book">Orders</button><button id="sound">Sound on</button><button id="restart-button">Retry</button><button id="help-button" aria-label="Instructions">?</button></aside>
+<div id="levers"><button data-key="ArrowLeft">←</button><button data-key="ArrowRight">→</button><button data-key="ArrowUp">Steam</button><button data-key="ArrowDown">Brake</button><button data-key="Space">Whistle</button></div>
+<div class="touch-controls"><div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+<div class="actions"><button data-key="Space">Whistle</button><button id="orders">Orders</button></div></div>
+<dialog id="instruction-modal" aria-labelledby="title"><small>CANYON RAILWAY &nbsp; / &nbsp; ENGINE 08</small><h1 id="title">Sundog Limited</h1>
+<p>Take the first train to Sage Well. Stop on the gold stripe to load water. Whistle at both bells for a stamp. Check Orders for the route to Sun Crown.</p>
+<p class="desk">WASD, arrow keys or buttons. Up for steam, down to brake. Choose left or right before the fork. Space whistles. O opens Orders. R retries the leg, M toggles sound.</p>
+<p class="mobile">Push up for steam and down to brake. Lean left or right before a fork to switch. Reset retries this leg.</p>
+<button id="instruction-close" autofocus>All aboard</button></dialog>
+<dialog id="journal" aria-label="Railway orders"></dialog>
+<div id="load">Warming up the boiler…</div>
+<script src="../flyout.js"></script><script>addEventListener('error',()=>{let l=document.getElementById('load');l.hidden=false;l.textContent='Railway unavailable. Check WebGL 2 and reload.'})</script>
+<script type="module" src="game.js"></script></body></html>

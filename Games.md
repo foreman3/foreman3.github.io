@@ -41,6 +41,7 @@ This repository hosts simple arcade-style video games.
 
 ## N-64 ish
 
+- [Sundog Limited](sundog-limited/) - Drive a steam train through eight canyon towns, trade freight, race an airship and discover the night mail.
 - [Bloomwake](bloomwake/) - Fly a bumblebee through six gardens, race the wind, rescue a swarm and wake a giant sunflower.
 - [Echo Pavilion](echo-pavilion/) - Repeat an ever-growing musical sequence, take your time, and beat your longest melody.
 - [Harbor Bastion](harbor-bastion/) - Build one persistent castle, unlock five upgrades, and defend thirteen sieges with fitted walls and cannon fire.
