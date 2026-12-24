@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Santa’s Chimney Run · VibeCade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+  <button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+  <div id="flyout-panel" class="flyout-panel"></div>
+</nav>
+<main>
+  <canvas id="game" tabindex="0" aria-label="Santa’s sleigh. Move up and down with arrows or drag. Drop with Space or a tap."></canvas>
+  <div id="hud" hidden>
+    <div id="score"><strong id="count"></strong><span> delivered</span></div>
+    <div id="route" aria-hidden="true"></div>
+    <div id="target">Goal <strong>16</strong></div>
+  </div>
+  <div id="tools">
+    <button id="sound" aria-label="Mute sound" title="Sound (M)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>
+        <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+        <path class="cross" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
+    <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden>Ⅱ</button>
+    <button id="help-button" aria-label="Instructions" title="Instructions (?)" hidden>?</button>
+  </div>
+  <section id="instruction-modal" role="dialog" aria-labelledby="title" class="is-visible">
+    <div class="menu">
+      <div class="hero"><img src="sleigh.webp" alt=""></div>
+      <h1 id="title">Santa’s <span>Chimney Run</span></h1>
+      <p id="goal">Deliver <b>16 of 20</b> presents to win!</p>
+      <div id="guide">
+        <div class="desktop"><kbd>↑</kbd> <kbd>↓</kbd> Fly <i></i> <kbd>Space</kbd> Drop</div>
+        <div class="touch">Drag up or down to fly. Tap to drop.</div>
+        <p>Wait for <b>Drop!</b> above each chimney.<br>Dodge the spinning ice crystals.</p>
+      </div>
+      <button class="primary" id="instruction-close" disabled>Loading…</button>
+      <button id="review" hidden>How to play</button>
+      <div id="shortcuts" hidden>R to restart &nbsp; · &nbsp; M for sound</div>
+    </div>
+  </section>
+  <div id="announcement" class="sr" role="status"></div>
+</main>
+<script src="../flyout.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
