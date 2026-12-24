@@ -1,0 +1,11 @@
+# Brass Below
+
+Three.js from Summit Circuit under vendor/THREE-LICENSE.txt. Original models in art/ocean.py. From the repository root run Blender 5.2 with --background --factory-startup --python-exit-code 1 --python brass-below/art/build.py to regenerate fleet.js. Authored in game metres with +Y up and +X forward. Audio synthesized locally.
+
+City plate, built-in image generation, full frame WebP quality 92. Camera window crops the plate to preserve proportions.
+
+Create a landscape 16:9 full bleed painted background plate for an exquisite stylized underwater video game. Looking horizontally through clear deep turquoise ocean at a majestic forgotten submerged city of delicate arched bridges and domed towers built on vertical volcanic sea stacks. The sun is above the frame at upper left, broken glistening wave ceiling along the very top and spectacular long streaks of aquatic caustic sunlight shine down, softly diffused underwater. Dark blue at bottom grading to glowing cyan at top. Beautiful sweeping schools of tiny distant fish like silver ink strokes. Windwaker-like luminous gouache, sublime atmospheric depth and softness, painterly chunky shapes. Distant scenery ONLY, all receding into layered blue haze with low contrast around center, open water, foreground completely empty for gameplay. No text, people, UI, borders, vehicles or large animals.
+
+Deep plate, same workflow and projection
+
+Full bleed landscape 16:9 illustrated background scenery for a lavish hand-painted 3D underwater exploration game. Looking horizontally across a huge flooded abyss in the ocean at night. Haunting dark cobalt blue, inky ultramarine to glowing violet, indigo. Monumental silhouette of one enormous ruined classical aqueduct built by ancient sea gods running straight across the sea floor below center, distant layers of fantastically tall rock needles and stalactites, on the left and right very distant clusters of huge luminous translucent rose and periwinkle jellyfish trailing fine tentacles, points of bioluminescent blue plankton. Misty pale shafts faintly filtering from high above. Exquisite gouache brushwork like vintage animation background art. Keep visual focus soft and hazy, layered parallax in blue tones. Center mostly vast empty dark water. No foreground elements. No text, no border, no interface, no submarines, no whales.

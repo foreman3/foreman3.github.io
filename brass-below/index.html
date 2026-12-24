@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Brass Below · VibeCade</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css"><link rel="stylesheet" href="style.css"></head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+<button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+<div id="flyout-panel" class="flyout-panel"></div></nav>
+<main id="playfield"><canvas aria-label="Salvage tug. Steer with arrows or drag toward a destination." tabindex="0"></canvas>
+<div id="hud"><header><small id="line"></small><strong id="town"></strong></header>
+<output id="note"></output><footer><b id="depth"></b><span id="cue"></span></footer>
+</div></main>
+<aside><button id="book">Chart</button><button id="sound">Sound on</button><button id="restart-button">Reset</button><button id="help-button" aria-label="Instructions">?</button></aside>
+<div id="levers"><button data-key="Space">Hook</button><button data-key="KeyE">Pulse</button></div>
+<div class="touch-controls"><div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+<div class="actions"><button data-key="Space">Hook</button><button data-key="KeyE">Pulse</button><button id="orders">Chart</button></div></div>
+<dialog id="instruction-modal" aria-labelledby="title"><small>SUBMERSIBLE   /   MINNOW 07</small><h1 id="title">Brass Below</h1>
+<p>Hook the gold bell and swim right. Pull it into the glowing ring. Restore six bells to wake the whale.</p>
+<p class="desk">Steer with arrows, WASD or drag. Space hooks or releases. E sends a pulse. C opens the chart. R resets this dive, M toggles sound.</p>
+<p class="mobile">Steer with your thumb. Use Hook again to release. Check Chart for routes and sound. Reset retries this dive.</p>
+<button id="instruction-close" autofocus>Dive in</button></dialog>
+<dialog id="journal" aria-label="Salvage chart"></dialog>
+<div id="load">Filling ballast tanks…</div>
+<script src="../flyout.js"></script><script>addEventListener('error',()=>{let l=document.getElementById('load');l.hidden=false;l.textContent='Dive unavailable. Check WebGL 2 and reload.'})</script>
+<script type="module" src="game.js"></script></body></html>
