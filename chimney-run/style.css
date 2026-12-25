@@ -31,7 +31,13 @@ i{display:inline-block;width:1.15em}
 .primary:active{transform:translateY(3px)}
 #review,#shortcuts{margin-top:1vh;text-shadow:inherit}
 #review{text-decoration:underline;text-underline-offset:.18em}
-.win #goal{color:#ffe181;font-size:min(6.5vh,9.5vw);text-shadow:0 .06em #a32c22,0 .1em .21em #09133a}
+.win #goal{color:#ffe181;font-size:min(6.5vh,7.4vw);text-shadow:0 .06em #a32c22,0 .1em .21em #09133a}
+.code-star{
+  position:relative;display:inline-block;isolation:isolate;vertical-align:middle;
+  width:2.6em;line-height:2.6;margin-right:.12em;color:white;font-weight:700;
+  text-shadow:0 .045em .04em #005828;filter:drop-shadow(0 .07em .08em #041634aa);
+}
+.code-star svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 #hud{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 22px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:clamp(16px,1.55vw,25px);white-space:nowrap;background:#061943c9;border:1px solid #a5d8ff55;border-radius:40px;pointer-events:none}
 strong{color:#ffdf7b;font-size:1.16em;font-weight:600}
 #route{display:flex;gap:3px}

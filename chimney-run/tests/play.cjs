@@ -98,10 +98,16 @@ async function route(browser, touch) {
   });
   console.log({width,score,summary,timing});
   assert.equal(parseInt(score),limit);
-  if(limit>=16) assert.match(summary,/Congratulations!\s+The Code number is 5!/);
+  const star = page.getByRole('img',{name:'5 inside a green star'});
+  assert.equal(await star.isVisible(),limit>=16);
+  if(limit>=16) {
+    assert.match(summary,/Congratulations!\s+The Code number is\s+5!/);
+    assert.equal(await star.locator('svg path').getAttribute('fill'),'#099444');
+  }
   else { assert.match(summary,/Try again!/); assert.doesNotMatch(summary,/Code number/); }
   await click('#instruction-close');
   await page.waitForSelector('#hud');
+  assert.equal(await star.isVisible(),false);
   assert.equal(await page.locator('#count').textContent(),'0 / 20');
   await page.close();
 }

@@ -86,7 +86,14 @@ function setMode(next) {
     } else if (next==='win' || next==='loss') {
       const won = next==='win';
       el('title').textContent = won?'Congratulations!':'Try again!';
-      el('goal').textContent = won?'The Code number is 5!':state.score+' delivered. You need '+GOAL+'.';
+      if (won) {
+        el('goal').innerHTML = `The Code number is <span class="code-star" role="img" aria-label="5 inside a green star"><svg aria-hidden="true" viewBox="0 0 100 100">
+          <path d="M50 5 64 34 96 38 73 60 79 92 50 77 21 92 27 60 4 38 36 34Z"
+            fill="#099444" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+        </svg>5</span>!`;
+      } else {
+        el('goal').textContent = state.score+' delivered. You need '+GOAL+'.';
+      }
       el('guide').hidden = false;
       const action = document.body.classList.contains('touch-device') ? 'Tap' : 'Press Space';
       el('guide').textContent = won ? state.score+' of 20 presents delivered!' : action+' as soon as “Drop!” appears.';
