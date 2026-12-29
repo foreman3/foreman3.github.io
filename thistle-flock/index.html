@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Thistle & Flock · VibeCade</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css"><link rel="stylesheet" href="style.css"></head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+<button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+<div id="flyout-panel" class="flyout-panel"></div></nav>
+<main id="playfield"><canvas aria-label="Nell the sheepdog. Run with arrows or drag." tabindex="0"></canvas>
+<div id="hud"><header><small id="line"></small><strong id="town"></strong></header>
+<svg id="compass" viewBox="-26 -26 52 52" aria-label="Flock positions and direction of travel"></svg><output id="note"></output><footer><b id="depth"></b><span id="cue"></span></footer>
+</div></main>
+<aside><button id="book">Map</button><button id="sound">Sound on</button><button id="restart-button">Reset</button><button id="help-button" aria-label="Instructions">?</button></aside>
+<div id="levers"><button data-key="Space">Bark</button><button data-key="KeyE">Call</button></div>
+<div class="touch-controls"><div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+<div class="actions"><button data-key="Space">Bark</button><button data-key="KeyE">Call</button><button id="orders">Map</button></div></div>
+<dialog id="instruction-modal" aria-labelledby="title"><small>THE ISLES   /   NELL THE COLLIE</small><h1 id="title">Thistle &amp; Flock</h1>
+<p>Bark from behind the sheep to send them between the flags. Call to bring nearby strays to you for five seconds. Bring six flocks home and light two beacons to open Star Keep.</p>
+<p class="desk">Arrows, WASD or drag to run. Space barks, E calls. C opens the map, R resets this field and M toggles sound.</p>
+<p class="mobile">Steer with your thumb. Tap Bark or Call. Map pauses and has sound controls. Reset retries the field.</p>
+<button id="instruction-close" autofocus>Run out</button></dialog>
+<dialog id="journal" aria-label="Field map"></dialog>
+<div id="load">Gathering the flock…</div>
+<script src="../flyout.js"></script><script>addEventListener('error',()=>{let l=document.getElementById('load');l.hidden=false;l.textContent='Glen unavailable. Check WebGL 2 and reload.'})</script>
+<script type="module" src="game.js"></script></body></html>

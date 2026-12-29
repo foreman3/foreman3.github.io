@@ -41,6 +41,7 @@ This repository hosts simple arcade-style video games.
 
 ## N-64 ish
 
+- [Thistle & Flock](thistle-flock/) - Herd sheep across the isles, sing to ancient stones and race a hare to open Star Keep.
 - [Brass Below](brass-below/) - Tow six brass bells through sunken reefs, reunite a ray family and race a clockwork whale.
 - [Santa’s Chimney Run](chimney-run/) - Fly Santa’s sleigh, dodge ice crystals and deliver 16 of 20 presents to unlock a Christmas clue.
 - [Sundog Limited](sundog-limited/) - Drive a steam train through eight canyon towns, trade freight, race an airship and discover the night mail.
