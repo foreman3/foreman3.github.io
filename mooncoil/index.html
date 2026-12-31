@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mooncoil · VibeCade</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="../flyout.css"><link rel="stylesheet" href="style.css"></head>
+<body class="paused">
+<nav id="flyout-nav" class="flyout-nav" aria-label="Arcade" aria-hidden="true">
+<button class="flyout-toggle" aria-label="Open arcade menu"><span></span><span></span><span></span></button>
+<div id="flyout-panel" class="flyout-panel"></div></nav>
+<main id="playfield"><canvas aria-label="Mooncoil pinball. Aim with left and right. Space launches." tabindex="0"></canvas>
+<div id="hud"><header><small id="line"></small><strong id="town"></strong></header>
+<footer><b id="depth"></b><span id="cue"></span></footer>
+</div></main>
+<aside><button id="book">Map</button><button id="sound">Sound on</button><button id="restart-button">Reset</button><button id="help-button" aria-label="Instructions">?</button></aside>
+<div id="levers"><button data-key="Space">Fire</button><button data-key="KeyE">Swap</button></div>
+<div class="touch-controls"><div class="virtual-joystick" data-joystick><span class="joystick-knob"></span></div>
+<div class="actions"><button data-key="Space">Fire</button><button data-key="KeyE">Swap</button><button id="orders">Map</button></div></div>
+<dialog id="instruction-modal" aria-labelledby="title"><small>A PINBALL PILGRIMAGE</small><h1 id="title">Mooncoil</h1>
+<p>Knock down the drums, then shoot through the gate to climb. Swap fins to line up a shot. Bank off a side rail into ◆ for a scale.</p>
+<p class="desk">Aim with ← → or A / D. Space fires, E swaps fins. Or drag and release. C opens the map, M toggles sound and R restarts the court.</p>
+<p class="mobile">Slide left or right to aim and tap Fire. Or drag on the court and release. Map pauses and controls sound. Reset retries the court.</p>
+<p>Steer in flight or Recall to catch. Beat a second court to unlock Flare. Fire again in flight for a short burst through armor.</p>
+<button id="instruction-close" autofocus>Climb the mountain</button></dialog>
+<dialog id="journal" aria-label="Mountain map"></dialog>
+<div id="load">Casting the pearl…</div>
+<script src="../flyout.js"></script><script>addEventListener('error',()=>{let l=document.getElementById('load');l.hidden=false;l.textContent='Court unavailable. Check WebGL 2 and reload.'})</script>
+<script type="module" src="game.js"></script></body></html>

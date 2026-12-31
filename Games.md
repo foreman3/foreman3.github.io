@@ -41,6 +41,7 @@ This repository hosts simple arcade-style video games.
 
 ## N-64 ish
 
+- [Mooncoil](mooncoil/) - Bank a pearl through nine mountain pinball courts, collect moon scales and free a dragon.
 - [Thistle & Flock](thistle-flock/) - Herd sheep across the isles, sing to ancient stones and race a hare to open Star Keep.
 - [Brass Below](brass-below/) - Tow six brass bells through sunken reefs, reunite a ray family and race a clockwork whale.
 - [Sundog Limited](sundog-limited/) - Drive a steam train through eight canyon towns, trade freight, race an airship and discover the night mail.
